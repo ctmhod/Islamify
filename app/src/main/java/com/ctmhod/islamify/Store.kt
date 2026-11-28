@@ -96,7 +96,7 @@ object Store {
         prefs(c).edit().putString("city_name", name).putLong("city_lat", lat.toBits()).putLong("city_lon", lon.toBits())
             .putString("city_tz", tz).putString("city_method", Prayer.methodFor(tz)).apply()
 
-    // reminders: morning, evening, friday, prayer
+    // reminders: morning, evening, prayer
     fun remind(c: Context, k: String) = prefs(c).getBoolean("rem_$k", true)
     fun setRemind(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("rem_$k", v).apply()
     fun obStep(c: Context) = prefs(c).getInt("ob_step", 0)

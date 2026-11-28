@@ -57,7 +57,9 @@ check "preview has Fajr and Isha" bash -c "$(declare -f dump has_text); has_text
 tap_text "Continue"; sleep 2
 shot 07-ob-3-notifications.png
 check "step 3 reminders" has_text "Prayer time alerts"
-tap_text "Friday reminder"; sleep 1
+tap_text "Prayer time alerts"; sleep 1
+shot 07b-ob-3-notifications-one-off.png
+check "friday reminder removed" bash -c "$(declare -f dump has_text); ! has_text 'Friday'"
 tap_text "Continue"; sleep 3
 shot 08-ob-4-appearance.png
 check "step 4 appearance" has_text "Make it yours"
