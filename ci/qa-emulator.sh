@@ -43,7 +43,7 @@ tap_text "Tap when done"; sleep 1
 shot 03-first-done.png
 check "progress updates to 1 of 23" has_text "1 of 23 done"
 # Ikhlas/Falaq/Nas has count 3: tap three times
-for i in 1 2 3; do tap_text "tap to count"; sleep 1; done
+for i in 1 2 3; do tap_text " left"; sleep 1; done
 shot 04-counter-three.png
 check "progress updates to 2 of 23" has_text "2 of 23 done"
 adb shell input swipe 540 1500 540 500; sleep 1

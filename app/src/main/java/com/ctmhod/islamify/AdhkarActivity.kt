@@ -108,14 +108,16 @@ class AdhkarActivity : AppCompatActivity() {
                 setLineSpacing(0f, 1.5f)
             }
             val note = text("", 13f, R.color.text_dim).apply { visibility = View.GONE }
-            val pill = text("", 15f, R.color.on_accent, true).apply {
+            val pill = text("", 13f, R.color.on_accent, true).apply {
                 gravity = Gravity.CENTER
-                setPadding(dp(18), dp(8), dp(18), dp(8))
+                setPadding(dp(14), dp(6), dp(14), dp(6))
             }
-            card.addView(index)
-            card.addView(ar, lp(top = 8))
+            val top = LinearLayout(this@AdhkarActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            top.addView(index, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            top.addView(pill)
+            card.addView(top)
+            card.addView(ar, lp(top = 10))
             card.addView(note, lp(top = 8))
-            card.addView(pill, lp(w = ViewGroup.LayoutParams.WRAP_CONTENT, top = 14))
             return VH(card, index, ar, note, pill)
         }
 
@@ -133,7 +135,7 @@ class AdhkarActivity : AppCompatActivity() {
             h.card.background = rounded(col(if (done) R.color.surface_done else R.color.surface), 20)
             h.pill.background = rounded(col(if (done) R.color.track else R.color.accent), 20)
             h.pill.setTextColor(col(if (done) R.color.text_dim else R.color.on_accent))
-            h.pill.text = if (done) "Done" else if (d.count == 1) "Tap when done" else "$rem left  ·  tap to count"
+            h.pill.text = if (done) "Done" else if (d.count == 1) "Tap when done" else "$rem left"
             h.card.setOnClickListener {
                 val p = h.bindingAdapterPosition
                 if (p == RecyclerView.NO_POSITION) return@setOnClickListener
