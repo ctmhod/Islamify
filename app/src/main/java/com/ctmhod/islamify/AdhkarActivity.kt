@@ -91,7 +91,7 @@ class AdhkarActivity : AppCompatActivity() {
         summary.text = if (done == items.size) "All done. May Allah accept it." else "$done of ${items.size} done"
     }
 
-    private inner class VH(val card: LinearLayout, val index: TextView, val ar: TextView, val note: TextView, val pill: TextView) : RecyclerView.ViewHolder(card)
+    private inner class VH(val card: LinearLayout, val index: TextView, val ar: TextView, val note: TextView, val pill: TextView, val btn: TextView) : RecyclerView.ViewHolder(card)
 
     private inner class Adapter : RecyclerView.Adapter<VH>() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -118,7 +118,12 @@ class AdhkarActivity : AppCompatActivity() {
             card.addView(top)
             card.addView(ar, lp(top = 10))
             card.addView(note, lp(top = 8))
-            return VH(card, index, ar, note, pill)
+            val btn = text("", 15f, R.color.on_accent, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+            card.addView(btn, lp(top = 14))
+            return VH(card, index, ar, note, pill, btn)
         }
 
         override fun getItemCount() = items.size
@@ -136,6 +141,9 @@ class AdhkarActivity : AppCompatActivity() {
             h.pill.background = rounded(col(if (done) R.color.track else R.color.accent), 20)
             h.pill.setTextColor(col(if (done) R.color.text_dim else R.color.on_accent))
             h.pill.text = if (done) "Done" else if (d.count == 1) "Tap when done" else "$rem left"
+            h.btn.background = rounded(col(if (done) R.color.track else R.color.accent), 14)
+            h.btn.setTextColor(col(if (done) R.color.text_dim else R.color.on_accent))
+            h.btn.text = if (done) "Done" else if (d.count == 1) "Tap when done" else "Tap to count  ·  $rem left"
             h.card.setOnClickListener {
                 val p = h.bindingAdapterPosition
                 if (p == RecyclerView.NO_POSITION) return@setOnClickListener

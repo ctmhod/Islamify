@@ -13,6 +13,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.appbar.MaterialToolbar
 import org.json.JSONObject
+import java.io.File
+import android.content.pm.PackageManager
+import android.provider.Settings
+import android.widget.ProgressBar
+import androidx.core.content.FileProvider
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -118,12 +123,20 @@ class SettingsActivity : AppCompatActivity() {
                 val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
                 val tag = j.getString("tag_name").trimStart('v', 'V')
                 val page = j.getString("html_url")
+                var apk: String? = null
+                val assets = j.getJSONArray("assets")
+                for (i in 0 until assets.length()) {
+                    val a = assets.getJSONObject(i)
+                    if (a.getString("name").endsWith("-universal.apk")) apk = a.getString("browser_download_url")
+                }
                 runOnUiThread {
                     if (newer(tag, version())) {
-                        AlertDialog.Builder(this).setTitle("Update available")
+                        val b = AlertDialog.Builder(this).setTitle("Update available")
                             .setMessage("Version $tag is out. You have ${version()}.")
-                            .setPositiveButton("Open download page") { _, _ -> open(page) }
-                            .setNegativeButton("Later", null).show()
+                            .setNegativeButton("Later", null)
+                        if (apk != null) b.setPositiveButton("Download and install") { _, _ -> download(apk, tag) }
+                        else b.setPositiveButton("Open download page") { _, _ -> open(page) }
+                        b.show()
                     } else upToDate()
                 }
             } catch (e: Throwable) {
@@ -131,6 +144,63 @@ class SettingsActivity : AppCompatActivity() {
                 runOnUiThread { Toast.makeText(this, "Could not check. Are you online?", Toast.LENGTH_LONG).show() }
             }
         }.start()
+    }
+
+    private fun download(url: String, tag: String) {
+        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; setPadding(dp(24), dp(16), dp(24), dp(8)) }
+        val dialog = AlertDialog.Builder(this).setTitle("Downloading $tag").setView(bar).setCancelable(false).create()
+        dialog.show()
+        Thread {
+            try {
+                val dir = File(cacheDir, "update"); dir.mkdirs()
+                val out = File(dir, "Islamify-update.apk")
+                var conn = URL(url).openConnection() as HttpURLConnection
+                conn.connectTimeout = 15000; conn.readTimeout = 15000
+                var hops = 0
+                while (conn.responseCode in 300..399 && hops++ < 5) {
+                    val loc = conn.getHeaderField("Location")
+                    conn = URL(loc).openConnection() as HttpURLConnection
+                    conn.connectTimeout = 15000; conn.readTimeout = 15000
+                }
+                val total = conn.contentLength.toLong()
+                conn.inputStream.use { input ->
+                    out.outputStream().use { o ->
+                        val buf = ByteArray(32 * 1024); var done = 0L; var n: Int; var last = -1
+                        while (input.read(buf).also { n = it } > 0) {
+                            o.write(buf, 0, n); done += n
+                            if (total > 0) {
+                                val pct = (done * 100 / total).toInt()
+                                if (pct != last) { last = pct; runOnUiThread { bar.progress = pct } }
+                            }
+                        }
+                    }
+                }
+                runOnUiThread { dialog.dismiss(); install(out) }
+            } catch (e: Throwable) {
+                ErrorLog.write(this, "update download", e)
+                runOnUiThread { dialog.dismiss(); Toast.makeText(this, "Download failed. Check your connection and try again.", Toast.LENGTH_LONG).show() }
+            }
+        }.start()
+    }
+
+    private fun install(f: File) {
+        try {
+            if (!packageManager.canRequestPackageInstalls()) {
+                AlertDialog.Builder(this).setTitle("Allow installs")
+                    .setMessage("Android needs your permission to let Islamify install the update. Allow it on the next screen, then come back and tap Check for updates again.")
+                    .setPositiveButton("Open settings") { _, _ ->
+                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                    }
+                    .setNegativeButton("Cancel", null).show()
+                return
+            }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", f)
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Throwable) {
+            ErrorLog.write(this, "install", e)
+            Toast.makeText(this, "Could not start the install", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun upToDate() = Toast.makeText(this, "You are on the latest version", Toast.LENGTH_LONG).show()

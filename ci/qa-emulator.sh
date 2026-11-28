@@ -48,6 +48,7 @@ shot 04-counter-three.png
 check "progress updates to 2 of 23" has_text "2 of 23 done"
 adb shell input swipe 540 1500 540 500; sleep 1
 shot 05-scrolled.png
+for n in 1 2 3; do adb shell input swipe 540 1500 540 400; sleep 1; shot 05-scrolled-$n.png; done
 
 # persistence: leave and return
 adb shell input keyevent 4; sleep 2
@@ -60,6 +61,7 @@ check "progress survives app restart" has_text "2 of 23 done"
 # evening
 tap_text "Evening Adhkar"; sleep 2
 shot 07-evening-list.png
+for n in 1 2; do adb shell input swipe 540 1500 540 400; sleep 1; shot 07-evening-scrolled-$n.png; done
 check "evening list has 21 items" has_text "of 21"
 adb shell input keyevent 4; sleep 1
 

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Update-flow QA: installed build is older than the latest release -> dialog -> download -> install prompt
+set -uo pipefail
+SHOTS=./shots; mkdir -p "$SHOTS"
+PKG=com.ctmhod.islamify
+shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+tap_text() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in m.group(1):
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1'"; return 0; fi
+  echo "NOT FOUND '$1'"; return 1
+}
+has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+r() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/update-results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/update-results.txt"; fi; }
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.SettingsActivity; sleep 3
+tap_text "Check for updates"; sleep 6
+shot 20-update-available.png
+r "update dialog appears" has_text "Update available"
+tap_text "Download and install"; sleep 2
+shot 21-downloading.png
+sleep 12
+shot 22-after-download.png
+r "install prompt or permission screen appears" bash -c "$(declare -f dump); dump; grep -qi -E 'install|Allow installs|unknown' /tmp/ui.xml"
+r "no crash" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
