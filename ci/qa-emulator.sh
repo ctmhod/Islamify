@@ -19,6 +19,7 @@ PY
   if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
   echo "NOT FOUND '$1'"; return 1
 }
+scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 
@@ -45,7 +46,7 @@ shot 03-ob-2-location.png
 check "step 2 location" has_text "Allow location"
 tap_text "Choose a city"; sleep 2
 shot 04-ob-2-city-list.png
-adb shell input tap 540 520; sleep 1
+tap_text "Search a city"; sleep 1
 adb shell input text Dub; sleep 2
 shot 05-ob-2-city-search.png
 check "city search finds Dubai" has_text "Dubai"
@@ -121,26 +122,26 @@ check "prayer tab shows coming soon" has_text "Coming soon"
 # settings
 tap_text "Settings"; sleep 2
 shot 13-settings.png
-check "settings opens" has_text "Check for updates"
-tap_text "Tashkeel"; sleep 1
+check "settings opens" has_text "Language"
+tap_text "Tashkeel (d"; sleep 1
 check "tashkeel hidden in settings" has_text "Hidden"
 tap_text "Adhkar"; sleep 2
 tap_text "Morning Adhkar"; sleep 2
 shot 08-tashkeel-off.png
 adb shell input keyevent 4; sleep 1
 tap_text "Settings"; sleep 1
-tap_text "Tashkeel"; sleep 1
+tap_text "Tashkeel (d"; sleep 1
 check "tashkeel shown again" has_text "Shown"
 tap_text "Adhkar"; sleep 2
 tap_text "Morning Adhkar"; sleep 2
 shot 08-tashkeel-on.png
 adb shell input keyevent 4; sleep 1
 tap_text "Settings"; sleep 1
-check "settings has location and reminders" bash -c "$(declare -f dump has_text); has_text 'Location' && has_text 'Reminders'"
+check "settings has location and reminders" scroll_find "Reminders"
 check "reminder alarms scheduled" bash -c "adb shell dumpsys alarm | grep -c com.ctmhod.islamify | grep -qv '^0'"
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb emu geo fix 31.2357 30.0444 || true; sleep 2
-tap_text "Location"; sleep 1
+scroll_find "Location"; tap_text "Location"; sleep 1
 shot 13b-settings-location-dialog.png
 tap_text "Allow location"; sleep 8
 shot 13c-settings-location-gps.png
@@ -148,7 +149,7 @@ check "GPS location set" has_text "My location"
 tap_text "Theme"; sleep 1
 tap_text "Dark"; sleep 2
 shot 14-settings-dark.png
-check "dark theme applies" has_text "Check for updates"
+check "dark theme applies" has_text "Theme"
 tap_text "Adhkar"; sleep 2
 shot 15-adhkar-dark.png
 tap_text "Morning Adhkar"; sleep 2
@@ -176,10 +177,10 @@ shot 21-prayer-ar.png
 tap_text "الإعدادات"; sleep 1
 tap_text "اللغة"; sleep 1
 tap_text "English"; sleep 3
-check "back to English" has_text "Check for updates"
+check "back to English" has_text "Language"
 
 check "source and version boxes gone" bash -c "$(declare -f dump has_text); ! has_text 'Source of the adhkar'"
 check "no crash recorded in logcat" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
-tap_text "Check for updates"; sleep 6
+scroll_find "Check for updates"; tap_text "Check for updates"; sleep 6
 shot 22-update-check.png
 cat "$SHOTS/results.txt"

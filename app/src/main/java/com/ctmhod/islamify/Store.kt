@@ -62,7 +62,7 @@ object Store {
     }
 
     // theme: 0 auto, 1 light, 2 dark
-    fun themeChoice(c: Context) = prefs(c).getInt("theme", 0)
+    fun themeChoice(c: Context) = prefs(c).getInt("theme", 1)
     fun setThemeChoice(c: Context, v: Int) = prefs(c).edit().putInt("theme", v).apply()
     fun nightMode(c: Context) = when (themeChoice(c)) {
         1 -> AppCompatDelegate.MODE_NIGHT_NO

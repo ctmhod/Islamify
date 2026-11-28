@@ -130,14 +130,14 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
 
     private fun render() {
         root.removeAllViews()
-        root.setPadding(a.dp(24), a.dp(48), a.dp(24), a.dp(20))
+        root.setPadding(a.dp(24), a.dp(36), a.dp(24), a.dp(16))
         // step bar
         val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         for (i in 0..3) {
             val seg = View(a).apply { background = a.rounded(a.col(if (i <= step) R.color.accent else R.color.track), 3) }
             bar.addView(seg, LinearLayout.LayoutParams(0, a.dp(5), 1f).apply { marginStart = a.dp(3); marginEnd = a.dp(3) })
         }
-        root.addView(bar, a.lp(bottom = 28))
+        root.addView(bar, a.lp(bottom = 18))
         val body = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         val sv = ScrollView(a).apply { isFillViewport = true; addView(body, FrameLayout.LayoutParams(-1, -2)) }
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -158,8 +158,8 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
     }
 
     private fun title(body: LinearLayout, t: String, d: String) {
-        body.addView(a.text(t, 34f, R.color.accent, 2))
-        body.addView(a.text(d, 16f, R.color.text_dim), a.lp(top = 10, bottom = 24))
+        body.addView(a.text(t, 32f, R.color.accent, 2))
+        body.addView(a.text(d, 15f, R.color.text_dim), a.lp(top = 8, bottom = 16))
     }
 
     private fun stepLang(body: LinearLayout) {
@@ -203,7 +203,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         }, a.lp(bottom = 8))
         body.addView(bigButton(a.s("choose_city"), false) { CityPicker.show(a) { cityPreview(prev) } }.apply {
             background = a.rounded(a.col(R.color.surface), 32)
-        }, a.lp(bottom = 20))
+        }, a.lp(bottom = 14))
         body.addView(prev, a.lp())
         pendingPrev = prev
     }
