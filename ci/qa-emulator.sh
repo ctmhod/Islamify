@@ -85,12 +85,8 @@ check "three taps move to card 3" has_text "3 / 24"
 adb shell input swipe 540 1500 540 500 200; sleep 2
 shot 07-card-4-swipe.png
 check "swipe moves to card 4" has_text "4 / 24"
-check "no auto switching button" bash -c "$(declare -f dump has_text); ! has_text 'Auto switching'"
-check "tashkeel toggle present" has_text "Tashkeel: shown"
-shot 08-tashkeel-on.png
-tap_text "Tashkeel"; sleep 1
-shot 08-tashkeel-off.png
-check "tashkeel can be hidden" has_text "Tashkeel: hidden"
+check "no tashkeel or theme button on card screen" bash -c "$(declare -f dump has_text); ! has_text 'Tashkeel'"
+shot 08-card-clean.png
 # real animation: record with animations on
 adb shell settings put global animator_duration_scale 1
 adb shell "screenrecord --time-limit 7 /sdcard/anim.mp4" &
@@ -101,8 +97,6 @@ for i in 1 2 3; do tap_text "بسم"; sleep 0.4; done
 sleep 4
 adb pull /sdcard/anim.mp4 "$SHOTS/anim.mp4" || true
 adb shell settings put global animator_duration_scale 0
-tap_text "Tashkeel"; sleep 1
-check "tashkeel can be shown again" has_text "Tashkeel: shown"
 adb shell input keyevent 4; sleep 2
 shot 09-adhkar-progress.png
 check "home shows progress" has_text "of 24 done"
@@ -128,6 +122,20 @@ check "prayer tab shows coming soon" has_text "Coming soon"
 tap_text "Settings"; sleep 2
 shot 13-settings.png
 check "settings opens" has_text "Check for updates"
+tap_text "Tashkeel"; sleep 1
+check "tashkeel hidden in settings" has_text "Hidden"
+tap_text "Adhkar"; sleep 2
+tap_text "Morning Adhkar"; sleep 2
+shot 08-tashkeel-off.png
+adb shell input keyevent 4; sleep 1
+tap_text "Settings"; sleep 1
+tap_text "Tashkeel"; sleep 1
+check "tashkeel shown again" has_text "Shown"
+tap_text "Adhkar"; sleep 2
+tap_text "Morning Adhkar"; sleep 2
+shot 08-tashkeel-on.png
+adb shell input keyevent 4; sleep 1
+tap_text "Settings"; sleep 1
 check "settings has location and reminders" bash -c "$(declare -f dump has_text); has_text 'Location' && has_text 'Reminders'"
 check "reminder alarms scheduled" bash -c "adb shell dumpsys alarm | grep -c com.ctmhod.islamify | grep -qv '^0'"
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true

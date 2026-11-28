@@ -241,8 +241,8 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
 
     private fun askNotifPermission(next: () -> Unit) {
         Reminders.channel(a)
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(a, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 12)
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(a, "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            a.requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 12)
             afterNotif = next
         } else { Reminders.scheduleAll(a); next() }
     }

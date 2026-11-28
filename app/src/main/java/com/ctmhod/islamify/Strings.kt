@@ -5,6 +5,7 @@ import android.content.Context
 object T {
     private val m: Map<String, Pair<String, String>> = mapOf(
         "on" to ("On" to "مفعّل"), "off" to ("Off" to "معطّل"),
+        "tashkeel" to ("Tashkeel (diacritics)" to "التشكيل"), "shown" to ("Shown" to "ظاهر"), "hidden" to ("Hidden" to "مخفي"),
         "reminders" to ("Reminders" to "التذكيرات"),
         "n_morning_t" to ("Morning adhkar" to "أذكار الصباح"),
         "n_morning_b" to ("Start your day with remembrance of Allah." to "ابدأ يومك بذكر الله."),

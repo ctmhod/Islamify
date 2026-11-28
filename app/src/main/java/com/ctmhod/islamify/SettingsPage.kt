@@ -74,6 +74,9 @@ class SettingsPage(private val a: MainActivity) {
                     Store.setHindi(a, which == 1); d.dismiss(); a.recreate()
                 }.show()
         }
+        row(a.s("tashkeel"), a.s(if (Store.tashkeel(a)) "shown" else "hidden")) {
+            Store.setTashkeel(a, !Store.tashkeel(a)); build()
+        }
         row(a.s("text_size"), sizes[Store.sizeChoice(a)]) {
             AlertDialog.Builder(a).setTitle(a.s("text_size"))
                 .setSingleChoiceItems(sizes, Store.sizeChoice(a)) { d, which ->

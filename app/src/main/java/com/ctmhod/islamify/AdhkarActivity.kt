@@ -15,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import android.content.res.ColorStateList
@@ -30,7 +29,6 @@ class AdhkarActivity : BaseActivity() {
     private lateinit var list: List<Dhikr>
     private lateinit var pager: ViewPager2
     private lateinit var adapter: Adapter
-    private lateinit var autoPill: TextView
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,15 +59,15 @@ class AdhkarActivity : BaseActivity() {
                 page.alpha = 0f
             } else if (pos <= 0f) {
                 // leaving card: slides up (natural scroll) and fades
-                page.alpha = 1f + pos * 1.1f
-                page.scaleX = 1f + pos * 0.04f
-                page.scaleY = 1f + pos * 0.04f
+                page.alpha = 1f + pos * 0.85f
+                page.scaleX = 1f + pos * 0.03f
+                page.scaleY = 1f + pos * 0.03f
                 page.translationY = 0f
                 page.translationZ = 2f
             } else {
                 // next card: waits behind, then rises into place
-                page.alpha = 1f - pos * 0.9f
-                val sc = 0.92f + 0.08f * (1f - pos)
+                page.alpha = 1f - pos * 0.8f
+                val sc = 0.94f + 0.06f * (1f - pos)
                 page.scaleX = sc
                 page.scaleY = sc
                 page.translationY = -pos * page.height + pos * dp(28)
@@ -78,29 +76,7 @@ class AdhkarActivity : BaseActivity() {
         }
         root.addView(pager, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(4)) }
-        val moon = circleButton(this, R.drawable.ic_moon, R.color.surface, R.color.accent, 52)
-        moon.setOnClickListener {
-            val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            Store.setThemeChoice(this, if (dark) 1 else 2)
-            AppCompatDelegate.setDefaultNightMode(Store.nightMode(this))
-        }
-        autoPill = text("", 15f, R.color.accent, 1).apply {
-            gravity = Gravity.CENTER
-            background = rounded(col(R.color.surface), 28)
-            setPadding(dp(12), dp(16), dp(12), dp(16))
-            pressable()
-            setOnClickListener {
-                Store.setTashkeel(this@AdhkarActivity, !Store.tashkeel(this@AdhkarActivity))
-                refreshAuto()
-                adapter.notifyDataSetChanged()
-            }
-        }
-        bottom.addView(moon)
-        bottom.addView(autoPill, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
-        root.addView(bottom)
         setContentView(root)
-        refreshAuto()
 
         val first = list.indexOfFirst { Store.remaining(this, type, it) > 0 }
         val start = savedInstanceState?.getInt("page") ?: (if (first < 0) 0 else first)
@@ -114,11 +90,6 @@ class AdhkarActivity : BaseActivity() {
 
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
 
-    private fun refreshAuto() {
-        val on = Store.tashkeel(this)
-        autoPill.text = (if (on) "بَ  " else "ب  ") + s(if (on) "tashkeel_on" else "tashkeel_off")
-    }
-
     private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
     private fun shown(t: String) = if (Store.tashkeel(this)) t else plain(t)
 
@@ -129,8 +100,8 @@ class AdhkarActivity : BaseActivity() {
         stepping = true
         val size = pager.height.toFloat()
         val anim = ValueAnimator.ofFloat(0f, -dir * size)
-        anim.duration = 320
-        anim.interpolator = PathInterpolator(0.2f, 0.9f, 0.25f, 1f)
+        anim.duration = 380
+        anim.interpolator = PathInterpolator(0.3f, 0f, 0.1f, 1f)
         var last = 0f
         pager.beginFakeDrag()
         anim.addUpdateListener { a ->
@@ -150,6 +121,8 @@ class AdhkarActivity : BaseActivity() {
     private inner class VH(val v: View) : RecyclerView.ViewHolder(v) {
         var indexPill: TextView? = null
         var ar: TextView? = null
+        var basm: TextView? = null
+        var div: View? = null
         var note: TextView? = null
         var counter: TextView? = null
         var bar: ProgressBar? = null
@@ -189,6 +162,15 @@ class AdhkarActivity : BaseActivity() {
                     setPadding(dp(24), dp(10), dp(24), dp(10))
                 }
                 card.addView(h.indexPill, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                h.basm = TextView(this@AdhkarActivity).apply {
+                    typeface = Fonts.quran(context)
+                    setTextColor(col(R.color.accent))
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
+                    gravity = Gravity.CENTER
+                    textDirection = View.TEXT_DIRECTION_RTL
+                    visibility = View.GONE
+                }
+                card.addView(h.basm, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
                 val box = FrameLayout(this@AdhkarActivity)
                 h.ar = TextView(this@AdhkarActivity).apply {
                     typeface = Fonts.quran(context)
@@ -199,9 +181,11 @@ class AdhkarActivity : BaseActivity() {
                     pressable()
                 }
                 box.addView(h.ar, FrameLayout.LayoutParams(-1, -1))
-                card.addView(box, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(12); bottomMargin = dp(8) })
+                card.addView(box, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(14); bottomMargin = dp(10) })
                 h.note = text("", 12f, R.color.text_dim).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL }
-                card.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+                card.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2); bottomMargin = dp(6) })
+                h.div = View(this@AdhkarActivity).apply { setBackgroundColor(col(R.color.track)) }
+                card.addView(h.div, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(6) })
                 h.counter = text("", 17f, R.color.accent, 2).apply { gravity = Gravity.CENTER }
                 card.addView(h.counter, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
                 h.bar = ProgressBar(this@AdhkarActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -253,7 +237,17 @@ class AdhkarActivity : BaseActivity() {
             h.indexPill!!.text = idx(position + 1, list.size)
             val maxSp = Store.arabicSp(this@AdhkarActivity).toInt()
             androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-            h.ar!!.text = shown(d.ar)
+            val full = shown(d.ar)
+            val bs = "بسم الله الرحمن الرحيم"
+            val pl = plain(d.ar)
+            if (pl.startsWith(bs) && pl.length > bs.length + 3) {
+                var n = 0; var cut = 0
+                val src = if (Store.tashkeel(this@AdhkarActivity)) d.ar else pl
+                while (cut < src.length && n < bs.length) { if (plain(src[cut].toString()).isNotEmpty()) n++; cut++ }
+                h.basm!!.text = src.substring(0, cut).trim()
+                h.basm!!.visibility = View.VISIBLE
+                h.ar!!.text = src.substring(cut).trim()
+            } else { h.basm!!.visibility = View.GONE; h.ar!!.text = full }
             if (d.note != null) { h.note!!.text = d.note; h.note!!.visibility = View.VISIBLE } else h.note!!.visibility = View.GONE
             h.bar!!.max = d.count
             refresh(h, d)
