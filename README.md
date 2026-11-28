@@ -1,4 +1,8 @@
-# Islamify
+<p align="center"><img src="docs/icon.png" width="128" alt="Islamify icon"></p>
+
+<h1 align="center">Islamify</h1>
+
+<p align="center">Latest release: <a href="https://github.com/ctmhod/Islamify/releases/latest">v0.3.0</a></p>
 
 A calm Android app for the daily adhkar, with prayer times computed on your phone. Arabic and English.
 
