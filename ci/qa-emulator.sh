@@ -37,15 +37,15 @@ check "home shows both sections" bash -c "$(declare -f dump has_text); has_text 
 
 tap_text "Morning Adhkar"; sleep 2
 shot 02-morning-list.png
-check "morning list opens with first dhikr count" has_text "of 23"
+check "morning list opens with first dhikr count" has_text "of 24"
 # count Ayat al-Kursi (count 1): tap first card
 tap_text "Tap when done"; sleep 1
 shot 03-first-done.png
-check "progress updates to 1 of 23" has_text "1 of 23 done"
+check "progress updates to 1 of 24" has_text "1 of 24 done"
 # Ikhlas/Falaq/Nas has count 3: tap three times
 for i in 1 2 3; do tap_text "بسم"; sleep 1; done
 shot 04-counter-three.png
-check "progress updates to 2 of 23" has_text "2 of 23 done"
+check "progress updates to 2 of 24" has_text "2 of 24 done"
 adb shell input swipe 540 1500 540 500; sleep 1
 shot 05-scrolled.png
 for n in 1 2 3; do adb shell input swipe 540 1500 540 400; sleep 1; shot 05-scrolled-$n.png; done
@@ -53,16 +53,16 @@ for n in 1 2 3; do adb shell input swipe 540 1500 540 400; sleep 1; shot 05-scro
 # persistence: leave and return
 adb shell input keyevent 4; sleep 2
 shot 06-home-progress.png
-check "home shows morning progress" has_text "2 of 23 done"
+check "home shows morning progress" has_text "2 of 24 done"
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity; sleep 3
-check "progress survives app restart" has_text "2 of 23 done"
+check "progress survives app restart" has_text "2 of 24 done"
 
 # evening
 tap_text "Evening Adhkar"; sleep 2
 shot 07-evening-list.png
 for n in 1 2; do adb shell input swipe 540 1500 540 400; sleep 1; shot 07-evening-scrolled-$n.png; done
-check "evening list has 21 items" has_text "of 21"
+check "evening list has 25 items" has_text "of 25"
 adb shell input keyevent 4; sleep 1
 
 # rotation
