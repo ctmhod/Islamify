@@ -56,13 +56,27 @@ for i in 1 2 3; do tap_text "بسم"; sleep 1; done
 sleep 1
 shot 06-card-3.png
 check "three taps move to card 3" has_text "3 / 24"
-adb shell input swipe 900 1000 200 1000; sleep 1
+adb shell input swipe 540 1500 540 500 200; sleep 2
 shot 07-card-4-swipe.png
 check "swipe moves to card 4" has_text "4 / 24"
-tap_text "Auto switching"; sleep 1
-shot 08-auto-off.png
-check "auto switching toggles off" has_text "Auto switching: off"
-tap_text "Auto switching"; sleep 1
+check "no auto switching button" bash -c "$(declare -f dump has_text); ! has_text 'Auto switching'"
+check "tashkeel toggle present" has_text "Tashkeel: shown"
+shot 08-tashkeel-on.png
+tap_text "Tashkeel"; sleep 1
+shot 08-tashkeel-off.png
+check "tashkeel can be hidden" has_text "Tashkeel: hidden"
+# real animation: record with animations on
+adb shell settings put global animator_duration_scale 1
+adb shell "screenrecord --time-limit 7 /sdcard/anim.mp4" &
+sleep 1
+adb shell input swipe 540 1500 540 600 150; sleep 1.5
+adb shell input swipe 540 600 540 1500 150; sleep 1.5
+for i in 1 2 3; do tap_text "بسم"; sleep 0.4; done
+sleep 4
+adb pull /sdcard/anim.mp4 "$SHOTS/anim.mp4" || true
+adb shell settings put global animator_duration_scale 0
+tap_text "Tashkeel"; sleep 1
+check "tashkeel can be shown again" has_text "Tashkeel: shown"
 adb shell input keyevent 4; sleep 2
 shot 09-adhkar-progress.png
 check "home shows progress" has_text "of 24 done"

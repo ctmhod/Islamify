@@ -19,6 +19,10 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import android.content.res.ColorStateList
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.view.animation.PathInterpolator
 import kotlin.math.abs
 
 class AdhkarActivity : BaseActivity() {
@@ -51,11 +55,26 @@ class AdhkarActivity : BaseActivity() {
         adapter = Adapter()
         pager.adapter = adapter
         pager.offscreenPageLimit = 1
+        pager.orientation = ViewPager2.ORIENTATION_VERTICAL
         pager.setPageTransformer { page, pos ->
-            val p = abs(pos).coerceAtMost(1f)
-            page.scaleX = 0.92f + 0.08f * (1 - p)
-            page.scaleY = 0.92f + 0.08f * (1 - p)
-            page.alpha = 1f - 0.5f * p
+            if (pos <= -1f || pos >= 1f) {
+                page.alpha = 0f
+            } else if (pos <= 0f) {
+                // leaving card: slides up (natural scroll) and fades
+                page.alpha = 1f + pos * 1.1f
+                page.scaleX = 1f + pos * 0.04f
+                page.scaleY = 1f + pos * 0.04f
+                page.translationY = 0f
+                page.translationZ = 2f
+            } else {
+                // next card: waits behind, then rises into place
+                page.alpha = 1f - pos * 0.9f
+                val sc = 0.92f + 0.08f * (1f - pos)
+                page.scaleX = sc
+                page.scaleY = sc
+                page.translationY = -pos * page.height + pos * dp(28)
+                page.translationZ = 0f
+            }
         }
         root.addView(pager, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -71,13 +90,14 @@ class AdhkarActivity : BaseActivity() {
             background = rounded(col(R.color.surface), 28)
             setPadding(dp(12), dp(16), dp(12), dp(16))
             pressable()
-            setOnClickListener { Store.setAutoSwitch(this@AdhkarActivity, !Store.autoSwitch(this@AdhkarActivity)); refreshAuto() }
+            setOnClickListener {
+                Store.setTashkeel(this@AdhkarActivity, !Store.tashkeel(this@AdhkarActivity))
+                refreshAuto()
+                adapter.notifyDataSetChanged()
+            }
         }
-        val aa = circleButton(this, R.drawable.ic_text, R.color.surface, R.color.accent, 52)
-        aa.setOnClickListener { Store.setSizeChoice(this, (Store.sizeChoice(this) + 1) % 3); adapter.notifyDataSetChanged() }
         bottom.addView(moon)
-        bottom.addView(autoPill, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10); marginEnd = dp(10) })
-        bottom.addView(aa)
+        bottom.addView(autoPill, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
         root.addView(bottom)
         setContentView(root)
         refreshAuto()
@@ -94,7 +114,36 @@ class AdhkarActivity : BaseActivity() {
 
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
 
-    private fun refreshAuto() { autoPill.text = s(if (Store.autoSwitch(this)) "auto_on" else "auto_off") }
+    private fun refreshAuto() {
+        val on = Store.tashkeel(this)
+        autoPill.text = (if (on) "بَ  " else "ب  ") + s(if (on) "tashkeel_on" else "tashkeel_off")
+    }
+
+    private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
+    private fun shown(t: String) = if (Store.tashkeel(this)) t else plain(t)
+
+    private var stepping = false
+    private fun step(dir: Int) {
+        val target = pager.currentItem + dir
+        if (stepping || target < 0 || target >= adapter.itemCount) return
+        stepping = true
+        val size = pager.height.toFloat()
+        val anim = ValueAnimator.ofFloat(0f, -dir * size)
+        anim.duration = 320
+        anim.interpolator = PathInterpolator(0.2f, 0.9f, 0.25f, 1f)
+        var last = 0f
+        pager.beginFakeDrag()
+        anim.addUpdateListener { a ->
+            val v = a.animatedValue as Float
+            pager.fakeDragBy(v - last)
+            last = v
+        }
+        anim.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) { if (pager.isFakeDragging) pager.endFakeDrag(); stepping = false }
+            override fun onAnimationCancel(animation: Animator) { if (pager.isFakeDragging) pager.endFakeDrag(); stepping = false }
+        })
+        anim.start()
+    }
 
     private fun idx(i: Int, n: Int): String = "\u2066${dg(i)} / ${dg(n)}\u2069"
 
@@ -140,8 +189,7 @@ class AdhkarActivity : BaseActivity() {
                     setPadding(dp(24), dp(10), dp(24), dp(10))
                 }
                 card.addView(h.indexPill, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
-                val sv = ScrollView(this@AdhkarActivity).apply { isFillViewport = true; isVerticalScrollBarEnabled = false }
-                val inner = LinearLayout(this@AdhkarActivity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(16)) }
+                val box = FrameLayout(this@AdhkarActivity)
                 h.ar = TextView(this@AdhkarActivity).apply {
                     typeface = Fonts.quran(context)
                     setTextColor(col(R.color.text))
@@ -150,11 +198,10 @@ class AdhkarActivity : BaseActivity() {
                     textDirection = View.TEXT_DIRECTION_RTL
                     pressable()
                 }
-                h.note = text("", 13f, R.color.text_dim).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL }
-                inner.addView(h.ar, LinearLayout.LayoutParams(-1, -2))
-                inner.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
-                sv.addView(inner, FrameLayout.LayoutParams(-1, -2))
-                card.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+                box.addView(h.ar, FrameLayout.LayoutParams(-1, -1))
+                card.addView(box, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(12); bottomMargin = dp(8) })
+                h.note = text("", 12f, R.color.text_dim).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL }
+                card.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
                 h.counter = text("", 17f, R.color.accent, 2).apply { gravity = Gravity.CENTER }
                 card.addView(h.counter, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
                 h.bar = ProgressBar(this@AdhkarActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -198,14 +245,15 @@ class AdhkarActivity : BaseActivity() {
                 h.again!!.setOnClickListener {
                     Store.reset(this@AdhkarActivity, type)
                     notifyDataSetChanged()
-                    pager.setCurrentItem(0, true)
+                    pager.setCurrentItem(0, false)
                 }
                 return
             }
             val d = list[position]
             h.indexPill!!.text = idx(position + 1, list.size)
-            h.ar!!.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Store.arabicSp(this@AdhkarActivity))
-            h.ar!!.text = d.ar
+            val maxSp = Store.arabicSp(this@AdhkarActivity).toInt()
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            h.ar!!.text = shown(d.ar)
             if (d.note != null) { h.note!!.text = d.note; h.note!!.visibility = View.VISIBLE } else h.note!!.visibility = View.GONE
             h.bar!!.max = d.count
             refresh(h, d)
@@ -213,9 +261,7 @@ class AdhkarActivity : BaseActivity() {
             h.ar!!.setOnClickListener(tap)
             val cardV = (h.v as ViewGroup).getChildAt(2) as ViewGroup
             cardV.setOnClickListener(tap)
-            val svV = cardV.getChildAt(1) as ViewGroup
-            svV.setOnClickListener(tap)
-            svV.getChildAt(0).setOnClickListener(tap)
+            cardV.getChildAt(1).setOnClickListener(tap)
             h.share!!.setOnClickListener {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, d.ar + "\n\n— Islamify")
@@ -233,14 +279,14 @@ class AdhkarActivity : BaseActivity() {
         private fun count(h: VH, d: Dhikr, position: Int, v: View) {
             val rem = Store.remaining(this@AdhkarActivity, type, d)
             if (rem <= 0) {
-                if (position < list.size) pager.setCurrentItem(position + 1, true)
+                step(1)
                 return
             }
             Store.setRemaining(this@AdhkarActivity, type, d, rem - 1)
             refresh(h, d)
             if (rem - 1 == 0) {
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                if (Store.autoSwitch(this@AdhkarActivity)) handler.postDelayed({ if (!isFinishing) pager.setCurrentItem(position + 1, true) }, 350)
+                handler.postDelayed({ if (!isFinishing) step(1) }, 180)
             } else v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
     }

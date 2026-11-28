@@ -82,6 +82,6 @@ object Store {
     fun setHindi(c: Context, v: Boolean) = prefs(c).edit().putBoolean("hindi", v).apply()
     fun onboarded(c: Context) = prefs(c).getBoolean("onboarded", false)
     fun setOnboarded(c: Context) = prefs(c).edit().putBoolean("onboarded", true).apply()
-    fun autoSwitch(c: Context) = prefs(c).getBoolean("auto", true)
-    fun setAutoSwitch(c: Context, v: Boolean) = prefs(c).edit().putBoolean("auto", v).apply()
+    fun tashkeel(c: Context) = prefs(c).getBoolean("tashkeel", true)
+    fun setTashkeel(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tashkeel", v).apply()
 }
