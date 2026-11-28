@@ -170,6 +170,7 @@ tap_text "اللغة"; sleep 1
 tap_text "English"; sleep 3
 check "back to English" has_text "Check for updates"
 
+check "source and version boxes gone" bash -c "$(declare -f dump has_text); ! has_text 'Source of the adhkar'"
 check "no crash recorded in logcat" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
 tap_text "Check for updates"; sleep 6
 shot 22-update-check.png

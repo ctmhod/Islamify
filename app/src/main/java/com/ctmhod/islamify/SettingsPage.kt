@@ -101,10 +101,8 @@ class SettingsPage(private val a: MainActivity) {
         row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
         row(a.s("error_log"), a.s("error_log_sub")) { showLog() }
         header(a.s("about"))
-        row(a.s("source"), a.s("source_sub"), null)
         row(a.s("source_code"), "github.com/ctmhod/Islamify") { open("https://github.com/ctmhod/Islamify") }
         row(a.s("developer"), a.s("dev_sub")) { open("https://t.me/ctmhod") }
-        row(a.s("version"), a.dg(version()), null)
     }
 
     private fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (e: Exception) { "?" }
