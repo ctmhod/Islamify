@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(settings, lp(top = 8))
 
         scroll.removeAllViews()
-        scroll.addView(root, ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.MATCH_PARENT))
+        scroll.addView(root, android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT))
     }
 
     private fun sectionCard(type: String, title: String, arabic: String, highlight: Boolean): View {
