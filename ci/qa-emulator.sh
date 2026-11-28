@@ -59,7 +59,7 @@ shot 07-ob-3-notifications.png
 check "step 3 reminders" has_text "Prayer time alerts"
 tap_text "Prayer time alerts"; sleep 1
 shot 07b-ob-3-notifications-one-off.png
-check "friday reminder removed" bash -c "$(declare -f dump has_text); ! has_text 'Friday'"
+check "friday removed, quran reminder present" bash -c "$(declare -f dump has_text); ! has_text 'Friday' && has_text 'Daily Quran reminder'"
 tap_text "Continue"; sleep 3
 shot 08-ob-4-appearance.png
 check "step 4 appearance" has_text "Make it yours"
@@ -140,6 +140,8 @@ shot 08-tashkeel-on.png
 adb shell input keyevent 4; sleep 1
 tap_text "Settings"; sleep 1
 check "settings has location and reminders" scroll_find "Reminders"
+check "quran reminder time row" scroll_find "Quran reminder time"
+shot 13a-settings-reminders.png
 check "reminder alarms scheduled" bash -c "adb shell dumpsys alarm | grep -c com.ctmhod.islamify | grep -qv '^0'"
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true

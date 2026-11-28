@@ -98,6 +98,15 @@ class SettingsPage(private val a: MainActivity) {
                 Store.setRemind(a, k, !on); Reminders.scheduleAll(a); build()
             }
         }
+        run {
+            val m = Store.quranMin(a)
+            val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }
+            row(a.s("quran_time"), a.dg(java.text.SimpleDateFormat("h:mm a", java.util.Locale(Store.lang(a))).format(cal.time))) {
+                android.app.TimePickerDialog(a, { _, h, mi ->
+                    Store.setQuranMin(a, h * 60 + mi); Reminders.scheduleAll(a); build()
+                }, m / 60, m % 60, false).show()
+            }
+        }
         header(a.s("product"))
         row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
         row(a.s("error_log"), a.s("error_log_sub")) { showLog() }

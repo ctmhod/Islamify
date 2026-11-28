@@ -12,7 +12,7 @@ import androidx.core.app.NotificationCompat
 import java.util.Calendar
 
 object Reminders {
-    val kinds = listOf("morning", "evening", "prayer")
+    val kinds = listOf("morning", "evening", "quran", "prayer")
     private const val CH = "reminders"
 
     private fun pi(c: Context, kind: String, extra: String?, flags: Int = PendingIntent.FLAG_UPDATE_CURRENT): PendingIntent? {
@@ -28,6 +28,12 @@ object Reminders {
                 val t = if (kind == "morning") d.fajr + 20 * 60000L else d.asr + 10 * 60000L
                 if (t > now) return t to ""
             }
+            "quran" -> {
+                val m = Store.quranMin(c)
+                val cal = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, m / 60); set(Calendar.MINUTE, m % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+                if (cal.timeInMillis <= now) cal.add(Calendar.DAY_OF_YEAR, 1)
+                return cal.timeInMillis to ""
+            }
             "prayer" -> { val n = Prayer.next(c, now); return n.second to n.first }
         }
         return null
@@ -42,8 +48,6 @@ object Reminders {
 
     fun scheduleAll(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // alarm slot used by older versions (0.3.0 had a Friday reminder before "prayer")
-        try { am.cancel(PendingIntent.getBroadcast(c, 103, Intent(c, ReminderReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)) } catch (e: Throwable) {}
         for (k in kinds) {
             try {
                 if (!Store.remind(c, k)) { pi(c, k, null)?.let { am.cancel(it) }; continue }
@@ -58,6 +62,7 @@ object Reminders {
         val (title, body) = when (kind) {
             "morning" -> c.s("n_morning_t") to c.s("n_morning_b")
             "evening" -> c.s("n_evening_t") to c.s("n_evening_b")
+            "quran" -> c.s("n_quran_t") to c.s("n_quran_b")
             else -> c.s("n_prayer_t", c.s(extra)) to c.s("n_prayer_b")
         }
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

@@ -6,6 +6,10 @@ object T {
     private val m: Map<String, Pair<String, String>> = mapOf(
         "on" to ("On" to "مفعّل"), "off" to ("Off" to "معطّل"),
         "tashkeel" to ("Tashkeel (diacritics)" to "التشكيل"), "shown" to ("Shown" to "ظاهر"), "hidden" to ("Hidden" to "مخفي"),
+        "rem_quran" to ("Daily Quran reminder" to "تذكير الورد القرآني"),
+        "n_quran_t" to ("Quran reminder" to "ورد القرآن"),
+        "n_quran_b" to ("Time for your daily Quran reading." to "حان وقت وردك اليومي من القرآن."),
+        "quran_time" to ("Quran reminder time" to "وقت تذكير الورد القرآني"),
         "reminders" to ("Reminders" to "التذكيرات"),
         "n_morning_t" to ("Morning adhkar" to "أذكار الصباح"),
         "n_morning_b" to ("Start your day with remembrance of Allah." to "ابدأ يومك بذكر الله."),

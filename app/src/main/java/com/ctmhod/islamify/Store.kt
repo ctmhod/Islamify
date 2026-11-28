@@ -96,9 +96,11 @@ object Store {
         prefs(c).edit().putString("city_name", name).putLong("city_lat", lat.toBits()).putLong("city_lon", lon.toBits())
             .putString("city_tz", tz).putString("city_method", Prayer.methodFor(tz)).apply()
 
-    // reminders: morning, evening, prayer
+    // reminders: morning, evening, quran, prayer
     fun remind(c: Context, k: String) = prefs(c).getBoolean("rem_$k", true)
     fun setRemind(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("rem_$k", v).apply()
+    fun quranMin(c: Context) = prefs(c).getInt("quran_min", 20 * 60)
+    fun setQuranMin(c: Context, v: Int) = prefs(c).edit().putInt("quran_min", v).apply()
     fun obStep(c: Context) = prefs(c).getInt("ob_step", 0)
     fun setObStep(c: Context, v: Int) = prefs(c).edit().putInt("ob_step", v).apply()
 }
