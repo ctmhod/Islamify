@@ -147,7 +147,7 @@ class SettingsPage(private val a: MainActivity) {
                 val assets = j.getJSONArray("assets")
                 for (i in 0 until assets.length()) {
                     val x = assets.getJSONObject(i)
-                    if (x.getString("name").endsWith("-universal.apk")) apk = x.getString("browser_download_url")
+                    if (x.getString("name").let { it.endsWith(".apk") && it.contains("universal") }) apk = x.getString("browser_download_url")
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
