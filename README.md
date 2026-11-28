@@ -18,7 +18,7 @@ Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open
 
 Requires Android 10 or later.
 
-**[Download the APK (arm64-v8a)](https://github.com/ctmhod/Islamify/releases/download/v0.3.0/Islamify-v0.3.0-arm64-v8a.apk)** for most phones. Other builds (armeabi-v7a, x86, x86_64, universal) are on the [Releases](https://github.com/ctmhod/Islamify/releases) page.
+**[Download the APK (universal)](https://github.com/ctmhod/Islamify/releases/download/v0.3.0/Islamify-v0.3.0-universal.apk)**, works on all phones. Other builds (arm64-v8a, armeabi-v7a, x86, x86_64) are on the [Releases](https://github.com/ctmhod/Islamify/releases) page.
 
  Developer: Telegram @ctmhod.
 
