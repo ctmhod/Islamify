@@ -16,7 +16,11 @@ A calm Android app for the daily adhkar, with prayer times computed on your phon
 
 Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset [rn0x/Adhkar-json](https://github.com/rn0x/Adhkar-json). Evening wording for a few entries follows the evening forms given in the same source.
 
-Requires Android 10 or later. Download from [Releases](https://github.com/ctmhod/Islamify/releases). Developer: Telegram @ctmhod.
+Requires Android 10 or later.
+
+**[Download the APK (arm64-v8a)](https://github.com/ctmhod/Islamify/releases/download/v0.3.0/Islamify-v0.3.0-arm64-v8a.apk)** for most phones. Other builds (armeabi-v7a, x86, x86_64, universal) are on the [Releases](https://github.com/ctmhod/Islamify/releases) page.
+
+ Developer: Telegram @ctmhod.
 
 ## Screenshots (v0.3.0)
 

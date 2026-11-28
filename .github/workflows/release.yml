@@ -48,4 +48,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=${{ github.event.inputs.version }}
-          gh release create "v$V" out/* --title "Islamify v$V" --notes-file ci/release-notes-$V.md --target "$GITHUB_SHA"
+          { echo "**Download: [Islamify-v$V-arm64-v8a.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-v$V-arm64-v8a.apk)** (most phones). Other builds: armeabi-v7a, x86, x86_64, universal, listed below."; echo; cat ci/release-notes-$V.md; } > /tmp/notes.md
+          gh release create "v$V" out/Islamify-v$V-arm64-v8a.apk out/Islamify-v$V-armeabi-v7a.apk out/Islamify-v$V-x86.apk out/Islamify-v$V-x86_64.apk out/Islamify-v$V-universal.apk --title "Islamify v$V" --notes-file /tmp/notes.md --target "$GITHUB_SHA"
