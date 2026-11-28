@@ -149,7 +149,13 @@ class AdhkarActivity : AppCompatActivity() {
                 refreshHeader()
                 if (cur - 1 == 0) {
                     val next = (p + 1 until items.size).firstOrNull { Store.remaining(this@AdhkarActivity, type, items[it]) > 0 }
-                    if (next != null) list.postDelayed({ list.smoothScrollToPosition(next) }, 250)
+                    if (next != null) list.postDelayed({
+                        val sm = object : androidx.recyclerview.widget.LinearSmoothScroller(this@AdhkarActivity) {
+                            override fun getVerticalSnapPreference() = SNAP_TO_START
+                        }
+                        sm.targetPosition = next
+                        list.layoutManager?.startSmoothScroll(sm)
+                    }, 250)
                 }
             }
             h.card.setOnLongClickListener {
