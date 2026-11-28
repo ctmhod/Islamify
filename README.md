@@ -1,35 +1,30 @@
 # Islamify
 
-A light, fast Android app for the daily morning and evening adhkar.
+A calm Android app for the daily adhkar, with prayer times computed on your phone. Arabic and English.
 
 - Morning and evening lists with a counter for each dhikr
 - Progress is saved for the day and resets daily
 - Auto, Light and Dark themes, adjustable Arabic text size
 - Check for updates inside the app: downloads and installs the latest release
-- English interface, Arabic adhkar text
+- Arabic and English interface, chosen in onboarding and Settings
+- Prayer times computed on the device (no account, no server), with reminders for adhkar, Friday and prayer time
+- Tashkeel (diacritics) can be shown or hidden in Settings
 
 Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset [rn0x/Adhkar-json](https://github.com/rn0x/Adhkar-json). Evening wording for a few entries follows the evening forms given in the same source.
 
 Requires Android 10 or later. Download from [Releases](https://github.com/ctmhod/Islamify/releases). Developer: Telegram @ctmhod.
 
-## Screenshots
+## Screenshots (v0.3.0)
 
-| Home | Morning list | Counting |
-|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Morning list](docs/screenshots/morning-list.png) | ![Counting](docs/screenshots/counting.png) |
+| Language | Prayer times location | Reminders | Appearance |
+|---|---|---|---|
+| <img src="docs/screenshots/onboarding-1-language.png" width="200"> | <img src="docs/screenshots/onboarding-2-location.png" width="200"> | <img src="docs/screenshots/onboarding-3-reminders.png" width="200"> | <img src="docs/screenshots/onboarding-4-appearance.png" width="200"> |
 
-| Morning list, scrolled | Morning list, scrolled | Morning list, scrolled |
-|---|---|---|
-| ![Scroll 1](docs/screenshots/morning-scroll-1.png) | ![Scroll 2](docs/screenshots/morning-scroll-2.png) | ![Scroll 3](docs/screenshots/morning-scroll-3.png) |
+| Adhkar home | Adhkar card | Tashkeel hidden | Evening card |
+|---|---|---|---|
+| <img src="docs/screenshots/home.png" width="200"> | <img src="docs/screenshots/card.png" width="200"> | <img src="docs/screenshots/card-no-tashkeel.png" width="200"> | <img src="docs/screenshots/evening-card.png" width="200"> |
 
-| Home with progress | Evening list | Evening list, scrolled |
-|---|---|---|
-| ![Home progress](docs/screenshots/home-progress.png) | ![Evening list](docs/screenshots/evening-list.png) | ![Evening scroll](docs/screenshots/evening-scroll-1.png) |
+| Settings | Dark | Dark card | Arabic |
+|---|---|---|---|
+| <img src="docs/screenshots/settings.png" width="200"> | <img src="docs/screenshots/home-dark.png" width="200"> | <img src="docs/screenshots/card-dark.png" width="200"> | <img src="docs/screenshots/home-arabic.png" width="200"> |
 
-| Settings | Settings, dark | Error log |
-|---|---|---|
-| ![Settings](docs/screenshots/settings.png) | ![Settings dark](docs/screenshots/settings-dark.png) | ![Error log](docs/screenshots/error-log.png) |
-
-| Home, dark | Morning list, dark, large text | Update available |
-|---|---|---|
-| ![Home dark](docs/screenshots/home-dark.png) | ![Dark large](docs/screenshots/morning-dark-large-text.png) | ![Update](docs/screenshots/update-available.png) |
