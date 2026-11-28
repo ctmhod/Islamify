@@ -174,7 +174,7 @@ class MainActivity : BaseActivity() {
         badge.addView(icon(if (finished) R.drawable.ic_check else R.drawable.ic_adhkar, if (finished || highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
         top.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(text(s(type), 22f, fg, 2))
+        titles.addView(text(s(type), 20f, fg, 2))
         titles.addView(text(timeLine, 13f, dim).apply { alpha = 0.85f }, lp(top = 3))
         top.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
         if (highlight) top.addView(text(s("up_next"), 12f, R.color.on_lime, 2).apply {

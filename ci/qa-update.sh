@@ -22,8 +22,12 @@ has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 r() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/update-results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/update-results.txt"; fi; }
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity; sleep 3
-tap_text "Get Started"; sleep 1
+tap_text "Continue"; sleep 1
+tap_text "Skip"; sleep 1
+tap_text "Skip"; sleep 1
+tap_text "Start"; sleep 2
 tap_text "Settings"; sleep 2
+for i in 1 2 3 4 5 6; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 500 250; sleep 1; done
 tap_text "Check for updates"; sleep 6
 shot 20-update-available.png
 r "update dialog appears" has_text "Update available"

@@ -146,6 +146,7 @@ shot 13b-settings-location-dialog.png
 tap_text "Allow location"; sleep 8
 shot 13c-settings-location-gps.png
 check "GPS location set" has_text "My location"
+tap_text "Settings"; sleep 1
 tap_text "Theme"; sleep 1
 tap_text "Dark"; sleep 2
 shot 14-settings-dark.png

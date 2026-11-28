@@ -233,6 +233,8 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             row.addView(a.text(a.s("rem_$k"), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(Switch(a).apply {
                 isChecked = Store.remind(a, k)
+                thumbTintList = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(a.col(R.color.accent), a.col(R.color.text_dim)))
+                trackTintList = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(a.col(R.color.lime), a.col(R.color.track)))
                 setOnCheckedChangeListener { _, v -> Store.setRemind(a, k, v) }
             })
             body.addView(row, a.lp(bottom = 8))
