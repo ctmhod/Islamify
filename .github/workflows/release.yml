@@ -41,8 +41,6 @@ jobs:
           for a in arm64-v8a armeabi-v7a x86 x86_64; do
             cp app/build/outputs/apk/release/app-$a-release.apk out/Islamify-v$V-$a.apk
           done
-          git archive --format=zip --prefix=Islamify-$V/ -o out/Islamify-v$V-source.zip HEAD
-          git archive --format=tar.gz --prefix=Islamify-$V/ -o out/Islamify-v$V-source.tar.gz HEAD
           ls -la out
 
       - name: Create GitHub release
