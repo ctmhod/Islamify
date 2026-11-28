@@ -1,0 +1,11 @@
+<resources>
+    <color name="icon_bg">#000000</color>
+    <color name="bg">#F5F5FA</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_done">#E8E8F0</color>
+    <color name="text">#16161D</color>
+    <color name="text_dim">#6A6A7A</color>
+    <color name="accent">#4B4A7A</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="track">#DADAE6</color>
+</resources>

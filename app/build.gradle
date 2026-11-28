@@ -1,0 +1,56 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+
+android {
+    compileSdkVersion 32
+
+    defaultConfig {
+        applicationId 'com.ctmhod.islamify'
+        minSdkVersion 29
+        targetSdkVersion 32
+        versionCode 1
+        versionName '0.1.0'
+        resConfigs "en"
+    }
+
+    kotlinOptions { jvmTarget = '1.8' }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("ISLAMIFY_KEYSTORE_PATH") ?: "islamify-release.keystore")
+            storePassword System.getenv("ISLAMIFY_STORE_PASSWORD") ?: ""
+            keyAlias "islamify"
+            keyPassword System.getenv("ISLAMIFY_KEY_PASSWORD") ?: ""
+        }
+    }
+
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
+            universalApk true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21"
+    implementation 'com.google.android.material:material:1.6.0'
+    implementation "androidx.appcompat:appcompat:1.4.1"
+    implementation "androidx.core:core-ktx:1.7.0"
+    implementation "androidx.recyclerview:recyclerview:1.2.1"
+}
