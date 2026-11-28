@@ -31,19 +31,45 @@ adb shell input swipe 540 1600 540 500; sleep 2
 shot 00-icon-drawer.png
 adb shell input keyevent KEYCODE_HOME; sleep 1
 
-# welcome + language
+# onboarding
 adb shell am start -n $PKG/.MainActivity; sleep 4
-shot 01-welcome-en.png
-check "welcome screen shows" has_text "Get Started"
+shot 01-ob-1-welcome-en.png
+check "onboarding step 1 welcome" has_text "Choose your language"
 tap_text "العربية"; sleep 2
-shot 02-welcome-ar.png
-check "welcome switches to Arabic" has_text "ابدأ الآن"
+shot 02-ob-1-welcome-ar.png
+check "onboarding switches to Arabic" has_text "متابعة"
 tap_text "English"; sleep 2
-check "welcome switches back to English" has_text "Get Started"
-tap_text "Get Started"; sleep 2
+check "onboarding back to English" has_text "Continue"
+tap_text "Continue"; sleep 2
+shot 03-ob-2-location.png
+check "step 2 location" has_text "Allow location"
+tap_text "Choose a city"; sleep 2
+shot 04-ob-2-city-list.png
+adb shell input tap 540 520; sleep 1
+adb shell input text Dub; sleep 2
+shot 05-ob-2-city-search.png
+check "city search finds Dubai" has_text "Dubai"
+tap_text "Dubai"; sleep 2
+shot 06-ob-2-city-chosen.png
+check "prayer times preview shown" has_text "Today in Dubai"
+check "preview has Fajr and Isha" bash -c "$(declare -f dump has_text); has_text 'Fajr' && has_text 'Isha'"
+tap_text "Continue"; sleep 2
+shot 07-ob-3-notifications.png
+check "step 3 reminders" has_text "Prayer time alerts"
+tap_text "Friday reminder"; sleep 1
+tap_text "Continue"; sleep 3
+shot 08-ob-4-appearance.png
+check "step 4 appearance" has_text "Make it yours"
+tap_text "Dark"; sleep 2
+shot 09-ob-4-appearance-dark.png
+tap_text "Light"; sleep 2
+shot 09b-ob-4-appearance-light.png
+tap_text "Start"; sleep 3
 shot 03-adhkar-home.png
 check "adhkar tab shows both sections" bash -c "$(declare -f dump has_text); has_text 'Morning Adhkar' && has_text 'Evening Adhkar'"
 check "bottom tabs present" bash -c "$(declare -f dump has_text); has_text 'Quran' && has_text 'Prayer' && has_text 'Settings'"
+check "cards show time windows" bash -c "$(declare -f dump has_text); has_text 'Starts at\|Until'"
+dump; grep -o 'text="[^"]*\(Starts at\|Until\)[^"]*"' /tmp/ui.xml | tee -a "$SHOTS/windows.txt"; date | tee -a "$SHOTS/windows.txt"
 
 # morning cards
 tap_text "Morning Adhkar"; sleep 2
@@ -102,6 +128,15 @@ check "prayer tab shows coming soon" has_text "Coming soon"
 tap_text "Settings"; sleep 2
 shot 13-settings.png
 check "settings opens" has_text "Check for updates"
+check "settings has location and reminders" bash -c "$(declare -f dump has_text); has_text 'Location' && has_text 'Reminders'"
+check "reminder alarms scheduled" bash -c "adb shell dumpsys alarm | grep -c com.ctmhod.islamify | grep -qv '^0'"
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
+adb emu geo fix 31.2357 30.0444 || true; sleep 2
+tap_text "Location"; sleep 1
+shot 13b-settings-location-dialog.png
+tap_text "Allow location"; sleep 8
+shot 13c-settings-location-gps.png
+check "GPS location set" has_text "My location"
 tap_text "Theme"; sleep 1
 tap_text "Dark"; sleep 2
 shot 14-settings-dark.png

@@ -84,4 +84,21 @@ object Store {
     fun setOnboarded(c: Context) = prefs(c).edit().putBoolean("onboarded", true).apply()
     fun tashkeel(c: Context) = prefs(c).getBoolean("tashkeel", true)
     fun setTashkeel(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tashkeel", v).apply()
+
+    // location
+    fun hasCity(c: Context) = prefs(c).contains("city_lat")
+    fun cityName(c: Context) = prefs(c).getString("city_name", "") ?: ""
+    fun cityLat(c: Context) = Double.fromBits(prefs(c).getLong("city_lat", 0L))
+    fun cityLon(c: Context) = Double.fromBits(prefs(c).getLong("city_lon", 0L))
+    fun cityTz(c: Context) = prefs(c).getString("city_tz", java.util.TimeZone.getDefault().id) ?: "UTC"
+    fun cityMethod(c: Context) = prefs(c).getString("city_method", "MWL") ?: "MWL"
+    fun setCity(c: Context, name: String, lat: Double, lon: Double, tz: String) =
+        prefs(c).edit().putString("city_name", name).putLong("city_lat", lat.toBits()).putLong("city_lon", lon.toBits())
+            .putString("city_tz", tz).putString("city_method", Prayer.methodFor(tz)).apply()
+
+    // reminders: morning, evening, friday, prayer
+    fun remind(c: Context, k: String) = prefs(c).getBoolean("rem_$k", true)
+    fun setRemind(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("rem_$k", v).apply()
+    fun obStep(c: Context) = prefs(c).getInt("ob_step", 0)
+    fun setObStep(c: Context, v: Int) = prefs(c).edit().putInt("ob_step", v).apply()
 }

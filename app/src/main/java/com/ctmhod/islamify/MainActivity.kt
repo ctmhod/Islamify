@@ -32,46 +32,24 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (Store.onboarded(this)) try { Reminders.scheduleAll(this) } catch (e: Throwable) {}
         if (Store.onboarded(this) && ::content.isInitialized) try { render() } catch (e: Throwable) { ErrorLog.write(this, "render", e) }
     }
 
-    // ---------- welcome ----------
+    // ---------- onboarding ----------
+    private var ob: Onboarding? = null
+
     private fun showWelcome() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(col(R.color.bg))
-            setPadding(dp(28), dp(56), dp(28), dp(28))
-        }
-        root.addView(text(s("welcome"), 40f, R.color.accent, 2))
-        root.addView(text(s("welcome_text"), 17f, R.color.text), lp(top = 16))
-        root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
-        val logo = ImageView(this).apply { setImageResource(R.mipmap.ic_launcher_round) }
-        root.addView(logo, LinearLayout.LayoutParams(dp(96), dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        root.addView(text("Islamify", 26f, R.color.accent, 2).apply { gravity = Gravity.CENTER }, lp(top = 12))
-        root.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
-        root.addView(text(s("language"), 14f, R.color.text_dim, 1), lp(bottom = 8))
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for ((code, key) in listOf("ar" to "arabic", "en" to "english")) {
-            val sel = Store.lang(this) == code
-            val b = text(s(key), 17f, if (sel) R.color.on_lime else R.color.text, 1).apply {
-                gravity = Gravity.CENTER
-                background = rounded(col(if (sel) R.color.lime else R.color.surface), 20)
-                setPadding(dp(8), dp(16), dp(8), dp(16))
-                pressable()
-                setOnClickListener { if (Store.lang(this@MainActivity) != code) { Store.setLang(this@MainActivity, code); recreate() } }
-            }
-            row.addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
-        }
-        root.addView(row, lp(bottom = 16))
-        val go = text(s("get_started"), 18f, R.color.on_accent, 2).apply {
-            gravity = Gravity.CENTER
-            background = rounded(col(R.color.accent), 32)
-            setPadding(dp(16), dp(18), dp(16), dp(18))
-            pressable()
-            setOnClickListener { Store.setOnboarded(this@MainActivity); showShell() }
-        }
-        root.addView(go, lp())
-        setContentView(root)
+        ob = Onboarding(this) { ob = null; showShell() }
+        setContentView(ob!!.view())
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        val ok = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (requestCode == 12) ob?.onNotifResult()
+        else if (requestCode == 13) { if (ok) CityPicker.locate(this) { render() } }
+        else ob?.onPermission(requestCode, ok)
     }
 
     // ---------- shell ----------
@@ -156,10 +134,6 @@ class MainActivity : BaseActivity() {
         } catch (e: Throwable) { ErrorLog.write(this, "hijri", e); "" }
     }
 
-    private fun isMorningNow(): Boolean {
-        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        return h in 3..14
-    }
 
     private fun adhkarPage(): View {
         val root = LinearLayout(this).apply {
@@ -169,13 +143,17 @@ class MainActivity : BaseActivity() {
         root.addView(text(s("adhkar"), 34f, R.color.accent, 2))
         root.addView(text(s("peace"), 20f, R.color.text), lp(top = 6))
         root.addView(text(hijriLine(), 14f, R.color.text_dim, 1), lp(top = 4, bottom = 28))
-        val morning = isMorningNow()
-        root.addView(sectionCard("morning", morning), lp(bottom = 16))
-        root.addView(sectionCard("evening", !morning), lp(bottom = 16))
+        val now = System.currentTimeMillis()
+        val d = Prayer.day(this)
+        // morning: from Fajr until Dhuhr. evening: from Asr until Maghrib (sunset).
+        val morning = now >= d.fajr && now < d.dhuhr
+        val evening = now >= d.asr && now < d.maghrib
+        root.addView(sectionCard("morning", morning, if (morning) s("ends_at", fmtTime(this, d.dhuhr)) else s("starts_at", fmtTime(this, d.fajr))), lp(bottom = 16))
+        root.addView(sectionCard("evening", evening, if (evening) s("ends_at", fmtTime(this, d.maghrib)) else s("starts_at", fmtTime(this, d.asr))), lp(bottom = 16))
         return scrollRoot(root)
     }
 
-    private fun sectionCard(type: String, highlight: Boolean): View {
+    private fun sectionCard(type: String, highlight: Boolean, timeLine: String): View {
         val total = Store.load(this)[type]!!.size
         val done = Store.doneCount(this, type)
         val fg = if (highlight) R.color.on_accent else R.color.text
@@ -191,11 +169,13 @@ class MainActivity : BaseActivity() {
         val badge = FrameLayout(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(if (highlight) R.color.lime else R.color.nav_sel)) }
         }
-        badge.addView(icon(R.drawable.ic_adhkar, if (highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        val finished = done == total
+        if (finished) badge.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(R.color.lime)) }
+        badge.addView(icon(if (finished) R.drawable.ic_check else R.drawable.ic_adhkar, if (finished || highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
         top.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(text(s(type), 22f, fg, 2))
-        titles.addView(text(s("${type}_sub"), 13f, dim).apply { alpha = 0.85f }, lp(top = 3))
+        titles.addView(text(timeLine, 13f, dim).apply { alpha = 0.85f }, lp(top = 3))
         top.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
         if (highlight) top.addView(text(s("up_next"), 12f, R.color.on_lime, 2).apply {
             background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(6), dp(12), dp(6))

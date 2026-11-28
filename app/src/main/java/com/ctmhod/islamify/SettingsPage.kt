@@ -80,6 +80,23 @@ class SettingsPage(private val a: MainActivity) {
                     Store.setSizeChoice(a, which); d.dismiss(); build()
                 }.show()
         }
+        header(a.s("ob_loc_t"))
+        row(a.s("location"), if (Store.hasCity(a)) Store.cityName(a) else a.s("not_set")) {
+            AlertDialog.Builder(a).setTitle(a.s("location"))
+                .setItems(arrayOf(a.s("use_location"), a.s("choose_city"))) { _, w ->
+                    if (w == 1) CityPicker.show(a) { build() }
+                    else if (androidx.core.content.ContextCompat.checkSelfPermission(a, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        CityPicker.locate(a) { ok -> if (ok) build() else Toast.makeText(a, a.s("loc_fail"), Toast.LENGTH_LONG).show() }
+                    else a.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 13)
+                }.show()
+        }
+        header(a.s("reminders"))
+        for (k in Reminders.kinds) {
+            val on = Store.remind(a, k)
+            row(a.s("rem_$k"), a.s(if (on) "on" else "off")) {
+                Store.setRemind(a, k, !on); Reminders.scheduleAll(a); build()
+            }
+        }
         header(a.s("product"))
         row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
         row(a.s("error_log"), a.s("error_log_sub")) { showLog() }

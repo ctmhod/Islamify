@@ -254,7 +254,7 @@ class AdhkarActivity : BaseActivity() {
             val maxSp = Store.arabicSp(this@AdhkarActivity).toInt()
             androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             h.ar!!.text = shown(d.ar)
-            if (d.note != null) { h.note!!.text = d.note; h.note!!.visibility = View.VISIBLE } else h.note!!.visibility = View.GONE
+            h.note!!.visibility = View.GONE
             h.bar!!.max = d.count
             refresh(h, d)
             val tap = View.OnClickListener { v -> count(h, d, position, v) }
