@@ -1,12 +1,19 @@
 package com.ctmhod.islamify
 
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
 fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 fun Context.col(id: Int): Int = ContextCompat.getColor(this, id)
@@ -16,11 +23,29 @@ fun Context.rounded(color: Int, radiusDp: Int): GradientDrawable = GradientDrawa
     cornerRadius = dp(radiusDp).toFloat()
 }
 
-fun Context.text(s: String, sp: Float, colorRes: Int, bold: Boolean = false): TextView = TextView(this).apply {
+object Fonts {
+    private val cache = HashMap<String, Typeface>()
+    private fun f(c: Context, name: String): Typeface = cache.getOrPut(name) { Typeface.createFromAsset(c.applicationContext.assets, "fonts/$name") }
+    fun regular(c: Context) = f(c, "IBMPlexSansArabic-Regular.ttf")
+    fun medium(c: Context) = f(c, "IBMPlexSansArabic-Medium.ttf")
+    fun bold(c: Context) = f(c, "IBMPlexSansArabic-Bold.ttf")
+    fun quran(c: Context) = f(c, "AmiriQuran-Regular.ttf")
+}
+
+/** weight: 0 regular, 1 medium, 2 bold */
+fun Context.text(s: String, sp: Float, colorRes: Int, weight: Int = 0): TextView = TextView(this).apply {
     text = s
     setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
     setTextColor(col(colorRes))
-    if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+    typeface = when (weight) { 2 -> Fonts.bold(context); 1 -> Fonts.medium(context); else -> Fonts.regular(context) }
+    includeFontPadding = false
+    setLineSpacing(0f, 1.2f)
+}
+
+fun Context.icon(res: Int, tintRes: Int, sizeDp: Int = 24): ImageView = ImageView(this).apply {
+    setImageResource(res)
+    setColorFilter(col(tintRes))
+    layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
 }
 
 fun Context.lp(w: Int = LinearLayout.LayoutParams.MATCH_PARENT, h: Int = LinearLayout.LayoutParams.WRAP_CONTENT, top: Int = 0, bottom: Int = 0) =
@@ -29,4 +54,29 @@ fun Context.lp(w: Int = LinearLayout.LayoutParams.MATCH_PARENT, h: Int = LinearL
 fun View.pressable() {
     isClickable = true
     isFocusable = true
+}
+
+fun circleButton(c: Context, iconRes: Int, bgRes: Int = R.color.surface, tint: Int = R.color.accent, sizeDp: Int = 48): View {
+    val f = android.widget.FrameLayout(c)
+    f.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c.col(bgRes)) }
+    val i = ImageView(c).apply { setImageResource(iconRes); setColorFilter(c.col(tint)) }
+    f.addView(i, android.widget.FrameLayout.LayoutParams(c.dp(24), c.dp(24), Gravity.CENTER))
+    f.layoutParams = LinearLayout.LayoutParams(c.dp(sizeDp), c.dp(sizeDp))
+    f.pressable()
+    return f
+}
+
+open class BaseActivity : AppCompatActivity() {
+    override fun attachBaseContext(base: Context) {
+        val l = Locale(Store.lang(base))
+        Locale.setDefault(l)
+        val cfg = Configuration(base.resources.configuration)
+        cfg.setLocale(l)
+        cfg.setLayoutDirection(l)
+        super.attachBaseContext(base.createConfigurationContext(cfg))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+    }
 }

@@ -73,5 +73,15 @@ object Store {
     // text size: 0 small, 1 medium, 2 large
     fun sizeChoice(c: Context) = prefs(c).getInt("size", 1)
     fun setSizeChoice(c: Context, v: Int) = prefs(c).edit().putInt("size", v).apply()
-    fun arabicSp(c: Context) = when (sizeChoice(c)) { 0 -> 20f; 2 -> 28f; else -> 24f }
+    fun arabicSp(c: Context) = when (sizeChoice(c)) { 0 -> 24f; 2 -> 34f; else -> 29f }
+
+    // language: "ar" or "en". Default follows the phone, Arabic only if the phone is Arabic.
+    fun lang(c: Context): String = prefs(c).getString("lang", null) ?: (if (Locale.getDefault().language == "ar") "ar" else "en")
+    fun setLang(c: Context, v: String) = prefs(c).edit().putString("lang", v).apply()
+    fun hindi(c: Context) = prefs(c).getBoolean("hindi", false)
+    fun setHindi(c: Context, v: Boolean) = prefs(c).edit().putBoolean("hindi", v).apply()
+    fun onboarded(c: Context) = prefs(c).getBoolean("onboarded", false)
+    fun setOnboarded(c: Context) = prefs(c).edit().putBoolean("onboarded", true).apply()
+    fun autoSwitch(c: Context) = prefs(c).getBoolean("auto", true)
+    fun setAutoSwitch(c: Context, v: Boolean) = prefs(c).edit().putBoolean("auto", v).apply()
 }

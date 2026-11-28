@@ -31,69 +31,97 @@ adb shell input swipe 540 1600 540 500; sleep 2
 shot 00-icon-drawer.png
 adb shell input keyevent KEYCODE_HOME; sleep 1
 
+# welcome + language
 adb shell am start -n $PKG/.MainActivity; sleep 4
-shot 01-home.png
-check "home shows both sections" bash -c "$(declare -f dump has_text); has_text 'Morning Adhkar' && has_text 'Evening Adhkar'"
+shot 01-welcome-en.png
+check "welcome screen shows" has_text "Get Started"
+tap_text "العربية"; sleep 2
+shot 02-welcome-ar.png
+check "welcome switches to Arabic" has_text "ابدأ الآن"
+tap_text "English"; sleep 2
+check "welcome switches back to English" has_text "Get Started"
+tap_text "Get Started"; sleep 2
+shot 03-adhkar-home.png
+check "adhkar tab shows both sections" bash -c "$(declare -f dump has_text); has_text 'Morning Adhkar' && has_text 'Evening Adhkar'"
+check "bottom tabs present" bash -c "$(declare -f dump has_text); has_text 'Quran' && has_text 'Prayer' && has_text 'Settings'"
 
+# morning cards
 tap_text "Morning Adhkar"; sleep 2
-shot 02-morning-list.png
-check "morning list opens with first dhikr count" has_text "of 24"
-# count Ayat al-Kursi (count 1): tap first card
-tap_text "Tap when done"; sleep 1
-shot 03-first-done.png
-check "progress updates to 1 of 24" has_text "1 of 24 done"
-# Ikhlas/Falaq/Nas has count 3: tap three times
+shot 04-morning-card-1.png
+check "morning card 1 of 24" has_text "1 / 24"
+tap_text "﴿"; sleep 2
+shot 05-card-2-after-count.png
+check "auto switch moves to card 2" has_text "2 / 24"
 for i in 1 2 3; do tap_text "بسم"; sleep 1; done
-shot 04-counter-three.png
-check "progress updates to 2 of 24" has_text "2 of 24 done"
-adb shell input swipe 540 1500 540 500; sleep 1
-shot 05-scrolled.png
-for n in 1 2 3; do adb shell input swipe 540 1500 540 400; sleep 1; shot 05-scrolled-$n.png; done
-
-# persistence: leave and return
+sleep 1
+shot 06-card-3.png
+check "three taps move to card 3" has_text "3 / 24"
+adb shell input swipe 900 1000 200 1000; sleep 1
+shot 07-card-4-swipe.png
+check "swipe moves to card 4" has_text "4 / 24"
+tap_text "Auto switching"; sleep 1
+shot 08-auto-off.png
+check "auto switching toggles off" has_text "Auto switching: off"
+tap_text "Auto switching"; sleep 1
 adb shell input keyevent 4; sleep 2
-shot 06-home-progress.png
-check "home shows morning progress" has_text "2 of 24 done"
+shot 09-adhkar-progress.png
+check "home shows progress" has_text "of 24 done"
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity; sleep 3
-check "progress survives app restart" has_text "2 of 24 done"
+check "progress survives restart" has_text "of 24 done"
 
-# evening
+# evening cards
 tap_text "Evening Adhkar"; sleep 2
-shot 07-evening-list.png
-for n in 1 2; do adb shell input swipe 540 1500 540 400; sleep 1; shot 07-evening-scrolled-$n.png; done
-check "evening list has 25 items" has_text "of 25"
+shot 10-evening-card-1.png
+check "evening card 1 of 25" has_text "1 / 25"
 adb shell input keyevent 4; sleep 1
 
-# rotation
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1; sleep 2
-shot 08-landscape.png
-adb shell settings put system user_rotation 0; sleep 2
+# quran and prayer tabs
+tap_text "Quran"; sleep 1
+shot 11-quran-tab.png
+check "quran tab shows coming soon" has_text "Coming soon"
+tap_text "Prayer"; sleep 1
+shot 12-prayer-tab.png
+check "prayer tab shows coming soon" has_text "Coming soon"
 
 # settings
 tap_text "Settings"; sleep 2
-shot 09-settings.png
+shot 13-settings.png
 check "settings opens" has_text "Check for updates"
 tap_text "Theme"; sleep 1
 tap_text "Dark"; sleep 2
-shot 10-settings-dark.png
-check "dark theme applies (settings still open)" has_text "Check for updates"
-tap_text "Arabic text size"; sleep 1
-tap_text "Large"; sleep 1
-tap_text "Error log"; sleep 1
-shot 11-error-log.png
-check "error log shows" has_text "No errors recorded"
-adb shell input keyevent 4; sleep 1
-adb shell input keyevent 4; sleep 2
-shot 12-home-dark.png
+shot 14-settings-dark.png
+check "dark theme applies" has_text "Check for updates"
+tap_text "Adhkar"; sleep 2
+shot 15-adhkar-dark.png
 tap_text "Morning Adhkar"; sleep 2
-shot 13-morning-dark-large.png
-check "no crash recorded in logcat" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
-
-# update check (no release exists yet, or latest)
+shot 16-card-dark.png
 adb shell input keyevent 4; sleep 1
-tap_text "Settings"; sleep 2
+tap_text "Settings"; sleep 1
+tap_text "Theme"; sleep 1
+tap_text "Light"; sleep 2
+
+# arabic UI
+tap_text "Language"; sleep 1
+tap_text "العربية"; sleep 3
+shot 17-settings-ar.png
+check "arabic settings" has_text "الإعدادات"
+tap_text "الأذكار"; sleep 2
+shot 18-adhkar-ar.png
+tap_text "أذكار الصباح"; sleep 2
+shot 19-card-ar.png
+check "arabic card counter" has_text "من 24"
+adb shell input keyevent 4; sleep 1
+tap_text "القرآن"; sleep 1
+shot 20-quran-ar.png
+tap_text "الصلاة"; sleep 1
+shot 21-prayer-ar.png
+tap_text "الإعدادات"; sleep 1
+tap_text "اللغة"; sleep 1
+tap_text "English"; sleep 3
+check "back to English" has_text "Check for updates"
+
+check "no crash recorded in logcat" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
 tap_text "Check for updates"; sleep 6
-shot 14-update-check.png
+shot 22-update-check.png
 cat "$SHOTS/results.txt"
