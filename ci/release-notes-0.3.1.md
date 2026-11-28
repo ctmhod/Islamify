@@ -6,3 +6,4 @@
 - Replaced the Friday reminder with a daily Quran reminder (default 8:00 PM, change the time in Settings).
 - Reminder switches are now clearly on (dark green track, light thumb) or off (pale track, grey thumb).
 - Arabic: "تنبيهات الصلاة" label.
+- All choice pickers (language, theme, number format, text size, location, city, Quran reminder time) and the update, install and error log dialogs are now modern rounded bottom sheets in the app fonts and colours, with a clear selected state and a slide-up animation. Right-to-left works.

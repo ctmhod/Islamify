@@ -33,30 +33,37 @@ fun fmtTime(a: android.content.Context, t: Long): String {
 object CityPicker {
     fun show(a: BaseActivity, picked: () -> Unit) {
         val ar = Store.lang(a) == "ar"
-        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(16), a.dp(8), a.dp(16), a.dp(8)) }
-        val q = EditText(a).apply {
-            hint = a.s("search_city"); typeface = Fonts.regular(a); textSize = 16f
-            setSingleLine(true)
-        }
-        root.addView(q, LinearLayout.LayoutParams(-1, -2))
+        lateinit var dlg: android.app.Dialog
+        lateinit var q: EditText
         val list = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        val sv = ScrollView(a).apply { addView(list) }
-        root.addView(sv, LinearLayout.LayoutParams(-1, a.dp(320)))
-        val dlg = AlertDialog.Builder(a).setTitle(a.s("choose_city")).setView(root).setNegativeButton(a.s("cancel"), null).create()
-        fun fill(f: String) {
+        lateinit var fill: (String) -> Unit
+        dlg = Sheet.open(a, a.s("choose_city")) { box, _ ->
+            q = EditText(a).apply {
+                hint = a.s("search_city"); typeface = Fonts.regular(a); textSize = 16f
+                setTextColor(a.col(R.color.text)); setHintTextColor(a.col(R.color.text_dim))
+                background = a.rounded(a.col(R.color.surface_soft), 20)
+                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+                setSingleLine(true)
+            }
+            box.addView(q, a.lp(bottom = 10))
+            box.addView(Sheet.scroll(a, list, 340))
+        }
+        dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        fill = fun(f: String) {
             list.removeAllViews()
             val n = f.trim().lowercase()
             for (c in Cities.all) {
                 if (n.isNotEmpty() && !c.en.lowercase().contains(n) && !c.ar.contains(n)) continue
                 val row = a.text(if (ar) c.ar else c.en, 17f, R.color.text, 1).apply {
-                    setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(14)); pressable()
+                    background = a.rounded(a.col(R.color.surface_soft), 18)
+                    setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
                     setOnClickListener {
                         Store.setCity(a, if (ar) c.ar else c.en, c.lat, c.lon, c.tz)
                         Reminders.scheduleAll(a)
                         dlg.dismiss(); picked()
                     }
                 }
-                list.addView(row, LinearLayout.LayoutParams(-1, -2))
+                list.addView(row, a.lp(bottom = 6))
             }
         }
         q.addTextChangedListener(object : android.text.TextWatcher {
@@ -65,7 +72,6 @@ object CityPicker {
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
         fill("")
-        dlg.show()
     }
 
     private var pending: (() -> Unit)? = null
@@ -87,11 +93,9 @@ object CityPicker {
 
     private fun failed(a: BaseActivity, code: Int) {
         val msg = a.s(when (code) { 1 -> "loc_denied"; 2 -> "loc_off"; else -> "loc_timeout" })
-        val b = AlertDialog.Builder(a).setTitle(a.s("location")).setMessage(msg)
-            .setPositiveButton(a.s("choose_city")) { _, _ -> show(a) { pending?.invoke() } }
-        if (code == 2) b.setNeutralButton(a.s("turn_on_loc")) { _, _ -> awaiting = true; try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (e: Throwable) {} }
-        else b.setNeutralButton(a.s("try_again")) { _, _ -> detect(a, pending ?: {}) }
-        b.setNegativeButton(a.s("cancel"), null).show()
+        val first = if (code == 2) a.s("turn_on_loc") to { awaiting = true; try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (e: Throwable) {} }
+        else a.s("try_again") to { detect(a, pending ?: {}) }
+        Sheet.message(a, a.s("location"), msg, listOf(first, a.s("choose_city") to { show(a) { pending?.invoke() } }, a.s("cancel") to {}))
     }
 
     private fun run(a: BaseActivity) {

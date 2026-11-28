@@ -30,7 +30,13 @@ class SettingsPage(private val a: MainActivity) {
 
     private fun header(sv: String) = box.addView(a.text(sv, 13f, R.color.text_dim, 2).apply { setPadding(a.dp(6), a.dp(20), a.dp(6), a.dp(8)) })
 
-    private fun row(title: String, value: String?, click: (() -> Unit)?) {
+    private fun row(title: String, value: String?, pill: Boolean? = null, click: (() -> Unit)?) {
+        val outer = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            background = a.rounded(a.col(R.color.surface), 20)
+            setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(16))
+            if (click != null) { pressable(); setOnClickListener { click() } }
+        }
         val r = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             background = a.rounded(a.col(R.color.surface), 20)
@@ -39,7 +45,11 @@ class SettingsPage(private val a: MainActivity) {
         }
         r.addView(a.text(title, 16f, R.color.text, 1))
         if (value != null) r.addView(a.text(value, 13f, R.color.text_dim), a.lp(top = 4))
-        box.addView(r, a.lp(bottom = 8))
+        if (pill != null) {
+            r.background = null; r.setPadding(0, 0, 0, 0); r.isClickable = false
+            outer.addView(r, LinearLayout.LayoutParams(0, -2, 1f)); outer.addView(a.settingsPill(pill))
+            box.addView(outer, a.lp(bottom = 8))
+        } else box.addView(r, a.lp(bottom = 8))
     }
 
     private fun build() {
@@ -52,49 +62,42 @@ class SettingsPage(private val a: MainActivity) {
         header(a.s("appearance"))
         val li = if (Store.lang(a) == "ar") 0 else 1
         row(a.s("language"), langs[li]) {
-            AlertDialog.Builder(a).setTitle(a.s("language"))
-                .setSingleChoiceItems(langs, li) { d, which ->
-                    d.dismiss()
-                    Store.setLang(a, if (which == 0) "ar" else "en")
-                    a.recreate()
-                }.show()
+            Sheet.choose(a, a.s("language"), langs.toList(), li) { which ->
+                Store.setLang(a, if (which == 0) "ar" else "en")
+                a.recreate()
+            }
         }
         row(a.s("theme"), themes[Store.themeChoice(a)]) {
-            AlertDialog.Builder(a).setTitle(a.s("theme"))
-                .setSingleChoiceItems(themes, Store.themeChoice(a)) { d, which ->
-                    Store.setThemeChoice(a, which)
-                    d.dismiss()
-                    AppCompatDelegate.setDefaultNightMode(Store.nightMode(a))
-                    build()
-                }.show()
+            Sheet.choose(a, a.s("theme"), themes.toList(), Store.themeChoice(a)) { which ->
+                Store.setThemeChoice(a, which)
+                AppCompatDelegate.setDefaultNightMode(Store.nightMode(a))
+                build()
+            }
         }
         row(a.s("digits"), digits[if (Store.hindi(a)) 1 else 0]) {
-            AlertDialog.Builder(a).setTitle(a.s("digits"))
-                .setSingleChoiceItems(digits, if (Store.hindi(a)) 1 else 0) { d, which ->
-                    Store.setHindi(a, which == 1); d.dismiss(); a.recreate()
-                }.show()
+            Sheet.choose(a, a.s("digits"), digits.toList(), if (Store.hindi(a)) 1 else 0) { which ->
+                Store.setHindi(a, which == 1); a.recreate()
+            }
         }
         row(a.s("tashkeel"), a.s(if (Store.tashkeel(a)) "shown" else "hidden")) {
             Store.setTashkeel(a, !Store.tashkeel(a)); build()
         }
         row(a.s("text_size"), sizes[Store.sizeChoice(a)]) {
-            AlertDialog.Builder(a).setTitle(a.s("text_size"))
-                .setSingleChoiceItems(sizes, Store.sizeChoice(a)) { d, which ->
-                    Store.setSizeChoice(a, which); d.dismiss(); build()
-                }.show()
+            Sheet.choose(a, a.s("text_size"), sizes.toList(), Store.sizeChoice(a)) { which ->
+                Store.setSizeChoice(a, which); build()
+            }
         }
         header(a.s("ob_loc_t"))
         row(a.s("location"), if (Store.hasCity(a)) Store.cityName(a) else a.s("not_set")) {
-            AlertDialog.Builder(a).setTitle(a.s("location"))
-                .setItems(arrayOf(a.s("use_location"), a.s("choose_city"))) { _, w ->
-                    if (w == 1) CityPicker.show(a) { build() }
-                    else CityPicker.detect(a) { build() }
-                }.show()
+            Sheet.choose(a, a.s("location"), listOf(a.s("use_location"), a.s("choose_city")), -1) { w ->
+                if (w == 1) CityPicker.show(a) { build() }
+                else CityPicker.detect(a) { build() }
+            }
         }
         header(a.s("reminders"))
         for (k in Reminders.kinds) {
             val on = Store.remind(a, k)
-            row(a.s("rem_$k"), a.s(if (on) "on" else "off")) {
+            row(a.s("rem_$k"), a.s(if (on) "on" else "off"), pill = on) {
                 Store.setRemind(a, k, !on); Reminders.scheduleAll(a); build()
             }
         }
@@ -102,9 +105,12 @@ class SettingsPage(private val a: MainActivity) {
             val m = Store.quranMin(a)
             val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }
             row(a.s("quran_time"), a.dg(java.text.SimpleDateFormat("h:mm a", java.util.Locale(Store.lang(a))).format(cal.time))) {
-                android.app.TimePickerDialog(a, { _, h, mi ->
-                    Store.setQuranMin(a, h * 60 + mi); Reminders.scheduleAll(a); build()
-                }, m / 60, m % 60, false).show()
+                val slots = (8..47).map { it * 30 }
+                val fmt = java.text.SimpleDateFormat("h:mm a", java.util.Locale(Store.lang(a)))
+                val labels = slots.map { t -> val c = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, t / 60); set(java.util.Calendar.MINUTE, t % 60) }; a.dg(fmt.format(c.time)) }
+                Sheet.choose(a, a.s("quran_time"), labels, slots.indexOf(m), maxDp = 420) { i ->
+                    Store.setQuranMin(a, slots[i]); Reminders.scheduleAll(a); build()
+                }
             }
         }
         header(a.s("product"))
@@ -126,17 +132,12 @@ class SettingsPage(private val a: MainActivity) {
 
     private fun showLog() {
         val log = ErrorLog.read(a)
-        val tv = TextView(a).apply {
-            text = if (log.isEmpty()) a.s("no_errors") else log
-            textSize = 11f
-            setTextIsSelectable(true)
-            setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(12))
+        Sheet.open(a, a.s("error_log")) { box, close ->
+            val tv = a.text(if (log.isEmpty()) a.s("no_errors") else log, 12f, R.color.text).apply { setTextIsSelectable(true) }
+            box.addView(Sheet.scroll(a, tv, 360), a.lp(bottom = 16))
+            box.addView(Sheet.button(a, a.s("close"), true) { close() }, a.lp(bottom = 8))
+            box.addView(Sheet.button(a, a.s("clear"), false) { ErrorLog.clear(a); close() })
         }
-        val sv = ScrollView(a).apply { addView(tv) }
-        AlertDialog.Builder(a).setTitle(a.s("error_log")).setView(sv)
-            .setPositiveButton(a.s("close"), null)
-            .setNeutralButton(a.s("clear")) { _, _ -> ErrorLog.clear(a) }
-            .show()
     }
 
     private fun checkUpdates() {
@@ -158,12 +159,9 @@ class SettingsPage(private val a: MainActivity) {
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
-                        val b = AlertDialog.Builder(a).setTitle(a.s("update_available"))
-                            .setMessage(a.s("update_msg", a.dg(tag), a.dg(version())))
-                            .setNegativeButton(a.s("later"), null)
-                        if (apk != null) b.setPositiveButton(a.s("download_install")) { _, _ -> download(apk, tag) }
-                        else b.setPositiveButton(a.s("open_page")) { _, _ -> open(page) }
-                        b.show()
+                        Sheet.message(a, a.s("update_available"), a.s("update_msg", a.dg(tag), a.dg(version())), listOf(
+                            (if (apk != null) a.s("download_install") else a.s("open_page")) to { if (apk != null) download(apk, tag) else open(page) },
+                            a.s("later") to {}))
                     } else upToDate()
                 }
             } catch (e: Throwable) {
@@ -174,9 +172,12 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     private fun download(url: String, tag: String) {
-        val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; setPadding(a.dp(24), a.dp(16), a.dp(24), a.dp(8)) }
-        val dialog = AlertDialog.Builder(a).setTitle(a.s("downloading", a.dg(tag))).setView(bar).setCancelable(false).create()
-        dialog.show()
+        val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.accent))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.track))
+        }
+        val dialog = Sheet.open(a, a.s("downloading", a.dg(tag)), false) { box, _ -> box.addView(bar, a.lp(top = 6, bottom = 10)) }
         Thread {
             try {
                 val dir = File(a.cacheDir, "update"); dir.mkdirs()
@@ -213,12 +214,9 @@ class SettingsPage(private val a: MainActivity) {
     private fun install(f: File) {
         try {
             if (!a.packageManager.canRequestPackageInstalls()) {
-                AlertDialog.Builder(a).setTitle(a.s("allow_installs"))
-                    .setMessage(a.s("allow_msg"))
-                    .setPositiveButton(a.s("open_settings")) { _, _ ->
-                        a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}")))
-                    }
-                    .setNegativeButton(a.s("cancel"), null).show()
+                Sheet.message(a, a.s("allow_installs"), a.s("allow_msg"), listOf(
+                    a.s("open_settings") to { a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}"))) },
+                    a.s("cancel") to {}))
                 return
             }
             val uri = FileProvider.getUriForFile(a, "${a.packageName}.fileprovider", f)

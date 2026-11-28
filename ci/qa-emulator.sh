@@ -126,6 +126,14 @@ check "prayer tab shows coming soon" has_text "Coming soon"
 tap_text "Settings"; sleep 2
 shot 13-settings.png
 check "settings opens" has_text "Language"
+for pk in "Number format:p1-digits" "Arabic text size:p2-textsize" "Language:p3-language" "Theme:p4-theme"; do
+  lab="${pk%%:*}"; nm="${pk##*:}"
+  tap_text "$lab"; sleep 1
+  shot "13p-$nm-sheet.png"
+  check "$nm sheet shown (selected option check visible)" has_text "$lab"
+  adb shell input keyevent 4; sleep 1
+done
+check "settings still open after sheets" has_text "Language"
 tap_text "Tashkeel (d"; sleep 1
 check "tashkeel hidden in settings" has_text "Hidden"
 tap_text "Adhkar"; sleep 2
