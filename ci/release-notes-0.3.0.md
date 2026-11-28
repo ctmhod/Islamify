@@ -7,4 +7,3 @@
 - Location and reminders in Settings.
 - Removed the "Source of the adhkar" and "Version" boxes from Settings. The version still shows under Check for updates.
 - Adhkar reader: removed the tashkeel and theme buttons from the card screen. Tashkeel is now a row in Settings. "بسم الله الرحمن الرحيم" sits on its own line above the text. Smoother card movement and tidier spacing.
-- Launcher icon: the glossy glass tile with the I, using the supplied art without redrawing.
