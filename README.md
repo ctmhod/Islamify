@@ -36,3 +36,6 @@ Requires Android 10 or later.
 |---|---|---|---|
 | <img src="docs/screenshots/settings.png" width="200"> | <img src="docs/screenshots/home-dark.png" width="200"> | <img src="docs/screenshots/card-dark.png" width="200"> | <img src="docs/screenshots/home-arabic.png" width="200"> |
 
+| <img src="docs/screenshots/picker-language.png" width="200"> | <img src="docs/screenshots/picker-theme.png" width="200"> | <img src="docs/screenshots/picker-digits.png" width="200"> | <img src="docs/screenshots/picker-city.png" width="200"> |
+|---|---|---|---|
+
