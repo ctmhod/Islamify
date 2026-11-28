@@ -58,6 +58,7 @@ tap_text "Continue"; sleep 2
 shot 07-ob-3-notifications.png
 check "step 3 reminders" has_text "Prayer time alerts"
 tap_text "Prayer time alerts"; sleep 1
+tap_text "Evening adhkar"; sleep 1
 shot 07b-ob-3-notifications-one-off.png
 check "friday removed, quran reminder present" bash -c "$(declare -f dump has_text); ! has_text 'Friday' && has_text 'Daily Quran reminder'"
 tap_text "Continue"; sleep 3

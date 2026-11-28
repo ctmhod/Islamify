@@ -262,12 +262,27 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
                 background = a.rounded(a.col(R.color.surface), 20); setPadding(a.dp(18), a.dp(12), a.dp(14), a.dp(12))
             }
             row.addView(a.text(a.s("rem_$k"), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(Switch(a).apply {
-                isChecked = Store.remind(a, k)
-                thumbTintList = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(a.col(R.color.on_accent), a.col(R.color.text_dim)))
-                trackTintList = android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(a.col(R.color.accent), a.col(R.color.track)))
-                setOnCheckedChangeListener { _, v -> Store.setRemind(a, k, v) }
-            })
+            val pill = FrameLayout(a)
+            val thumb = View(a)
+            pill.addView(thumb, FrameLayout.LayoutParams(a.dp(24), a.dp(24)))
+            fun paint() {
+                val on = Store.remind(a, k)
+                pill.background = GradientDrawable().apply {
+                    cornerRadius = a.dp(16).toFloat()
+                    setColor(a.col(if (on) R.color.accent else R.color.track))
+                    setStroke(a.dp(2), a.col(if (on) R.color.accent else R.color.text_dim))
+                }
+                thumb.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_accent else R.color.text_dim)) }
+                (thumb.layoutParams as FrameLayout.LayoutParams).apply {
+                    gravity = (if (on) Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL
+                    marginStart = a.dp(4); marginEnd = a.dp(4)
+                }
+                thumb.requestLayout()
+            }
+            paint()
+            row.addView(pill, LinearLayout.LayoutParams(a.dp(56), a.dp(32)))
+            row.pressable()
+            row.setOnClickListener { Store.setRemind(a, k, !Store.remind(a, k)); paint() }
             body.addView(row, a.lp(bottom = 8))
         }
     }
