@@ -33,6 +33,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         CityPicker.resumed(this)
+        Updater.resumed(this)
         if (Store.onboarded(this)) try { Reminders.scheduleAll(this) } catch (e: Throwable) {}
         if (Store.onboarded(this) && ::content.isInitialized) try { render() } catch (e: Throwable) { ErrorLog.write(this, "render", e) }
     }

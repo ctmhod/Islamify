@@ -7,3 +7,4 @@
 - Reminder switches are now clearly on (dark green track, light thumb) or off (pale track, grey thumb).
 - Arabic: "تنبيهات الصلاة" label.
 - All choice pickers (language, theme, number format, text size, location, city, Quran reminder time) and the update, install and error log dialogs are now modern rounded bottom sheets in the app fonts and colours, with a clear selected state and a slide-up animation. Right-to-left works.
+- Updater fixed: one download at a time, a finished download is reused, old and partial files are deleted, and after you allow unknown apps the installer opens once with no loop.

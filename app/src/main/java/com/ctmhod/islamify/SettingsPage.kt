@@ -18,6 +18,25 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+object Updater {
+    @Volatile var busy = false
+    var pending: File? = null
+    var launched = false
+    /** Called from onResume: after the user allows unknown apps, start the installer once. */
+    fun resumed(a: BaseActivity) {
+        val f = pending ?: return
+        if (a.packageManager.canRequestPackageInstalls()) { pending = null; launch(a, f) }
+    }
+    fun launch(a: BaseActivity, f: File) {
+        if (launched) return
+        launched = true
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launched = false }, 4000)
+        val uri = FileProvider.getUriForFile(a, "${a.packageName}.fileprovider", f)
+        a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
 class SettingsPage(private val a: MainActivity) {
     private val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120)) }
 
@@ -172,6 +191,13 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     private fun download(url: String, tag: String) {
+        if (Updater.busy) { Toast.makeText(a, a.s("downloading", a.dg(tag)), Toast.LENGTH_SHORT).show(); return }
+        val dir0 = File(a.cacheDir, "update"); dir0.mkdirs()
+        val ready = File(dir0, "Islamify-$tag.apk")
+        dir0.listFiles()?.forEach { if (it.name != ready.name) it.delete() }
+        if (ready.exists() && ready.length() > 100_000) { install(ready); return }
+        ready.delete()
+        Updater.busy = true
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.accent))
@@ -181,7 +207,7 @@ class SettingsPage(private val a: MainActivity) {
         Thread {
             try {
                 val dir = File(a.cacheDir, "update"); dir.mkdirs()
-                val out = File(dir, "Islamify-update.apk")
+                val out = File(dir, "Islamify-$tag.apk.part")
                 var conn = URL(url).openConnection() as HttpURLConnection
                 conn.connectTimeout = 15000; conn.readTimeout = 15000
                 var hops = 0
@@ -203,9 +229,13 @@ class SettingsPage(private val a: MainActivity) {
                         }
                     }
                 }
-                a.runOnUiThread { dialog.dismiss(); install(out) }
+                val fin = File(dir, "Islamify-$tag.apk"); out.renameTo(fin)
+                Updater.busy = false
+                a.runOnUiThread { dialog.dismiss(); install(fin) }
             } catch (e: Throwable) {
                 ErrorLog.write(a, "update download", e)
+                Updater.busy = false
+                File(a.cacheDir, "update").listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() }
                 a.runOnUiThread { dialog.dismiss(); Toast.makeText(a, a.s("dl_failed"), Toast.LENGTH_LONG).show() }
             }
         }.start()
@@ -214,14 +244,14 @@ class SettingsPage(private val a: MainActivity) {
     private fun install(f: File) {
         try {
             if (!a.packageManager.canRequestPackageInstalls()) {
+                Updater.pending = f
                 Sheet.message(a, a.s("allow_installs"), a.s("allow_msg"), listOf(
                     a.s("open_settings") to { a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}"))) },
                     a.s("cancel") to {}))
                 return
             }
-            val uri = FileProvider.getUriForFile(a, "${a.packageName}.fileprovider", f)
-            a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            Updater.pending = null
+            Updater.launch(a, f)
         } catch (e: Throwable) {
             ErrorLog.write(a, "install", e)
             Toast.makeText(a, a.s("install_fail"), Toast.LENGTH_LONG).show()
