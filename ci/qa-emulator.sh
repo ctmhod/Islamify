@@ -126,7 +126,7 @@ check "prayer tab shows coming soon" has_text "Coming soon"
 tap_text "Settings"; sleep 2
 shot 13-settings.png
 check "settings opens" has_text "Language"
-for pk in "Language:p3-language" "Theme:p4-theme" "Number format:p1-digits" "Arabic text size:p2-textsize"; do
+for pk in "Language:p3-language" "Theme:p4-theme" "Number format:p1-digits"; do
   lab="${pk%%:*}"; nm="${pk##*:}"
   scroll_find "$lab"; tap_text "$lab"; sleep 1
   shot "13p-$nm-sheet.png"
@@ -134,6 +134,12 @@ for pk in "Language:p3-language" "Theme:p4-theme" "Number format:p1-digits" "Ara
   adb shell input tap 540 150; sleep 1
   adb shell input swipe 540 500 540 1700 250; sleep 1
 done
+adb shell input swipe 540 1500 540 900 250; sleep 1
+tap_text "Arabic text size"; sleep 1
+shot "13p-p2-textsize-sheet.png"
+check "p2-textsize sheet shown" has_text "Medium"
+adb shell input tap 540 150; sleep 1
+adb shell input swipe 540 500 540 1700 250; sleep 1
 check "settings still open after sheets" has_text "Language"
 tap_text "Tashkeel (d"; sleep 1
 check "tashkeel hidden in settings" has_text "Hidden"
