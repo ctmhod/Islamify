@@ -68,32 +68,80 @@ object CityPicker {
         dlg.show()
     }
 
-    /** Uses the last known or a fresh coarse fix. Calls [done] with true on success. */
-    fun locate(a: BaseActivity, done: (Boolean) -> Unit) {
-        if (ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) { done(false); return }
-        val lm = a.getSystemService(LocationManager::class.java)
-        fun use(l: Location) {
-            Store.setCity(a, a.s("my_location"), l.latitude, l.longitude, TimeZone.getDefault().id)
-            Reminders.scheduleAll(a)
-            done(true)
-        }
+    private var pending: (() -> Unit)? = null
+    private var awaiting = false
+    /** Called when the app comes back from the phone's Location settings. */
+    fun resumed(a: BaseActivity) { if (awaiting) { awaiting = false; detect(a, pending ?: {}) } }
+    private fun granted(a: BaseActivity) =
+        ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Detect the location. Asks for permission when needed and shows a clear dialog on every failure. */
+    fun detect(a: BaseActivity, ok: () -> Unit) {
+        pending = ok
+        if (granted(a)) run(a)
+        else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 20)
+    }
+
+    fun onPerm(a: BaseActivity, ok: Boolean) { if (ok) run(a) else failed(a, 1) }
+
+    private fun failed(a: BaseActivity, code: Int) {
+        val msg = a.s(when (code) { 1 -> "loc_denied"; 2 -> "loc_off"; else -> "loc_timeout" })
+        val b = AlertDialog.Builder(a).setTitle(a.s("location")).setMessage(msg)
+            .setPositiveButton(a.s("choose_city")) { _, _ -> show(a) { pending?.invoke() } }
+        if (code == 2) b.setNeutralButton(a.s("turn_on_loc")) { _, _ -> awaiting = true; try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (e: Throwable) {} }
+        else b.setNeutralButton(a.s("try_again")) { _, _ -> detect(a, pending ?: {}) }
+        b.setNegativeButton(a.s("cancel"), null).show()
+    }
+
+    private fun run(a: BaseActivity) {
         try {
-            var best: Location? = null
-            for (p in lm.getProviders(true)) { val l = lm.getLastKnownLocation(p); if (l != null && (best == null || l.time > best.time)) best = l }
-            if (best != null) { use(best); return }
-            val prov = lm.getProviders(true).firstOrNull { it != LocationManager.PASSIVE_PROVIDER }
-            if (prov == null) { done(false); return }
+            val lm = a.getSystemService(LocationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 28 && !lm.isLocationEnabled) { failed(a, 2); return }
+            val fine = ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val provs = lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER && (fine || it != LocationManager.GPS_PROVIDER) }
+            var last: Location? = null
+            for (p in lm.getProviders(true)) { try { val l = lm.getLastKnownLocation(p); if (l != null && (last == null || l.time > last.time)) last = l } catch (e: SecurityException) {} }
+            if (provs.isEmpty()) { if (last != null) { apply(a, last) } else failed(a, 2); return }
+            Toast.makeText(a, a.s("locating"), Toast.LENGTH_LONG).show()
             var finished = false
             val h = android.os.Handler(android.os.Looper.getMainLooper())
-            val listener = object : android.location.LocationListener {
-                override fun onLocationChanged(l: Location) { if (!finished) { finished = true; use(l) } }
-                override fun onProviderEnabled(p: String) {}
-                override fun onProviderDisabled(p: String) {}
-                @Deprecated("x") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
+            val listeners = ArrayList<android.location.LocationListener>()
+            val cancel = android.os.CancellationSignal()
+            fun win(l: Location) {
+                if (finished) return
+                finished = true; cancel.cancel()
+                for (x in listeners) try { lm.removeUpdates(x) } catch (e: Throwable) {}
+                apply(a, l)
             }
-            @Suppress("DEPRECATION") lm.requestSingleUpdate(prov, listener, android.os.Looper.getMainLooper())
-            h.postDelayed({ if (!finished) { finished = true; lm.removeUpdates(listener); done(false) } }, 15000)
-        } catch (e: Throwable) { ErrorLog.write(a, "locate", e); done(false) }
+            for (p in provs) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    lm.getCurrentLocation(p, cancel, a.mainExecutor) { l -> if (l != null) win(l) }
+                } else {
+                    val li = object : android.location.LocationListener {
+                        override fun onLocationChanged(l: Location) { win(l) }
+                        override fun onProviderEnabled(p: String) {}
+                        override fun onProviderDisabled(p: String) {}
+                        @Deprecated("x") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
+                    }
+                    listeners.add(li)
+                    @Suppress("DEPRECATION") lm.requestSingleUpdate(p, li, android.os.Looper.getMainLooper())
+                }
+            }
+            h.postDelayed({
+                if (!finished) {
+                    finished = true; cancel.cancel()
+                    for (x in listeners) try { lm.removeUpdates(x) } catch (e: Throwable) {}
+                    if (last != null) apply(a, last) else failed(a, 3)
+                }
+            }, 25000)
+        } catch (e: Throwable) { ErrorLog.write(a, "locate", e); failed(a, 3) }
+    }
+
+    private fun apply(a: BaseActivity, l: Location) {
+        Store.setCity(a, a.s("my_location"), l.latitude, l.longitude, TimeZone.getDefault().id)
+        Reminders.scheduleAll(a)
+        pending?.invoke()
     }
 }
 
@@ -198,29 +246,12 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         locStatus = null
         cityPreview(prev)
         body.addView(bigButton(a.s("use_location"), true) {
-            if (ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) doLocate(prev)
-            else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 11)
+            CityPicker.detect(a) { cityPreview(prev) }
         }, a.lp(bottom = 8))
         body.addView(bigButton(a.s("choose_city"), false) { CityPicker.show(a) { cityPreview(prev) } }.apply {
             background = a.rounded(a.col(R.color.surface), 32)
         }, a.lp(bottom = 14))
         body.addView(prev, a.lp())
-        pendingPrev = prev
-    }
-
-    private var pendingPrev: LinearLayout? = null
-
-    fun onPermission(code: Int, granted: Boolean) {
-        if (code == 11 && step == 1) {
-            if (granted) pendingPrev?.let { doLocate(it) } else Toast.makeText(a, a.s("loc_fail"), Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun doLocate(prev: LinearLayout) {
-        Toast.makeText(a, a.s("locating"), Toast.LENGTH_SHORT).show()
-        CityPicker.locate(a) { ok ->
-            if (ok) cityPreview(prev) else Toast.makeText(a, a.s("loc_fail"), Toast.LENGTH_LONG).show()
-        }
     }
 
     private fun stepNotif(body: LinearLayout) {

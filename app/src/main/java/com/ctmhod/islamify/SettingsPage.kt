@@ -88,9 +88,7 @@ class SettingsPage(private val a: MainActivity) {
             AlertDialog.Builder(a).setTitle(a.s("location"))
                 .setItems(arrayOf(a.s("use_location"), a.s("choose_city"))) { _, w ->
                     if (w == 1) CityPicker.show(a) { build() }
-                    else if (androidx.core.content.ContextCompat.checkSelfPermission(a, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED)
-                        CityPicker.locate(a) { ok -> if (ok) build() else Toast.makeText(a, a.s("loc_fail"), Toast.LENGTH_LONG).show() }
-                    else a.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 13)
+                    else CityPicker.detect(a) { build() }
                 }.show()
         }
         header(a.s("reminders"))

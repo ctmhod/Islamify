@@ -32,6 +32,7 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        CityPicker.resumed(this)
         if (Store.onboarded(this)) try { Reminders.scheduleAll(this) } catch (e: Throwable) {}
         if (Store.onboarded(this) && ::content.isInitialized) try { render() } catch (e: Throwable) { ErrorLog.write(this, "render", e) }
     }
@@ -48,8 +49,7 @@ class MainActivity : BaseActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val ok = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (requestCode == 12) ob?.onNotifResult()
-        else if (requestCode == 13) { if (ok) CityPicker.locate(this) { render() } }
-        else ob?.onPermission(requestCode, ok)
+        else if (requestCode == 20) CityPicker.onPerm(this, grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED })
     }
 
     // ---------- shell ----------

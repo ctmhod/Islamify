@@ -140,10 +140,26 @@ tap_text "Settings"; sleep 1
 check "settings has location and reminders" scroll_find "Reminders"
 check "reminder alarms scheduled" bash -c "adb shell dumpsys alarm | grep -c com.ctmhod.islamify | grep -qv '^0'"
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION || true
-adb emu geo fix 31.2357 30.0444 || true; sleep 2
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION || true
+adb shell cmd location set-location-enabled false || true
 scroll_find "Location"; tap_text "Location"; sleep 1
-shot 13b-settings-location-dialog.png
-tap_text "Allow location"; sleep 8
+tap_text "Allow location"; sleep 3
+shot 13b-location-off-dialog.png
+check "location-off dialog shows" has_text "turned off"
+check "dialog offers city fallback" has_text "Choose a city"
+tap_text "Choose a city"; sleep 2
+shot 13b2-fallback-city-list.png
+adb shell input keyevent 4; sleep 1
+adb shell cmd location set-location-enabled true || true
+adb shell settings put secure location_mode 3 || true
+sleep 2
+adb emu geo fix 31.2357 30.0444 || true; sleep 3
+tap_text "Settings"; sleep 1
+scroll_find "Location"; tap_text "Location"; sleep 1
+shot 13c0-location-dialog2.png
+tap_text "Allow location"; sleep 2
+adb emu geo fix 31.2357 30.0444 || true
+sleep 12
 shot 13c-settings-location-gps.png
 check "GPS location set" has_text "My location"
 tap_text "Settings"; sleep 1
