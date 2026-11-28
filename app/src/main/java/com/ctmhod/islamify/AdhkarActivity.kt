@@ -146,7 +146,7 @@ class AdhkarActivity : BaseActivity() {
                     typeface = Fonts.quran(context)
                     setTextColor(col(R.color.text))
                     gravity = Gravity.CENTER
-                    setLineSpacing(0f, 1.55f)
+                    setLineSpacing(0f, 1.2f)
                     textDirection = View.TEXT_DIRECTION_RTL
                     pressable()
                 }

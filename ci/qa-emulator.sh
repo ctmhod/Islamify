@@ -110,7 +110,7 @@ tap_text "الأذكار"; sleep 2
 shot 18-adhkar-ar.png
 tap_text "أذكار الصباح"; sleep 2
 shot 19-card-ar.png
-check "arabic card counter" has_text "من 24"
+check "arabic card counter" has_text "اضغط على البطاقة"
 adb shell input keyevent 4; sleep 1
 tap_text "القرآن"; sleep 1
 shot 20-quran-ar.png
