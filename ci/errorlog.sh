@@ -37,7 +37,7 @@ tap_text "Continue"; sleep 2
 tap_text "Continue"; sleep 2
 tap_text "Start"; sleep 3
 # seed a sample log so Copy has something to copy
-adb shell "run-as $PKG sh -c 'printf \"[2026-11-29 20:00:00] sample error for QA\njava.io.IOException: demo\n\" > files/error.log'"
+printf "[2026-11-29 20:00:00] update check\njava.net.UnknownHostException: api.github.com\n\tat demo.sample(Demo.kt:1)\n" > /tmp/error.log; adb push /tmp/error.log /data/local/tmp/error.log; adb shell "run-as $PKG cp /data/local/tmp/error.log files/error.log"; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 3
 tap_text "Settings"; sleep 2
 scroll_find "Error log"
 tap_text "Error log"; sleep 2; s errorlog-open-copy-and-clear
