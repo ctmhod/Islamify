@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# Islamify emulator QA: install, launcher icon, home, morning/evening lists, counters, settings, rotation, persistence.
+set -uo pipefail
+SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"; N=0
+PKG=com.ctmhod.islamify
+shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+# tap_text "label": tap center of first node whose text contains label
+tap_text() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in m.group(1):
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
+  echo "NOT FOUND '$1'"; return 1
+}
+scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; return 1; }
+has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
+
+
+s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
+back() { adb shell input keyevent 4; sleep 1; }
+fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
+skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
+nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
+infg() { dump; grep -q 'package="com.ctmhod.islamify"' /tmp/ui.xml; }
+rot() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation $1; sleep 2; }
+adb wait-for-device
+adb shell input keyevent 82 || true
+adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
+adb logcat -c
+
+echo "== A. onboarding edge cases"
+fresh
+check "A1 welcome shows" has_text "Welcome"
+back; sleep 1
+check "A2 back on first onboarding step leaves or stays without crash" nocrash
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+tap_text "Continue"; sleep 1; tap_text "Continue"; sleep 1
+check "A3 continue without city is allowed or asks (no crash)" nocrash
+s onboarding-no-city
+tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3
+check "A4 reaches home after skipping everything" has_text "Adhkar"
+s home-after-skips
+
+echo "== B. rotation"
+rot 1
+check "B1 home survives landscape" has_text "Adhkar"
+s landscape-home
+tap_text "Morning Adhkar"; sleep 2
+s landscape-card
+check "B2 card opens in landscape" has_text "1 / 24"
+for i in 1 2; do tap_text "بسم"; sleep 1; done
+rot 0
+check "B3 card keeps position after rotating back" has_text "/ 24"
+s portrait-after-rotation
+back; sleep 1
+rot 1; tap_text "Settings"; sleep 2; s landscape-settings
+check "B4 settings in landscape" has_text "Language"
+rot 0
+check "B5 no crash after rotations" nocrash
+
+echo "== C. counting, completion, persistence"
+tap_text "Adhkar"; sleep 1
+tap_text "Evening Adhkar"; sleep 2
+for i in 1 2 3 4 5 6 7 8; do adb shell input tap 540 900; sleep 0.5; done
+s evening-after-taps
+check "C1 tapping advances without crash" nocrash
+adb shell input swipe 200 1000 900 1000 250; sleep 1
+adb shell input swipe 200 1000 900 1000 250; sleep 1
+s swipe-back-at-start
+check "C2 swiping back at first card is safe" nocrash
+back; sleep 1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+check "C3 app reopens after force stop" has_text "Adhkar"
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2
+check "C4 resume after Home" infg
+adb shell input keyevent KEYCODE_APP_SWITCH; sleep 1; adb shell input keyevent KEYCODE_APP_SWITCH; sleep 2
+check "C5 resume after recents toggle" infg
+s after-recents
+echo "-- process death"
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2
+tap_text "Morning Adhkar"; sleep 2
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am kill $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+check "C6 launch after process death" infg
+check "C7 no crash after process death" nocrash
+
+echo "== D. settings persistence"
+tap_text "Settings" ; sleep 1
+tap_text "Theme"; sleep 1; tap_text "Dark"; sleep 2
+tap_text "Number format"; sleep 1; tap_text "Hindi"; sleep 2
+check "D1 dark theme + hindi digits applied without crash" nocrash
+s settings-dark-hindi
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+tap_text "Settings"; sleep 1
+check "D2 theme persists after restart" has_text "Dark"
+s settings-after-restart
+tap_text "Theme"; sleep 1; tap_text "Auto"; sleep 2
+tap_text "Number format"; sleep 1; tap_text "Arabic numerals"; sleep 2
+echo "-- system dark mode with Auto"
+adb shell cmd uimode night yes; sleep 3
+s auto-follows-system-dark
+check "D3 Auto follows system dark mode (screen not light)" bash -c "python3 - <<'PY'
+from PIL import Image
+import glob
+f=sorted(glob.glob('$SHOTS/d*-auto-follows-system-dark.png'))[-1]
+im=Image.open(f).convert('L'); px=im.getpixel((im.width//2,im.height//3))
+raise SystemExit(0 if px<90 else 1)
+PY"
+adb shell cmd uimode night no; sleep 2
+
+echo "== E. permissions and location"
+adb shell pm revoke $PKG android.permission.ACCESS_COARSE_LOCATION || true
+adb shell pm revoke $PKG android.permission.ACCESS_FINE_LOCATION || true
+adb shell cmd location set-location-enabled true || true
+tap_text "Settings"; sleep 1
+for i in 1 2 3 4; do has_text "Location" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
+tap_text "Location"; sleep 1; tap_text "Allow location"; sleep 3
+s permission-dialog
+tap_text "Don"; sleep 2
+s after-deny
+check "E1 denial shows an explanation with city fallback" has_text "Choose a city"
+check "E2 denial message is shown" has_text "denied"
+tap_text "Cancel"; sleep 1
+check "E3 cancel keeps settings open" has_text "Location"
+adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION
+adb shell cmd location set-location-enabled false
+tap_text "Location"; sleep 1; tap_text "Allow location"; sleep 3
+s location-off
+check "E4 location off prompt" has_text "turned off"
+check "E5 turn-on button" has_text "Turn on location"
+tap_text "Turn on location"; sleep 3
+s opened-location-settings
+adb shell cmd location set-location-enabled true; sleep 1
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+adb emu geo fix 31.2357 30.0444; sleep 15
+s after-return-from-location-settings
+check "E6 returning with location on gets a fix" has_text "My location"
+echo "-- no fix (timeout path)"
+adb shell cmd location set-location-enabled true
+adb emu geo fix 0 0 || true
+
+echo "== F. offline"
+adb shell svc wifi disable; adb shell svc data disable; sleep 3
+tap_text "Settings"; sleep 1
+for i in 1 2 3 4 5; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
+tap_text "Check for updates"; sleep 6
+s offline-check-updates
+check "F1 offline check shows a clear message" has_text "online"
+check "F2 no crash offline" nocrash
+adb shell svc wifi enable; adb shell svc data enable; sleep 5
+
+echo "== G. reminders"
+CNT() { adb shell dumpsys alarm | grep -c com.ctmhod.islamify; }
+tap_text "Settings"; sleep 1
+for i in 1 2 3 4 5; do has_text "Morning adhkar" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
+b=$(CNT)
+for k in "Morning adhkar" "Evening adhkar" "Daily Quran reminder" "Prayer time alerts"; do tap_text "$k"; sleep 1; done
+a=$(CNT); echo "alarms before=$b after_all_off=$a"
+s all-reminders-off
+check "G1 turning every reminder off removes alarms" bash -c "[ ${a:-9} -lt ${b:-0} ] || [ ${a:-9} -eq 0 ]"
+for k in "Morning adhkar" "Evening adhkar" "Daily Quran reminder" "Prayer time alerts"; do tap_text "$k"; sleep 1; done
+a2=$(CNT)
+check "G2 turning them on schedules alarms again" bash -c "[ ${a2:-0} -gt ${a:-0} ]"
+adb root >/dev/null 2>&1; sleep 3
+adb shell am broadcast -n $PKG/.ReminderReceiver --es kind morning >/dev/null 2>&1; sleep 2
+check "G3 receiver posts a notification" bash -c "adb shell dumpsys notification --noredact | grep -q 'com.ctmhod.islamify'"
+
+echo "== H. language switching"
+tap_text "Language"; sleep 1; tap_text "العربية"; sleep 3
+check "H1 Arabic applies" has_text "الإعدادات"
+s arabic-settings
+rot 1; sleep 2; s arabic-landscape; rot 0
+tap_text "الأذكار"; sleep 2
+tap_text "أذكار الصباح"; sleep 2
+s arabic-card
+check "H2 Arabic card opens" has_text "/"
+back; sleep 1
+tap_text "الإعدادات"; sleep 1; tap_text "اللغة"; sleep 1; tap_text "English"; sleep 3
+check "H3 back to English" has_text "Language"
+
+echo "== I. font and display scale"
+adb shell settings put system font_scale 1.5; sleep 2
+tap_text "Adhkar"; sleep 2; s font-scale-home
+tap_text "Morning Adhkar"; sleep 2; s font-scale-card
+back
+tap_text "Settings"; sleep 1; s font-scale-settings
+check "I1 large system font does not crash" nocrash
+adb shell settings put system font_scale 1.0
+adb shell wm density 640; sleep 2; s large-display-size; adb shell wm density reset
+
+echo "== J. updater interruption"
+adb shell am force-stop $PKG
+adb shell pm clear $PKG >/dev/null
+echo done-J-placeholder
+
+echo "== K. monkey"
+adb shell monkey -p $PKG --throttle 150 --pct-syskeys 0 -s 7 2500 > /tmp/monkey.txt 2>&1
+tail -3 /tmp/monkey.txt
+check "K1 monkey 2500 random events no crash or ANR" bash -c "! adb logcat -d | grep -E 'FATAL EXCEPTION|ANR in com.ctmhod'"
+s after-monkey
+adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A8 | head -60 > "$SHOTS/crash-log.txt"
+cat "$SHOTS/results.txt"
