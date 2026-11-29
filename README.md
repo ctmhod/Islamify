@@ -2,11 +2,11 @@
 
 <h1 align="center">Islamify</h1>
 
-<p align="center">Latest release: <a href="https://github.com/ctmhod/Islamify/releases/latest">v0.3.8</a></p>
+<p align="center"><a href="https://github.com/ctmhod/Islamify/releases/latest">Latest release</a></p>
 
 A calm Android app for the daily adhkar, with prayer times computed on your phone. Arabic and English.
 
-- Morning (23 cards) and evening (24 cards) lists with a counter for each dhikr
+- Morning and evening adhkar lists with a counter for each dhikr
 - Progress is saved for the day and resets daily
 - Auto, Light and Dark themes, adjustable Arabic text size
 - Update check inside the app: downloads and installs the latest release
@@ -22,6 +22,6 @@ Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open
 
 Requires Android 10 or later.
 
-**[Download the APK (universal)](https://github.com/ctmhod/Islamify/releases/download/v0.3.8/Islamify-0.3.8-universal.apk)**, works on all phones. Other builds (arm64-v8a, armeabi-v7a, x86, x86_64) are on the [Releases](https://github.com/ctmhod/Islamify/releases) page.
+**[Download the APK (universal)](https://github.com/ctmhod/Islamify/releases/latest)**, the universal build works on all phones. Other builds (arm64-v8a, armeabi-v7a, x86, x86_64) are on the [Releases](https://github.com/ctmhod/Islamify/releases) page.
 
  Developer: Telegram @ctmhod.
