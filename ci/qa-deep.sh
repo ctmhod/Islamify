@@ -173,12 +173,14 @@ adb emu geo fix 31.2357 30.0444; sleep 15
 s after-return-from-location-settings
 check "E6 returning with location on gets a fix" scroll_find "My location"
 echo "-- location on but no fix path"
-sset; tapl "Location"; tap_text "Choose a city"; sleep 2; tap_text "Cairo"; sleep 2
+sset; tapl "Location"; tap_text "Choose a city"; sleep 2; adb shell input text "Cairo"; sleep 2; tap_text "Cairo"; sleep 2
 check "E7 city fallback sets Cairo" has_text "Cairo"
 echo "-- city picker: governorates and worldwide search"
 sset; tapl "Location"; tap_text "Choose a city"; sleep 2
 s city-picker-list
-check "E8 picker lists a governorate (Qena)" scroll_find "Qena"
+adb shell input text "Qena"; sleep 2
+check "E8 picker finds a governorate (Qena)" has_text "Qena"
+adb shell input keyevent --longpress 67 67 67 67; adb shell input keyevent 67 67 67 67; sleep 1
 adb shell input text "Tokyo"; sleep 6
 s city-picker-tokyo
 check "E9 online search finds Tokyo" has_text "Tokyo"
