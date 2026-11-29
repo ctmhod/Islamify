@@ -31,6 +31,16 @@ fun fmtTime(a: android.content.Context, t: Long): String {
 }
 
 object CityPicker {
+    /** Approximate position from the IP address (no key, no permission). Null until known or when it fails. */
+    @Volatile private var ipPos: DoubleArray? = null
+    private fun dist(c: City, p: DoubleArray): Double {
+        val r = Math.PI / 180
+        val dl = (c.lat - p[0]) * r; val dn = (c.lon - p[1]) * r
+        val x = Math.sin(dl / 2).let { it * it } + Math.cos(p[0] * r) * Math.cos(c.lat * r) * Math.sin(dn / 2).let { it * it }
+        return 2 * Math.asin(Math.sqrt(x))
+    }
+    private fun sorted(): List<City> { val p = ipPos ?: return Cities.all; return Cities.all.sortedBy { dist(it, p) } }
+
     fun show(a: BaseActivity, picked: () -> Unit) {
         val ar = Store.lang(a) == "ar"
         lateinit var dlg: android.app.Dialog
@@ -52,7 +62,7 @@ object CityPicker {
         fill = fun(f: String) {
             list.removeAllViews()
             val n = f.trim().lowercase()
-            for (c in Cities.all) {
+            for (c in sorted()) {
                 if (n.isNotEmpty() && !c.en.lowercase().contains(n) && !c.ar.contains(n)) continue
                 val row = a.text(if (ar) c.ar else c.en, 17f, R.color.text, 1).apply {
                     background = a.rounded(a.col(R.color.surface_soft), 18)
@@ -79,6 +89,17 @@ object CityPicker {
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
         fill("")
+        if (ipPos == null) Thread {
+            try {
+                val c = java.net.URL("https://ipwho.is/?fields=success,latitude,longitude").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 4000; c.readTimeout = 4000
+                val o = org.json.JSONObject(c.inputStream.bufferedReader().readText()); c.disconnect()
+                if (o.optBoolean("success", false)) {
+                    ipPos = doubleArrayOf(o.getDouble("latitude"), o.getDouble("longitude"))
+                    a.runOnUiThread { if (dlg.isShowing && q.text.isNullOrBlank()) fill("") }
+                }
+            } catch (e: Throwable) { }
+        }.start()
     }
 
     /** Online search (Open-Meteo geocoding, no key). Appends results under the built-in list; silent when offline. */
