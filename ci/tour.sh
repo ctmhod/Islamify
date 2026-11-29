@@ -44,15 +44,17 @@ tap_text "Evening Adhkar"; sleep 2; s evening-card-default; back; sleep 1
 tap_text "Quran"; sleep 1; s tab-quran-default
 tap_text "Prayer"; sleep 1; s tab-prayer-default
 tap_text "Settings"; sleep 2; s settings-top-default
-row() { scroll_find "$1"; tap_text "$1"; sleep 1; s "settings-$2-sheet"; back; }
+lift() { scroll_find "$1"; adb shell input swipe 540 1300 540 900 300; sleep 1; }
+alive() { dump; if ! grep -q 'package="com.ctmhod.islamify"' /tmp/ui.xml; then adb shell am start -n $PKG/.MainActivity; sleep 3; tap_text "Settings"; sleep 1; fi; }
+row() { lift "$1"; tap_text "$1"; sleep 1; s "settings-$2-sheet"; back; alive; }
 row "Language" language
 row "Theme" theme
 row "Number format" digits
 row "Arabic text size" textsize
 row "Location" location
-scroll_find "Quran reminder time"; s settings-reminders-default
+lift "Quran reminder time"; s settings-reminders-default
 row "Quran reminder time" quran-time
 scroll_find "Check for updates"; s settings-bottom-default
-tap_text "Error log"; sleep 1; s error-log-sheet; back
-tap_text "Check for updates"; sleep 6; s check-updates-result
+tap_text "Error log"; sleep 1; s error-log-sheet; back; alive
+scroll_find "Check for updates"; tap_text "Check for updates"; sleep 6; s check-updates-result
 if adb logcat -d | grep -q 'FATAL EXCEPTION'; then echo CRASH; else echo "no crash"; fi | tee "$SHOTS/results.txt"
