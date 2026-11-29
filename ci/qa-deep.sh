@@ -191,7 +191,7 @@ check "E11 no crash in picker" nocrash
 echo "== E+. dhikr count setting and audio pack (private clips)"
 toapp; sset
 check "G1 settings has the count option" scroll_find "Count for"
-tapl "Count for"; sleep 1; dump; grep -o 'text="[^"]*"' /tmp/ui.xml | head -20; tap_text "100"; sleep 1
+tapl "Count for"; sleep 1; dump; grep -o '<node[^>]*Count for[^>]*>' /tmp/ui.xml | head -3 | cut -c1-400; tap_text "100"; sleep 1
 adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -i tahleel || echo "no tahleel pref"
 check "G2 count 100 saved" bash -c "adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -q 'name=\"tahleel\" value=\"100\"'"
 tapl "Count for"; sleep 1; tap_text "10"; sleep 1
