@@ -8,5 +8,6 @@ class App : Application() {
         super.onCreate()
         ErrorLog.install(this)
         AppCompatDelegate.setDefaultNightMode(Store.nightMode(this))
+        Updater.cleanup(this)
     }
 }

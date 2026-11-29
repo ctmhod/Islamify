@@ -20,6 +20,20 @@ import java.net.URL
 
 object Updater {
     @Volatile var busy = false
+    /** Delete downloaded update files that are not newer than the installed version (run at every launch). */
+    fun cleanup(c: android.content.Context) {
+        try {
+            val cur = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: return
+            val dir = File(c.cacheDir, "update")
+            dir.listFiles()?.forEach { f ->
+                val tag = f.name.removePrefix("Islamify-").removeSuffix(".part").removeSuffix(".apk")
+                val a = tag.split('.').map { it.toIntOrNull() ?: 0 }; val b = cur.split('.').map { it.toIntOrNull() ?: 0 }
+                var newer = false
+                for (i in 0 until maxOf(a.size, b.size)) { val p = a.getOrElse(i) { 0 }; val q = b.getOrElse(i) { 0 }; if (p != q) { newer = p > q; break } }
+                if (!newer || f.name.endsWith(".part")) f.delete()
+            }
+        } catch (e: Throwable) { ErrorLog.write(c, "update cleanup", e) }
+    }
     var pending: File? = null
     var launched = false
     /** Called from onResume: after the user allows unknown apps, start the installer once. */
