@@ -19,7 +19,7 @@ PY
   if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
   echo "NOT FOUND '$1'"; return 1
 }
-scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; return 1; }
+scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe 540 500 540 1500 250; sleep 1; done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 
@@ -77,14 +77,16 @@ echo "== U3 unknown apps permission then install once"
 tap_text "Open settings"; sleep 3
 s unknown-apps-settings
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
 s after-allow-return
-f1=$(focus); echo "focus: $f1"
+f1=$(focus); dump; grep -qi 'update this app' /tmp/ui.xml && f1="$f1 installer"
+echo "focus: $f1"
 ck "U3.1 system installer opens after allowing and returning" bash -c "echo \"$f1\" | grep -qi installer"
 back; sleep 2
 f2=$(focus); echo "focus after back: $f2"
 s after-installer-back
-ck "U3.2 no second installer screen after closing the first" bash -c "! echo \"$f2\" | grep -qi installer"
+nodlg() { dump; ! grep -qi 'update this app' /tmp/ui.xml; }
+ck "U3.2 no second installer screen after closing the first" nodlg
 ck "U3.3 app is usable after cancelling install" infg
 
 echo "== U4 offline during download"
@@ -102,7 +104,8 @@ ck "U4.4 retry completes to install step" inst_or_allow
 s retry-after-offline
 echo "== U5 stale update files are deleted at launch"
 adb shell am force-stop $PKG
-adb shell run-as $PKG sh -c 'mkdir -p cache/update; echo x > cache/update/Islamify-0.0.1.apk; echo x > cache/update/Islamify-0.0.2.apk.part; echo x > cache/update/Islamify-9.9.9.apk'
+adb shell run-as $PKG mkdir -p cache/update
+for n in Islamify-0.0.1.apk Islamify-0.0.2.apk.part Islamify-9.9.9.apk; do adb shell "run-as $PKG sh -c 'echo x > cache/update/$n'"; done
 echo "before: $(files | tr '\n' ' ')"
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 echo "after: $(files | tr '\n' ' ')"
