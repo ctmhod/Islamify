@@ -2,7 +2,7 @@
 
 <h1 align="center">Islamify</h1>
 
-<p align="center">Latest release: <a href="https://github.com/ctmhod/Islamify/releases/latest">v0.3.0</a></p>
+<p align="center">Latest release: <a href="https://github.com/ctmhod/Islamify/releases/latest">v0.3.1</a></p>
 
 A calm Android app for the daily adhkar, with prayer times computed on your phone. Arabic and English.
 
@@ -11,7 +11,7 @@ A calm Android app for the daily adhkar, with prayer times computed on your phon
 - Auto, Light and Dark themes, adjustable Arabic text size
 - Check for updates inside the app: downloads and installs the latest release
 - Arabic and English interface, chosen in onboarding and Settings
-- Prayer times computed on the device (no account, no server), with reminders for adhkar, Friday and prayer time
+- Prayer times computed on the device (no account, no server), with reminders for morning and evening adhkar, a daily Quran reminder and prayer time
 - Tashkeel (diacritics) can be shown or hidden in Settings
 
 Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset [rn0x/Adhkar-json](https://github.com/rn0x/Adhkar-json). Evening wording for a few entries follows the evening forms given in the same source.
@@ -22,7 +22,7 @@ Requires Android 10 or later.
 
  Developer: Telegram @ctmhod.
 
-## Screenshots (v0.3.0)
+## Screenshots (v0.3.1)
 
 | Language | Prayer times location | Reminders | Appearance |
 |---|---|---|---|
@@ -36,6 +36,8 @@ Requires Android 10 or later.
 |---|---|---|---|
 | <img src="docs/screenshots/settings.png" width="200"> | <img src="docs/screenshots/home-dark.png" width="200"> | <img src="docs/screenshots/card-dark.png" width="200"> | <img src="docs/screenshots/home-arabic.png" width="200"> |
 
+|---|---|---|---|
+| Language | Theme | Number format | City |
 |---|---|---|---|
 | <img src="docs/screenshots/picker-language.png" width="200"> | <img src="docs/screenshots/picker-theme.png" width="200"> | <img src="docs/screenshots/picker-digits.png" width="200"> | <img src="docs/screenshots/picker-city.png" width="200"> |
 
