@@ -156,6 +156,7 @@ tap_text "Turn on location"; sleep 3
 s opened-location-settings
 adb shell cmd location set-location-enabled true; sleep 1
 toapp; sleep 1
+sset; tapl "Location"; tap_text "Allow location"; sleep 2
 adb emu geo fix 31.2357 30.0444; sleep 15
 s after-return-from-location-settings
 check "E6 returning with location on gets a fix" scroll_find "My location"

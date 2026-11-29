@@ -77,7 +77,7 @@ echo "== U3 unknown apps permission then install once"
 tap_text "Open settings"; sleep 3
 s unknown-apps-settings
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
+back; sleep 8
 s after-allow-return
 f1=$(focus); dump; grep -qi 'update this app' /tmp/ui.xml && f1="$f1 installer"
 echo "focus: $f1"
