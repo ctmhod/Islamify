@@ -65,6 +65,13 @@ object CityPicker {
                 }
                 list.addView(row, a.lp(bottom = 6))
             }
+            if (n.length >= 2) {
+                list.postDelayed({
+                    if (q.text.toString().trim().lowercase() == n) online(a, n, ar, list, { q.text.toString().trim().lowercase() == n }) { nm, la, lo, tz ->
+                        Store.setCity(a, nm, la, lo, tz); Reminders.scheduleAll(a); dlg.dismiss(); picked()
+                    }
+                }, 500)
+            }
         }
         q.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(e: android.text.Editable?) { fill(e?.toString() ?: "") }
@@ -72,6 +79,35 @@ object CityPicker {
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
         fill("")
+    }
+
+    /** Online search (Open-Meteo geocoding, no key). Appends results under the built-in list; silent when offline. */
+    private fun online(a: BaseActivity, q: String, ar: Boolean, list: LinearLayout, still: () -> Boolean, pick: (String, Double, Double, String) -> Unit) {
+        Thread {
+            try {
+                val u = "https://geocoding-api.open-meteo.com/v1/search?count=15&format=json&language=" + (if (ar) "ar" else "en") + "&name=" + java.net.URLEncoder.encode(q, "UTF-8")
+                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 6000; c.readTimeout = 6000
+                val body = c.inputStream.bufferedReader().readText(); c.disconnect()
+                val arr = org.json.JSONObject(body).optJSONArray("results") ?: return@Thread
+                a.runOnUiThread {
+                    if (!still()) return@runOnUiThread
+                    for (i in 0 until arr.length()) {
+                        val o = arr.getJSONObject(i)
+                        val name = o.optString("name"); val tz = o.optString("timezone", TimeZone.getDefault().id)
+                        val label = listOf(name, o.optString("admin1"), o.optString("country")).filter { it.isNotBlank() }.distinct().joinToString(if (ar) "، " else ", ")
+                        val lat = o.optDouble("latitude"); val lon = o.optDouble("longitude")
+                        if (lat.isNaN() || lon.isNaN()) continue
+                        val row = a.text(label, 17f, R.color.text, 1).apply {
+                            background = a.rounded(a.col(R.color.surface_soft), 18)
+                            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
+                            setOnClickListener { pick(name, lat, lon, tz) }
+                        }
+                        list.addView(row, a.lp(bottom = 6))
+                    }
+                }
+            } catch (e: Throwable) { }
+        }.start()
     }
 
     private var pending: (() -> Unit)? = null
