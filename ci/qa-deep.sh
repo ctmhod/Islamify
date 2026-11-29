@@ -11,9 +11,9 @@ tap_text() {
   c=$(python3 - "$1" <<'PY'
 import re,sys
 x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
-for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if sys.argv[1] in m.group(1):
-        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+for m in re.finditer(r'<node[^>]*?text=(?:"([^"]*)"|\'([^\']*)\')[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in (m.group(1) or m.group(2) or ''):
+        print((int(m.group(3))+int(m.group(5)))//2,(int(m.group(4))+int(m.group(6)))//2);break
 PY
 )
   if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
@@ -191,7 +191,7 @@ check "E11 no crash in picker" nocrash
 echo "== E+. dhikr count setting and audio pack (private clips)"
 toapp; sset
 check "G1 settings has the count option" scroll_find "Count for"
-tapl "Count for"; sleep 1; dump; grep -o '<node[^>]*Count for[^>]*>' /tmp/ui.xml | head -3 | cut -c1-400; tap_text "100"; sleep 1
+tapl "Count for"; sleep 1; tap_text "100"; sleep 1
 adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -i tahleel || echo "no tahleel pref"
 check "G2 count 100 saved" bash -c "adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -q 'name=\"tahleel\" value=\"100\"'"
 tapl "Count for"; sleep 1; tap_text "10"; sleep 1
