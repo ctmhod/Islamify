@@ -30,6 +30,8 @@ fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb 
 skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 infg() { dump; grep -q 'package="com.ctmhod.islamify"' /tmp/ui.xml; }
+reset_app() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; }
+toapp() { for i in 1 2 3 4; do infg && return 0; back; done; reset_app; }
 rot() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation $1; sleep 2; }
 adb wait-for-device
 adb shell input keyevent 82 || true
@@ -95,7 +97,7 @@ check "C6 launch after process death" infg
 check "C7 no crash after process death" nocrash
 
 echo "== D. settings persistence"
-tap_text "Settings" ; sleep 1
+reset_app; tap_text "Settings" ; sleep 1
 tap_text "Theme"; sleep 1; tap_text "Dark"; sleep 2
 tap_text "Number format"; sleep 1; tap_text "Hindi"; sleep 2
 check "D1 dark theme + hindi digits applied without crash" nocrash
@@ -126,7 +128,7 @@ tap_text "Settings"; sleep 1
 for i in 1 2 3 4; do has_text "Location" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
 tap_text "Location"; sleep 1; tap_text "Allow location"; sleep 3
 s permission-dialog
-tap_text "Don"; sleep 2
+tap_text "Don"; sleep 2; infg || { adb shell input tap 540 1600; sleep 2; }
 s after-deny
 check "E1 denial shows an explanation with city fallback" has_text "Choose a city"
 check "E2 denial message is shown" has_text "denied"
@@ -141,7 +143,7 @@ check "E5 turn-on button" has_text "Turn on location"
 tap_text "Turn on location"; sleep 3
 s opened-location-settings
 adb shell cmd location set-location-enabled true; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+toapp
 adb emu geo fix 31.2357 30.0444; sleep 15
 s after-return-from-location-settings
 check "E6 returning with location on gets a fix" has_text "My location"
@@ -150,6 +152,7 @@ adb shell cmd location set-location-enabled true
 adb emu geo fix 0 0 || true
 
 echo "== F. offline"
+toapp
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
 tap_text "Settings"; sleep 1
 for i in 1 2 3 4 5; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
@@ -160,6 +163,7 @@ check "F2 no crash offline" nocrash
 adb shell svc wifi enable; adb shell svc data enable; sleep 5
 
 echo "== G. reminders"
+toapp
 CNT() { adb shell dumpsys alarm | grep -c com.ctmhod.islamify; }
 tap_text "Settings"; sleep 1
 for i in 1 2 3 4 5; do has_text "Morning adhkar" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
@@ -176,6 +180,7 @@ adb shell am broadcast -n $PKG/.ReminderReceiver --es kind morning >/dev/null 2>
 check "G3 receiver posts a notification" bash -c "adb shell dumpsys notification --noredact | grep -q 'com.ctmhod.islamify'"
 
 echo "== H. language switching"
+toapp; tap_text "Settings"; sleep 1
 tap_text "Language"; sleep 1; tap_text "العربية"; sleep 3
 check "H1 Arabic applies" has_text "الإعدادات"
 s arabic-settings
@@ -189,6 +194,7 @@ tap_text "الإعدادات"; sleep 1; tap_text "اللغة"; sleep 1; tap_text
 check "H3 back to English" has_text "Language"
 
 echo "== I. font and display scale"
+toapp
 adb shell settings put system font_scale 1.5; sleep 2
 tap_text "Adhkar"; sleep 2; s font-scale-home
 tap_text "Morning Adhkar"; sleep 2; s font-scale-card
@@ -206,7 +212,8 @@ echo done-J-placeholder
 echo "== K. monkey"
 adb shell monkey -p $PKG --throttle 150 --pct-syskeys 0 -s 7 2500 > /tmp/monkey.txt 2>&1
 tail -3 /tmp/monkey.txt
-check "K1 monkey 2500 random events no crash or ANR" bash -c "! adb logcat -d | grep -E 'FATAL EXCEPTION|ANR in com.ctmhod'"
+adb logcat -d | grep -E "FATAL EXCEPTION|ANR in" -A12 > "$SHOTS/fatal.txt"
+check "K1 monkey 2500 random events no crash or ANR" bash -c "! grep -qE 'FATAL EXCEPTION|ANR in' $SHOTS/fatal.txt && ! grep -q '// CRASH' /tmp/monkey.txt"
+cp /tmp/monkey.txt "$SHOTS/monkey.txt"
 s after-monkey
-adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" -A8 | head -60 > "$SHOTS/crash-log.txt"
 cat "$SHOTS/results.txt"

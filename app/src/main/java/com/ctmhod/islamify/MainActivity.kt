@@ -177,10 +177,10 @@ class MainActivity : BaseActivity() {
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(text(s(type), 20f, fg, 2))
         titles.addView(text(timeLine, 13f, dim).apply { alpha = 0.85f }, lp(top = 3))
+        if (highlight) titles.addView(text(s("up_next"), 12f, R.color.on_lime, 2).apply {
+            background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(5), dp(12), dp(5))
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
         top.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
-        if (highlight) top.addView(text(s("up_next"), 12f, R.color.on_lime, 2).apply {
-            background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(6), dp(12), dp(6))
-        })
         card.addView(top)
         val status = if (done == total) s("all_done") else s("done_of", dg(done), dg(total))
         card.addView(text(status, 14f, dim, 1).apply { alpha = 0.9f }, lp(top = 18, bottom = 10))
