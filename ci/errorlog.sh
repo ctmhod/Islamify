@@ -39,7 +39,7 @@ tap_text "Start"; sleep 3
 # seed a sample log so Copy has something to copy
 printf "[2026-11-29 20:00:00] update check\njava.net.UnknownHostException: api.github.com\n\tat demo.sample(Demo.kt:1)\n" > /tmp/error.log; adb push /tmp/error.log /data/local/tmp/error.log; adb shell "run-as $PKG cp /data/local/tmp/error.log files/error.log"; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 3
 tap_text "Settings"; sleep 2
-scroll_find "Error log"
+scroll_find "Error log"; adb shell input swipe 540 1500 540 300 250; sleep 1; s about-devoptions-on
 tap_text "Error log"; sleep 2; s errorlog-open-copy-and-clear
 tap_text "Copy"; sleep 1; s after-copy-toast
 sleep 3
