@@ -191,11 +191,12 @@ check "E11 no crash in picker" nocrash
 echo "== E+. dhikr count setting and audio pack (private clips)"
 toapp; sset
 check "G1 settings has the count option" scroll_find "Count for"
-tapl "Count for"; sleep 1; tap_text "100"; sleep 1
+tapl "Count for"; sleep 1; dump; grep -o 'text="[^"]*"' /tmp/ui.xml | head -20; tap_text "100"; sleep 1
+adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -i tahleel || echo "no tahleel pref"
 check "G2 count 100 saved" bash -c "adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -q 'name=\"tahleel\" value=\"100\"'"
 tapl "Count for"; sleep 1; tap_text "10"; sleep 1
 check "G3 count back to 10" bash -c "adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -q 'name=\"tahleel\" value=\"10\"'"
-ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=440:duration=2" -c:a libmp3lame /tmp/t.mp3
+python3 -c "import wave,struct,math;w=wave.open('/tmp/t.mp3','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i*0.05))) for i in range(32000)));w.close()"
 adb push /tmp/t.mp3 /data/local/tmp/m0.mp3 >/dev/null
 adb shell run-as $PKG mkdir -p files/audio; adb shell "run-as $PKG cp /data/local/tmp/m0.mp3 files/audio/m0.mp3"
 toapp; sset
