@@ -44,7 +44,15 @@ tap_text "Evening Adhkar"; sleep 2; s evening-card-default; back; sleep 1
 tap_text "Quran"; sleep 1; s tab-quran-default
 tap_text "Prayer"; sleep 1; s tab-prayer-default
 tap_text "Settings"; sleep 2; s settings-top-default
-lift() { scroll_find "$1"; adb shell input swipe 540 1300 540 900 300; sleep 1; }
+ycoord() { dump; python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in m.group(1):
+        print((int(m.group(3))+int(m.group(5)))//2);break
+PY
+}
+lift() { scroll_find "$1"; for k in 1 2 3; do y=$(ycoord "$1"); [ -n "$y" ] && [ "$y" -gt 1350 ] && { adb shell input swipe 540 1300 540 900 300; sleep 1; } || break; done; }
 alive() { dump; if ! grep -q 'package="com.ctmhod.islamify"' /tmp/ui.xml; then adb shell am start -n $PKG/.MainActivity; sleep 3; tap_text "Settings"; sleep 1; fi; }
 row() { lift "$1"; tap_text "$1"; sleep 1; s "settings-$2-sheet"; back; alive; }
 row "Language" language
@@ -55,6 +63,6 @@ row "Location" location
 lift "Quran reminder time"; s settings-reminders-default
 row "Quran reminder time" quran-time
 scroll_find "Check for updates"; s settings-bottom-default
-tap_text "Error log"; sleep 1; s error-log-sheet; back; alive
+lift "Error log"; tap_text "Error log"; sleep 1; s error-log-sheet; back; alive
 scroll_find "Check for updates"; tap_text "Check for updates"; sleep 6; s check-updates-result
 if adb logcat -d | grep -q 'FATAL EXCEPTION'; then echo CRASH; else echo "no crash"; fi | tee "$SHOTS/results.txt"
