@@ -7,7 +7,7 @@
         <item name="android:windowLightNavigationBar">true</item>
         <item name="colorPrimary">@color/accent</item>
         <item name="android:windowSplashScreenBackground">#000000</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
     </style>
     <style name="SheetAnim">
         <item name="android:windowEnterAnimation">@anim/sheet_in</item>

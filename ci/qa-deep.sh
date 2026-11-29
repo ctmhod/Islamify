@@ -45,7 +45,7 @@ for mode in no yes; do
   adb shell am start -n $PKG/.MainActivity >/dev/null
   wait $SR
   adb pull /sdcard/sp.mp4 "$SHOTS/splash-$mode.mp4" >/dev/null 2>&1
-  ffmpeg -loglevel error -y -i "$SHOTS/splash-$mode.mp4" -vf fps=12 "$SHOTS/splash-$mode-%02d.png" || true
+  ffmpeg -loglevel error -y -i "$SHOTS/splash-$mode.mp4" -vf fps=20 "$SHOTS/splash-$mode-%02d.png" || true
 done
 adb shell cmd uimode night no; sleep 1
 adb logcat -c
