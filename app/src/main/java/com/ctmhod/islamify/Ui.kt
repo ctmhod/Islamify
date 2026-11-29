@@ -84,5 +84,10 @@ open class BaseActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The theme starts black (no white flash at launch); from here on use the normal app colours.
+        val bg = androidx.core.content.ContextCompat.getColor(this, R.color.bg)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bg))
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
     }
 }
