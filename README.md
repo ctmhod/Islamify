@@ -6,7 +6,7 @@
 
 A calm Android app for the daily adhkar, with prayer times computed on your phone. Arabic and English.
 
-- Morning and evening lists with a counter for each dhikr
+- Morning (23 cards) and evening (24 cards) lists with a counter for each dhikr
 - Progress is saved for the day and resets daily
 - Auto, Light and Dark themes, adjustable Arabic text size
 - Check for updates inside the app: downloads and installs the latest release
@@ -17,7 +17,7 @@ A calm Android app for the daily adhkar, with prayer times computed on your phon
 - Optional audio: import a zip of recitation clips in Settings (kept on the phone, not shipped with the app); cards with a clip get a play button
 - Tashkeel (diacritics) can be shown or hidden in Settings
 
-Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset [rn0x/Adhkar-json](https://github.com/rn0x/Adhkar-json). Evening wording for a few entries follows the evening forms given in the same source.
+Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset [rn0x/Adhkar-json](https://github.com/rn0x/Adhkar-json). Evening wording for a few entries follows the evening forms given in the same source. The "refuge from worry, grief, laziness..." card follows the wording of the Alafasy recitation.
 
 Requires Android 10 or later.
 

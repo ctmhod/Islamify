@@ -69,10 +69,10 @@ check "B1 home survives landscape" has_text "Adhkar"
 s landscape-home
 tap_text "Morning Adhkar"; sleep 2
 s landscape-card
-check "B2 card opens in landscape" has_text "1 / 24"
+check "B2 card opens in landscape" has_text "1 / 23"
 for i in 1 2; do tap_text "بسم"; sleep 1; done
 rot 0
-check "B3 card keeps position after rotating back" has_text "/ 24"
+check "B3 card keeps position after rotating back" has_text "/ 23"
 s portrait-after-rotation
 back; sleep 1
 rot 1; tap_text "Settings"; sleep 2; s landscape-settings

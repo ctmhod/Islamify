@@ -78,17 +78,17 @@ dump; grep -o 'text="[^"]*\(Starts at\|Until\)[^"]*"' /tmp/ui.xml | tee -a "$SHO
 # morning cards
 tap_text "Morning Adhkar"; sleep 2
 shot 04-morning-card-1.png
-check "morning card 1 of 24" has_text "1 / 24"
+check "morning card 1 of 23" has_text "1 / 23"
 tap_text "﴿"; sleep 2
 shot 05-card-2-after-count.png
-check "auto switch moves to card 2" has_text "2 / 24"
+check "auto switch moves to card 2" has_text "2 / 23"
 for i in 1 2 3; do tap_text "بسم"; sleep 1; done
 sleep 1
 shot 06-card-3.png
-check "three taps move to card 3" has_text "3 / 24"
+check "three taps move to card 3" has_text "3 / 23"
 adb shell input swipe 540 1500 540 500 200; sleep 2
 shot 07-card-4-swipe.png
-check "swipe moves to card 4" has_text "4 / 24"
+check "swipe moves to card 4" has_text "4 / 23"
 check "no tashkeel or theme button on card screen" bash -c "$(declare -f dump has_text); ! has_text 'Tashkeel'"
 shot 08-card-clean.png
 # real animation: record with animations on
@@ -111,7 +111,7 @@ check "progress survives restart" has_text "of 24 done"
 # evening cards
 tap_text "Evening Adhkar"; sleep 2
 shot 10-evening-card-1.png
-check "evening card 1 of 25" has_text "1 / 25"
+check "evening card 1 of 24" has_text "1 / 24"
 adb shell input keyevent 4; sleep 1
 
 # quran and prayer tabs
