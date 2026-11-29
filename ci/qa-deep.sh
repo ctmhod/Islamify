@@ -175,6 +175,16 @@ check "E6 returning with location on gets a fix" scroll_find "My location"
 echo "-- location on but no fix path"
 sset; tapl "Location"; tap_text "Choose a city"; sleep 2; tap_text "Cairo"; sleep 2
 check "E7 city fallback sets Cairo" has_text "Cairo"
+echo "-- city picker: governorates and worldwide search"
+sset; tapl "Location"; tap_text "Choose a city"; sleep 2
+s city-picker-list
+check "E8 picker lists a governorate (Qena)" scroll_find "Qena"
+adb shell input text "Tokyo"; sleep 6
+s city-picker-tokyo
+check "E9 online search finds Tokyo" has_text "Tokyo"
+tap_text "Tokyo"; sleep 2
+check "E10 picking a searched city sets it" has_text "Tokyo"
+check "E11 no crash in picker" nocrash
 
 echo "== F. offline"
 adb shell svc wifi disable; adb shell svc data disable; sleep 3

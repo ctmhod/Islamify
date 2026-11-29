@@ -12,7 +12,7 @@ A calm Android app for the daily adhkar, with prayer times computed on your phon
 - Check for updates inside the app: downloads and installs the latest release
 - Arabic and English interface, chosen in onboarding and Settings
 - Prayer times computed on the device (no account, no server), with reminders for morning and evening adhkar, a daily Quran reminder and prayer time
-- City picker: built-in list with all Egyptian governorates first, plus search for any city in the world (online, no account); "My location" works offline
+- City picker: nearest cities first (found from your internet connection, no permission needed), all Egyptian governorates included, and search for any city in the world (online, no account); "My location" works offline
 - Tashkeel (diacritics) can be shown or hidden in Settings
 
 Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset [rn0x/Adhkar-json](https://github.com/rn0x/Adhkar-json). Evening wording for a few entries follows the evening forms given in the same source.
