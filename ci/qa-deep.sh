@@ -212,7 +212,7 @@ adb shell run-as $PKG rm -r files/audio
 echo "== About menu"
 adb shell settings put global development_settings_enabled 0
 toapp; sset
-check "I1 About has the report row" scroll_find "Report a bug or issue"
+check "I1 About has the report row" scroll_find "Report issue"
 check "I2 About has Source code and Developer" bash -c "grep -q 'Source code' /tmp/ui.xml || scroll_find 'Source code'"
 s about-no-devopts
 for i in 1 2 3 4; do adb shell input swipe 540 1500 540 500 250; sleep 1; done

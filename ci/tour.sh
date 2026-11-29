@@ -63,7 +63,7 @@ row "Location" location
 lift "Quran reminder time"; s settings-reminders-default
 row "Quran reminder time" quran-time
 scroll_find "Check updates"; s settings-bottom-default
-scroll_find "Report a bug"; s about-menu
+scroll_find "Report issue"; for i in 1 2 3 4 5 6; do adb shell input swipe 540 1500 540 500 250; sleep 1; done; s about-menu
 if has_text "Error log"; then lift "Error log"; tap_text "Error log"; sleep 1; s error-log-sheet; back; fi; alive
 scroll_find "Check updates"; tap_text "Check updates"; sleep 6; s check-updates-result
 if adb logcat -d | grep -q 'FATAL EXCEPTION'; then echo CRASH; else echo "no crash"; fi | tee "$SHOTS/results.txt"
