@@ -9,7 +9,8 @@ A calm Android app for the daily adhkar, with prayer times computed on your phon
 - Morning (23 cards) and evening (24 cards) lists with a counter for each dhikr
 - Progress is saved for the day and resets daily
 - Auto, Light and Dark themes, adjustable Arabic text size
-- Check for updates inside the app: downloads and installs the latest release
+- Update check inside the app: downloads and installs the latest release
+- About section in Settings: Check updates, Source code, Report issue, Contact developer (the error log appears only when Developer options are on)
 - Arabic and English interface, chosen in onboarding and Settings
 - Prayer times computed on the device (no account, no server), with reminders for morning and evening adhkar, a daily Quran reminder and prayer time
 - City picker: nearest cities first (found from your internet connection, no permission needed), all Egyptian governorates included, and search for any city in the world (online, no account); "My location" works offline

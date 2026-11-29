@@ -158,12 +158,13 @@ class SettingsPage(private val a: MainActivity) {
                 }
             }
         }
-        header(a.s("product"))
-        row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
-        row(a.s("error_log"), a.s("error_log_sub")) { showLog() }
         header(a.s("about"))
+        row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
         row(a.s("source_code"), "github.com/ctmhod/Islamify") { open("https://github.com/ctmhod/Islamify") }
+        row(a.s("report_issue"), "github.com/ctmhod/Islamify/issues") { open("https://github.com/ctmhod/Islamify/issues/new") }
         row(a.s("developer"), a.s("dev_sub")) { open("https://t.me/ctmhod") }
+        val devOptions = try { android.provider.Settings.Global.getInt(a.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (e: Exception) { false }
+        if (devOptions) row(a.s("error_log"), a.s("error_log_sub")) { showLog() }
     }
 
     private fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (e: Exception) { "?" }

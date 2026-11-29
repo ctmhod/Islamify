@@ -28,8 +28,8 @@ tap_text "Skip"; sleep 1
 tap_text "Skip"; sleep 1
 tap_text "Start"; sleep 2
 tap_text "Settings"; sleep 2
-for i in 1 2 3 4 5 6; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 500 250; sleep 1; done
-tap_text "Check for updates"; sleep 6
+for i in 1 2 3 4 5 6; do has_text "Check updates" && break; adb shell input swipe 540 1500 540 500 250; sleep 1; done
+tap_text "Check updates"; sleep 6
 shot 20-update-available.png
 r "update dialog appears" has_text "Update available"
 tap_text "Download and install"; sleep 2

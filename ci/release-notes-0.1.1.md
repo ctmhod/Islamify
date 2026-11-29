@@ -1,7 +1,7 @@
 ## Islamify v0.1.1
 
 ### What's new
-- Update inside the app: Settings > Check for updates now downloads the latest release with a progress bar and hands it to Android to install.
+- Update inside the app: Settings > Check updates now downloads the latest release with a progress bar and hands it to Android to install.
 - Every dhikr card now has a counter button at the bottom as well as the top, so long adhkar never hide the counter. After you finish one, the list scrolls the next one to the top.
 - New icon background: the crescent and mosque on pure black, centered with no tile edge.
 - README screenshots of every page.

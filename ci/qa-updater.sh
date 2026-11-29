@@ -32,8 +32,8 @@ infg() { dump; grep -q 'package="com.ctmhod.islamify"' /tmp/ui.xml; }
 files() { adb shell run-as $PKG ls cache/update 2>/dev/null | tr -d '\r'; }
 nfiles() { files | grep -c . ; }
 focus() { adb shell dumpsys window | grep -E 'mCurrentFocus' | head -1; }
-tosettings() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; tap_text "Settings"; sleep 1; for i in 1 2 3 4 5; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; }
-checkup() { for i in 1 2 3 4 5; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; adb shell input swipe 540 1300 540 1000 300; sleep 1; tap_text "Check for updates"; sleep 6; }
+tosettings() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; tap_text "Settings"; sleep 1; for i in 1 2 3 4 5; do has_text "Check updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; }
+checkup() { for i in 1 2 3 4 5; do has_text "Check updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; adb shell input swipe 540 1300 540 1000 300; sleep 1; tap_text "Check updates"; sleep 6; }
 nopart() { ! files | grep -q part; }
 noallow() { ! has_text "Allow installs"; }
 nodl() { ! has_text "Downloading"; }

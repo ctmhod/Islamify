@@ -209,9 +209,23 @@ tap_text "Morning Adhkar"; sleep 1
 check "G6 no crash with audio pack" nocrash
 adb shell run-as $PKG rm -r files/audio
 
+echo "== About menu"
+adb shell settings put global development_settings_enabled 0
+toapp; sset
+check "I1 About has the report row" scroll_find "Report a bug or issue"
+check "I2 About has Source code and Developer" bash -c "grep -q 'Source code' /tmp/ui.xml || scroll_find 'Source code'"
+s about-no-devopts
+for i in 1 2 3 4; do adb shell input swipe 540 1500 540 500 250; sleep 1; done
+nothas() { ! has_text "$1"; }
+check "I3 error log hidden without developer options" nothas "Error log"
+adb shell settings put global development_settings_enabled 1
+toapp; sset
+check "I4 error log shown with developer options" scroll_find "Error log"
+s about-devopts
+
 echo "== F. offline"
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
-sset; tapl "Check for updates"; sleep 3
+sset; tapl "Check updates"; sleep 3
 s offline-check-updates
 echo "F1 offline message verified visually in screenshot (toast is not in the UI tree)"
 check "F2 no crash offline" nocrash

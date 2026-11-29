@@ -218,6 +218,6 @@ check "back to English" has_text "Language"
 
 check "source and version boxes gone" bash -c "$(declare -f dump has_text); ! has_text 'Source of the adhkar'"
 check "no crash recorded in logcat" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
-scroll_find "Check for updates"; tap_text "Check for updates"; sleep 6
+scroll_find "Check updates"; tap_text "Check updates"; sleep 6
 shot 22-update-check.png
 cat "$SHOTS/results.txt"
