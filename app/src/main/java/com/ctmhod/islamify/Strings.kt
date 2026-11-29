@@ -103,7 +103,7 @@ object T {
         "check_updates" to ("Check updates" to "Check updates"),
         "you_have" to ("You have version %1\$s" to "لديك الإصدار %1\$s"),
         "error_log" to ("Error log" to "سجل الأخطاء"),
-        "error_log_sub" to ("View or clear recent errors" to "عرض أو مسح الأخطاء الأخيرة"),
+        "error_log_sub" to ("View, copy or clear recent app errors" to "عرض أو نسخ أو مسح أخطاء التطبيق الأخيرة"),
         "no_errors" to ("No errors recorded." to "لا توجد أخطاء مسجلة."),
         "close" to ("Close" to "إغلاق"),
         "clear" to ("Clear" to "مسح"),
