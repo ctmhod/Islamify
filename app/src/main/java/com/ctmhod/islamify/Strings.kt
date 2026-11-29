@@ -107,6 +107,8 @@ object T {
         "no_errors" to ("No errors recorded." to "لا توجد أخطاء مسجلة."),
         "close" to ("Close" to "إغلاق"),
         "clear" to ("Clear" to "مسح"),
+        "copy" to ("Copy" to "نسخ"),
+        "copied" to ("Copied" to "تم النسخ"),
         "about" to ("About" to "About"),
         "source" to ("Source of the adhkar" to "مصدر الأذكار"),
         "source_sub" to ("Hisn al-Muslim (Fortress of the Muslim). Item list and counts from the PDF you provided." to "حصن المسلم. قائمة الأذكار وأعدادها من ملف PDF المقدم."),
