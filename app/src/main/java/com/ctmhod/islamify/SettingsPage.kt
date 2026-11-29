@@ -177,18 +177,30 @@ class SettingsPage(private val a: MainActivity) {
         Toast.makeText(a, a.s("checking"), Toast.LENGTH_SHORT).show()
         Thread {
             try {
-                val c = URL("https://api.github.com/repos/ctmhod/Islamify/releases/latest").openConnection() as HttpURLConnection
-                c.connectTimeout = 8000; c.readTimeout = 8000
-                c.setRequestProperty("Accept", "application/vnd.github+json")
-                if (c.responseCode == 404) { a.runOnUiThread { upToDate() }; return@Thread }
-                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-                val tag = j.getString("tag_name").trimStart('v', 'V')
-                val page = j.getString("html_url")
-                var apk: String? = null
-                val assets = j.getJSONArray("assets")
-                for (i in 0 until assets.length()) {
-                    val x = assets.getJSONObject(i)
-                    if (x.getString("name").let { it.endsWith(".apk") && it.contains("universal") }) apk = x.getString("browser_download_url")
+                var tag = ""; var page = ""; var apk: String? = null
+                try {
+                    val c = URL("https://api.github.com/repos/ctmhod/Islamify/releases/latest").openConnection() as HttpURLConnection
+                    c.connectTimeout = 8000; c.readTimeout = 8000
+                    c.setRequestProperty("Accept", "application/vnd.github+json")
+                    if (c.responseCode == 404) { a.runOnUiThread { upToDate() }; return@Thread }
+                    if (c.responseCode != 200) throw java.io.IOException("api ${c.responseCode}")
+                    val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                    tag = j.getString("tag_name").trimStart('v', 'V')
+                    page = j.getString("html_url")
+                    val assets = j.getJSONArray("assets")
+                    for (i in 0 until assets.length()) {
+                        val x = assets.getJSONObject(i)
+                        if (x.getString("name").let { it.endsWith(".apk") && it.contains("universal") }) apk = x.getString("browser_download_url")
+                    }
+                } catch (e: java.io.IOException) {
+                    // GitHub's API has a low anonymous rate limit. Fall back to the release page redirect.
+                    val c = URL("https://github.com/ctmhod/Islamify/releases/latest").openConnection() as HttpURLConnection
+                    c.instanceFollowRedirects = false; c.connectTimeout = 8000; c.readTimeout = 8000
+                    val loc = c.getHeaderField("Location") ?: throw e
+                    val t = loc.substringAfterLast("/tag/", "")
+                    if (t.isEmpty()) throw e
+                    tag = t.trimStart('v', 'V'); page = loc
+                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag-universal.apk"
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {

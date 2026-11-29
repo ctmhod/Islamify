@@ -108,6 +108,8 @@ adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 echo "after: $(files | tr '\n' ' ')"
 nostale() { ! files | grep -qE "0\.0\.1\.apk|\.part"; }
 keepnew() { files | grep -q "9.9.9"; }
+report() { echo "files now: $(files | tr '\n' ' ')" | tee -a "$SHOTS/updater-results.txt"; }
+report
 ck "U5.1 installed-version and partial files deleted at launch" nostale
 ck "U5.2 a newer downloaded file is kept" keepnew
 ck "U4.5 no crash anywhere" nofatal
