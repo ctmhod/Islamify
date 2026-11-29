@@ -181,7 +181,11 @@ class SettingsPage(private val a: MainActivity) {
         Sheet.open(a, a.s("error_log")) { box, close ->
             val tv = a.text(if (log.isEmpty()) a.s("no_errors") else log, 12f, R.color.text).apply { setTextIsSelectable(true) }
             box.addView(Sheet.scroll(a, tv, 360), a.lp(bottom = 16))
-            box.addView(Sheet.button(a, a.s("close"), true) { close() }, a.lp(bottom = 8))
+            box.addView(Sheet.button(a, a.s("copy"), true) {
+                val cm = a.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Islamify error log", log))
+                Toast.makeText(a, a.s("copied"), Toast.LENGTH_SHORT).show()
+            }, a.lp(bottom = 8))
             box.addView(Sheet.button(a, a.s("clear"), false) { ErrorLog.clear(a); close() })
         }
     }
