@@ -33,7 +33,7 @@ files() { adb shell run-as $PKG ls cache/update 2>/dev/null | tr -d '\r'; }
 nfiles() { files | grep -c . ; }
 focus() { adb shell dumpsys window | grep -E 'mCurrentFocus' | head -1; }
 tosettings() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; tap_text "Settings"; sleep 1; for i in 1 2 3 4 5; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; }
-checkup() { tap_text "Check for updates"; sleep 6; }
+checkup() { for i in 1 2 3 4 5; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; adb shell input swipe 540 1300 540 1000 300; sleep 1; tap_text "Check for updates"; sleep 6; }
 nopart() { ! files | grep -q part; }
 noallow() { ! has_text "Allow installs"; }
 nodl() { ! has_text "Downloading"; }
@@ -54,7 +54,7 @@ tap_text "Download and install"; sleep 1
 adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2
 s back-in-app-during-download
-tap_text "Check for updates" ; sleep 5
+checkup
 tap_text "Download and install"; sleep 1
 tap_text "Download and install"; sleep 1
 sleep 25
@@ -100,5 +100,15 @@ ck "U4.3 retry after reconnect shows update again" has_text "Update available"
 tap_text "Download and install"; sleep 25
 ck "U4.4 retry completes to install step" inst_or_allow
 s retry-after-offline
+echo "== U5 stale update files are deleted at launch"
+adb shell am force-stop $PKG
+adb shell run-as $PKG sh -c 'mkdir -p cache/update; echo x > cache/update/Islamify-0.0.1.apk; echo x > cache/update/Islamify-0.0.2.apk.part; echo x > cache/update/Islamify-9.9.9.apk'
+echo "before: $(files | tr '\n' ' ')"
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+echo "after: $(files | tr '\n' ' ')"
+nostale() { ! files | grep -qE "0\.0\.1\.apk|\.part"; }
+keepnew() { files | grep -q "9.9.9"; }
+ck "U5.1 installed-version and partial files deleted at launch" nostale
+ck "U5.2 a newer downloaded file is kept" keepnew
 ck "U4.5 no crash anywhere" nofatal
 cat "$SHOTS/updater-results.txt"

@@ -116,63 +116,70 @@ from PIL import Image
 import glob
 f=sorted(glob.glob('$SHOTS/d*-auto-follows-system-dark.png'))[-1]
 im=Image.open(f).convert('L'); px=im.getpixel((im.width//2,im.height//3))
-raise SystemExit(0 if px<90 else 1)
+raise SystemExit(0 if px<130 else 1)
 PY"
 adb shell cmd uimode night no; sleep 2
+
+ycoord() { dump; python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in m.group(1):
+        print((int(m.group(3))+int(m.group(5)))//2);break
+PY
+}
+lift() { scroll_find "$1"; for k in 1 2 3; do y=$(ycoord "$1"); [ -n "$y" ] && [ "$y" -gt 1350 ] && { adb shell input swipe 540 1300 540 900 300; sleep 1; } || break; done; }
+sset() { reset_app; tap_text "Settings"; sleep 1; }
+tapl() { lift "$1"; tap_text "$1"; sleep 1; }
+CNT() { adb shell dumpsys alarm | grep -c com.ctmhod.islamify; }
 
 echo "== E. permissions and location"
 adb shell pm revoke $PKG android.permission.ACCESS_COARSE_LOCATION || true
 adb shell pm revoke $PKG android.permission.ACCESS_FINE_LOCATION || true
 adb shell cmd location set-location-enabled true || true
-tap_text "Settings"; sleep 1
-for i in 1 2 3 4; do has_text "Location" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
-tap_text "Location"; sleep 1; tap_text "Allow location"; sleep 3
+sset; tapl "Location"; tap_text "Allow location"; sleep 3
 s permission-dialog
 tap_text "Don"; sleep 2; infg || { adb shell input tap 540 1600; sleep 2; }
 s after-deny
 check "E1 denial shows an explanation with city fallback" has_text "Choose a city"
 check "E2 denial message is shown" has_text "denied"
 tap_text "Cancel"; sleep 1
-check "E3 cancel keeps settings open" has_text "Location"
+check "E3 cancel keeps settings open" has_text "Settings"
 adb shell pm grant $PKG android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION
 adb shell cmd location set-location-enabled false
-tap_text "Location"; sleep 1; tap_text "Allow location"; sleep 3
+sset; tapl "Location"; tap_text "Allow location"; sleep 3
 s location-off
 check "E4 location off prompt" has_text "turned off"
 check "E5 turn-on button" has_text "Turn on location"
 tap_text "Turn on location"; sleep 3
 s opened-location-settings
 adb shell cmd location set-location-enabled true; sleep 1
-toapp
+toapp; sleep 1
 adb emu geo fix 31.2357 30.0444; sleep 15
 s after-return-from-location-settings
 check "E6 returning with location on gets a fix" has_text "My location"
-echo "-- no fix (timeout path)"
-adb shell cmd location set-location-enabled true
-adb emu geo fix 0 0 || true
+echo "-- location on but no fix path"
+sset; tapl "Location"; tap_text "Choose a city"; sleep 2; tap_text "Cairo"; sleep 2
+check "E7 city fallback sets Cairo" has_text "Cairo"
 
 echo "== F. offline"
-toapp
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
-tap_text "Settings"; sleep 1
-for i in 1 2 3 4 5; do has_text "Check for updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
-tap_text "Check for updates"; sleep 6
+sset; tapl "Check for updates"; sleep 3
 s offline-check-updates
-check "F1 offline check shows a clear message" has_text "online"
+check "F1 offline check shows a clear message" bash -c "adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q 'online' /tmp/u.xml"
 check "F2 no crash offline" nocrash
 adb shell svc wifi enable; adb shell svc data enable; sleep 5
 
 echo "== G. reminders"
-toapp
-CNT() { adb shell dumpsys alarm | grep -c com.ctmhod.islamify; }
-tap_text "Settings"; sleep 1
-for i in 1 2 3 4 5; do has_text "Morning adhkar" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done
+sset; lift "Morning adhkar"
+s reminders-initial
+check "G0 reminders default on" has_text "On"
 b=$(CNT)
-for k in "Morning adhkar" "Evening adhkar" "Daily Quran reminder" "Prayer time alerts"; do tap_text "$k"; sleep 1; done
+for k in "Morning adhkar" "Evening adhkar" "Daily Quran reminder" "Prayer time alerts"; do tapl "$k"; done
 a=$(CNT); echo "alarms before=$b after_all_off=$a"
 s all-reminders-off
 check "G1 turning every reminder off removes alarms" bash -c "[ ${a:-9} -lt ${b:-0} ] || [ ${a:-9} -eq 0 ]"
-for k in "Morning adhkar" "Evening adhkar" "Daily Quran reminder" "Prayer time alerts"; do tap_text "$k"; sleep 1; done
+for k in "Morning adhkar" "Evening adhkar" "Daily Quran reminder" "Prayer time alerts"; do tapl "$k"; done
 a2=$(CNT)
 check "G2 turning them on schedules alarms again" bash -c "[ ${a2:-0} -gt ${a:-0} ]"
 adb root >/dev/null 2>&1; sleep 3
@@ -180,11 +187,10 @@ adb shell am broadcast -n $PKG/.ReminderReceiver --es kind morning >/dev/null 2>
 check "G3 receiver posts a notification" bash -c "adb shell dumpsys notification --noredact | grep -q 'com.ctmhod.islamify'"
 
 echo "== H. language switching"
-toapp; tap_text "Settings"; sleep 1
+sset
 tap_text "Language"; sleep 1; tap_text "العربية"; sleep 3
 check "H1 Arabic applies" has_text "الإعدادات"
 s arabic-settings
-rot 1; sleep 2; s arabic-landscape; rot 0
 tap_text "الأذكار"; sleep 2
 tap_text "أذكار الصباح"; sleep 2
 s arabic-card

@@ -67,6 +67,12 @@ fun circleButton(c: Context, iconRes: Int, bgRes: Int = R.color.surface, tint: I
 }
 
 open class BaseActivity : AppCompatActivity() {
+    /** The phone CALL key has no meaning here; consuming it avoids an Android framework crash. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_CALL) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun attachBaseContext(base: Context) {
         val l = Locale(Store.lang(base))
         Locale.setDefault(l)
