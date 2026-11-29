@@ -188,6 +188,26 @@ tap_text "Tokyo"; sleep 2
 check "E10 picking a searched city sets it" has_text "Tokyo"
 check "E11 no crash in picker" nocrash
 
+echo "== E+. dhikr count setting and audio pack (private clips)"
+toapp; sset
+check "G1 settings has the count option" scroll_find "Count for"
+tapl "Count for"; sleep 1; tap_text "100"; sleep 1
+check "G2 count 100 saved" bash -c "adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -q 'name=\"tahleel\" value=\"100\"'"
+tapl "Count for"; sleep 1; tap_text "10"; sleep 1
+check "G3 count back to 10" bash -c "adb shell run-as $PKG cat shared_prefs/islamify.xml | grep -q 'name=\"tahleel\" value=\"10\"'"
+ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=440:duration=2" -c:a libmp3lame /tmp/t.mp3
+adb push /tmp/t.mp3 /data/local/tmp/m0.mp3 >/dev/null
+adb shell run-as $PKG mkdir -p files/audio; adb shell "run-as $PKG cp /data/local/tmp/m0.mp3 files/audio/m0.mp3"
+toapp; sset
+check "G4 audio pack row" scroll_find "Audio pack"
+check "G5 audio pack counts the imported clip" scroll_find "clips on this phone"
+s audio-settings
+toapp; adb shell input keyevent 3; sleep 1; reset_app; tap_text "Morning Adhkar"; sleep 2
+s card-with-play
+tap_text "Morning Adhkar"; sleep 1
+check "G6 no crash with audio pack" nocrash
+adb shell run-as $PKG rm -r files/audio
+
 echo "== F. offline"
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
 sset; tapl "Check for updates"; sleep 3

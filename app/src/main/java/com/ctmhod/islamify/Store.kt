@@ -24,13 +24,18 @@ object Store {
             val list = ArrayList<Dhikr>()
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
-                list.add(Dhikr(o.getString("id"), o.getString("ar"), o.getInt("count"), if (o.has("note")) o.getString("note") else null))
+                val idd = o.getString("id")
+                list.add(Dhikr(idd, o.getString("ar"), if (idd == "m20" || idd == "e21") tahleelCount(c) else o.getInt("count"), if (o.has("note")) o.getString("note") else null))
             }
             map[k] = list
         }
         cache = map
         return map
     }
+
+    /** One choice (10 or 100) for the "la ilaha illa Allah wahdahu" dhikr, morning and evening. */
+    fun tahleelCount(c: Context) = if (prefs(c).getInt("tahleel", 10) == 100) 100 else 10
+    fun setTahleelCount(c: Context, v: Int) { prefs(c).edit().putInt("tahleel", v).apply(); cache = null }
 
     private fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
@@ -45,7 +50,7 @@ object Store {
 
     fun remaining(c: Context, type: String, d: Dhikr): Int {
         rollDay(c)
-        return prefs(c).getInt("r_${type}_${d.id}", d.count)
+        return minOf(prefs(c).getInt("r_${type}_${d.id}", d.count), d.count)
     }
 
     fun setRemaining(c: Context, type: String, d: Dhikr, v: Int) {

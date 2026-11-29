@@ -120,6 +120,18 @@ class SettingsPage(private val a: MainActivity) {
                 Store.setSizeChoice(a, which); build()
             }
         }
+        header(a.s("adhkar_hdr"))
+        row(a.s("dhikr_count"), a.dg(Store.tahleelCount(a))) {
+            Sheet.choose(a, a.s("dhikr_count"), listOf(a.dg(10), a.dg(100)), if (Store.tahleelCount(a) == 100) 1 else 0) { w ->
+                Store.setTahleelCount(a, if (w == 1) 100 else 10); build()
+            }
+        }
+        header(a.s("audio_hdr"))
+        row(a.s("audio_pack"), if (Audio.count(a) > 0) a.s("audio_n", a.dg(Audio.count(a))) else a.s("audio_none")) {
+            Audio.onDone = { build() }
+            val opts = if (Audio.count(a) > 0) listOf(a.s("audio_import"), a.s("audio_remove")) else listOf(a.s("audio_import"))
+            Sheet.choose(a, a.s("audio_pack"), opts, -1) { w -> if (w == 0) Audio.pick(a) else { Audio.clear(a); build() } }
+        }
         header(a.s("ob_loc_t"))
         row(a.s("location"), if (Store.hasCity(a)) Store.cityName(a) else a.s("not_set")) {
             Sheet.choose(a, a.s("location"), listOf(a.s("use_location"), a.s("choose_city")), -1) { w ->

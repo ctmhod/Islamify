@@ -81,6 +81,11 @@ class AdhkarActivity : BaseActivity() {
         val first = list.indexOfFirst { Store.remaining(this, type, it) > 0 }
         val start = savedInstanceState?.getInt("page") ?: (if (first < 0) 0 else first)
         pager.setCurrentItem(start, false)
+        pager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                if (playingId != null && playingId != list.getOrNull(position)?.id) { stopAudio(); adapter.notifyDataSetChanged() }
+            }
+        })
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -88,7 +93,14 @@ class AdhkarActivity : BaseActivity() {
         outState.putInt("page", pager.currentItem)
     }
 
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    private var player: android.media.MediaPlayer? = null
+    private var playingId: String? = null
+    private fun stopAudio() {
+        try { player?.release() } catch (e: Throwable) {}
+        player = null; playingId = null
+    }
+    override fun onPause() { stopAudio(); super.onPause() }
+    override fun onDestroy() { stopAudio(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
 
     private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
     private fun shown(t: String) = if (Store.tashkeel(this)) t else plain(t)
@@ -127,6 +139,7 @@ class AdhkarActivity : BaseActivity() {
         var counter: TextView? = null
         var bar: ProgressBar? = null
         var share: View? = null
+        var play: android.widget.FrameLayout? = null
         var doneTitle: TextView? = null
         var doneSub: TextView? = null
         var again: TextView? = null
@@ -197,7 +210,8 @@ class AdhkarActivity : BaseActivity() {
                 h.share = circleButton(this@AdhkarActivity, R.drawable.ic_share, R.color.surface_soft, R.color.accent, 44)
                 row.addView(h.share)
                 row.addView(text(s("tap_hint"), 13f, R.color.text_dim).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(View(this@AdhkarActivity), LinearLayout.LayoutParams(dp(44), dp(44)))
+                h.play = circleButton(this@AdhkarActivity, R.drawable.ic_play, R.color.surface_soft, R.color.accent, 44) as android.widget.FrameLayout
+                row.addView(h.play)
                 card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             } else {
                 card.gravity = Gravity.CENTER
@@ -256,11 +270,43 @@ class AdhkarActivity : BaseActivity() {
             val cardV = (h.v as ViewGroup).getChildAt(2) as ViewGroup
             cardV.setOnClickListener(tap)
             cardV.getChildAt(1).setOnClickListener(tap)
+            val clip = Audio.file(this@AdhkarActivity, d.id)
+            h.play!!.visibility = if (clip != null) View.VISIBLE else View.INVISIBLE
+            setPlayIcon(h, playingId == d.id)
+            h.play!!.setOnClickListener { if (playingId == d.id) stopAudio() else playAudio(h, d) }
             h.share!!.setOnClickListener {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, d.ar + "\n\n— Islamify")
                 startActivity(Intent.createChooser(send, s("share")))
             }
+        }
+
+        fun setPlayIcon(h: VH, playing: Boolean) {
+            ((h.play!!.getChildAt(0)) as android.widget.ImageView).setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        }
+
+        /** Plays the clip once for each remaining count; every finished play counts one. */
+        fun playAudio(h: VH, d: Dhikr) {
+            val f = Audio.file(this@AdhkarActivity, d.id) ?: return
+            stopAudio()
+            playingId = d.id
+            setPlayIcon(h, true)
+            fun once() {
+                val mp = android.media.MediaPlayer()
+                player = mp
+                try {
+                    mp.setDataSource(f.absolutePath)
+                    mp.setOnCompletionListener {
+                        val rem = Store.remaining(this@AdhkarActivity, type, d)
+                        if (rem > 0) { Store.setRemaining(this@AdhkarActivity, type, d, rem - 1); refresh(h, d) }
+                        if (playingId == d.id && Store.remaining(this@AdhkarActivity, type, d) > 0) { mp.release(); once() }
+                        else { stopAudio(); notifyDataSetChanged() }
+                    }
+                    mp.setOnErrorListener { _, _, _ -> ErrorLog.write(this@AdhkarActivity, "audio", RuntimeException("playback error")); stopAudio(); notifyDataSetChanged(); true }
+                    mp.prepare(); mp.start()
+                } catch (e: Throwable) { ErrorLog.write(this@AdhkarActivity, "audio", e); stopAudio(); notifyDataSetChanged() }
+            }
+            once()
         }
 
         private fun refresh(h: VH, d: Dhikr) {
