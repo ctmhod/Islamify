@@ -221,9 +221,9 @@ class SettingsPage(private val a: MainActivity) {
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
-                        Sheet.message(a, a.s("update_available"), a.s("update_msg", a.dg(tag), a.dg(version())), listOf(
-                            (if (apk != null) a.s("download_install") else a.s("open_page")) to { if (apk != null) download(apk, tag) else open(page) },
-                            a.s("later") to {}))
+                        Sheet.message(a, a.s("check_updates"), a.s("new_version"), listOf(
+                            (if (apk != null) a.s("download") else a.s("open_page")) to { if (apk != null) download(apk, tag) else open(page) },
+                            a.s("close") to {}))
                     } else upToDate()
                 }
             } catch (e: Throwable) {
@@ -234,7 +234,7 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     private fun download(url: String, tag: String) {
-        if (Updater.busy) { Toast.makeText(a, a.s("downloading", a.dg(tag)), Toast.LENGTH_SHORT).show(); return }
+        if (Updater.busy) { Toast.makeText(a, a.s("downloading", "").removeSuffix("%"), Toast.LENGTH_SHORT).show(); return }
         val dir0 = File(a.cacheDir, "update"); dir0.mkdirs()
         val ready = File(dir0, "Islamify-$tag.apk")
         dir0.listFiles()?.forEach { if (it.name != ready.name) it.delete() }
@@ -246,7 +246,13 @@ class SettingsPage(private val a: MainActivity) {
             progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.accent))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.track))
         }
-        val dialog = Sheet.open(a, a.s("downloading", a.dg(tag)), false) { box, _ -> box.addView(bar, a.lp(top = 6, bottom = 10)) }
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+        val pctText = a.text(a.s("downloading", a.dg("0")), 16f, R.color.text_dim)
+        val dialog = Sheet.open(a, a.s("check_updates"), false) { box, close ->
+            box.addView(pctText, a.lp(bottom = 10))
+            box.addView(bar, a.lp(top = 6, bottom = 14))
+            box.addView(Sheet.button(a, a.s("cancel"), true) { cancelled.set(true); close() })
+        }
         Thread {
             try {
                 val dir = File(a.cacheDir, "update"); dir.mkdirs()
@@ -264,10 +270,11 @@ class SettingsPage(private val a: MainActivity) {
                     out.outputStream().use { o ->
                         val buf = ByteArray(32 * 1024); var done = 0L; var n: Int; var last = -1
                         while (input.read(buf).also { n = it } > 0) {
+                            if (cancelled.get()) throw java.io.IOException("cancelled")
                             o.write(buf, 0, n); done += n
                             if (total > 0) {
                                 val pct = (done * 100 / total).toInt()
-                                if (pct != last) { last = pct; a.runOnUiThread { bar.progress = pct } }
+                                if (pct != last) { last = pct; a.runOnUiThread { bar.progress = pct; pctText.text = a.s("downloading", a.dg(pct.toString())) } }
                             }
                         }
                     }
@@ -279,7 +286,7 @@ class SettingsPage(private val a: MainActivity) {
                 ErrorLog.write(a, "update download", e)
                 Updater.busy = false
                 File(a.cacheDir, "update").listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() }
-                a.runOnUiThread { dialog.dismiss(); Toast.makeText(a, a.s("dl_failed"), Toast.LENGTH_LONG).show() }
+                a.runOnUiThread { dialog.dismiss(); if (!cancelled.get()) Toast.makeText(a, a.s("dl_failed"), Toast.LENGTH_LONG).show() }
             }
         }.start()
     }
@@ -301,7 +308,7 @@ class SettingsPage(private val a: MainActivity) {
         }
     }
 
-    private fun upToDate() = Toast.makeText(a, a.s("latest"), Toast.LENGTH_LONG).show()
+    private fun upToDate() = Sheet.message(a, a.s("check_updates"), a.s("latest"), listOf(a.s("close") to {}))
 
     private fun newer(x0: String, y0: String): Boolean {
         val x = x0.split('.').map { it.toIntOrNull() ?: 0 }
