@@ -83,7 +83,7 @@ navtap 3 en; s a07-settings; cap settings
 check "A8 Quran source row" bash -c "adb shell input swipe 160 450 160 100 600; sleep 1; has_text 'Source of the Quran text' || { adb shell input swipe 160 450 160 100 600; sleep 1; has_text 'Source of the Quran text'; }"
 s a08-settings-bottom
 
-adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
 echo "== B. offline: GPS button blocked with message"
 navtap 3 en; adb shell input swipe 160 450 160 100 600; sleep 1; adb shell input swipe 160 450 160 100 600; sleep 1; s b0-settings-scrolled; tap_exact "Location"; sleep 2; s b00-location-sheet
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
