@@ -26,7 +26,8 @@ no_text() { ! has_text "$1"; }
 seed() { # seed(lang)
   adb shell am force-stop $PKG; sleep 1
   printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><boolean name="onboarded" value="true" /><string name="lang">%s</string></map>\n' "$1" > /tmp/islamify.xml
-  adb shell run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/islamify.xml' < /tmp/islamify.xml
+  adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/islamify.xml'" < /tmp/islamify.xml
+  adb shell "run-as $PKG cat shared_prefs/islamify.xml" | grep -q "onboarded" && echo "seed OK" || echo "SEED FAILED"
   adb shell am start -n $PKG/.MainActivity; sleep 4
 }
 
