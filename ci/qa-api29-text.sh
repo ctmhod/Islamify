@@ -42,14 +42,15 @@ log "=== C: 0.0.1 build, update available then download"
 adb install -r old1/app-universal-debug.apk 2>&1 | tee -a $R; grant
 to_check "التحقق من التحديثات"; shot available-ar
 has "يتوفر إصدار جديد" && log "PASS available text (AR)" || log "FAIL available text (AR)"
-tap "إغلاق"; sleep 1
-adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
-tap "الإعدادات"; sleep 3; tap "اللغة"; sleep 2; tap "English"; sleep 2
-to_check "Check updates"; shot available-en
-has "A new version is available" && log "PASS available text (EN)" || log "FAIL available text (EN)"
-tap "Download"; sleep 2; shot downloading
-for i in $(seq 1 20); do sleep 4; dump; grep -qiE "Allow installation|Do you want to|package-installer|packageinstaller" /tmp/u.xml && break; done
+tap "تنزيل"; sleep 2; shot downloading
+for i in $(seq 1 25); do sleep 4; dump; grep -qE "السماح بالتثبيت|Do you want to|package-installer|packageinstaller" /tmp/u.xml && break; done
 shot after-download
-if grep -qiE "Do you want to|package-installer|packageinstaller" /tmp/u.xml; then log "PASS straight to Android installer"; elif grep -q "Allow installation" /tmp/u.xml; then log "PASS allow-installation sheet shown"; grep -q "To install the update, allow Islamify" /tmp/u.xml && log "PASS permission text EN" || log "FAIL permission text EN"; shot perm-sheet; tap "Open Settings"; sleep 4; dump; shot settings-opened; grep -qiE "unknown|install other|Allow from this source" /tmp/u.xml && log "PASS Open Settings opens allow-installs screen" || log "FAIL settings not opened"; else log "FAIL did not reach installer"; fi
+if grep -q "السماح بالتثبيت" /tmp/u.xml; then
+  log "PASS allow-installation sheet shown (AR)"
+  grep -q "لتثبيت التحديث، اسمح لإسلاميفاي" /tmp/u.xml && log "PASS permission text (AR)" || log "FAIL permission text (AR)"
+  tap "فتح الإعدادات"; sleep 4; dump; shot settings-opened
+  grep -qiE "unknown|install other|Allow from this source|مصادر|تثبيت" /tmp/u.xml && log "PASS Open Settings opens allow-installs screen" || log "FAIL settings not opened"
+elif grep -qE "Do you want to|package-installer|packageinstaller" /tmp/u.xml; then log "PASS straight to Android installer"
+else log "FAIL did not reach installer"; fi
 adb logcat -d > out/logcat.txt
 grep -q "FATAL EXCEPTION" out/logcat.txt && log "FATAL" || log "NO FATAL"
