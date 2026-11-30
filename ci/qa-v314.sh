@@ -96,8 +96,8 @@ echo "== C. GPS saves a translated name (English then Arabic)"
 fresh; skipob; grant; adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 1
 navtap 3 en; adb shell input swipe 160 450 160 250 500; sleep 1; tap_exact "Location"; sleep 2; tap_text "Allow location"; sleep 8; s c01-gps-en; cap gps-en
 check "C1 My location (en)" has_text "My location"
-tap_text "Language"; sleep 2; tap_text "العربية"; sleep 3; s c02-language-ar
-navtap 3 ar; sleep 1; cap gps-ar
+adb shell input swipe 160 150 160 500 400; adb shell input swipe 160 150 160 500 400; sleep 1; tap_exact "Language"; sleep 2; tap_text "العربية"; sleep 3; s c02-language-ar
+navtap 3 ar; sleep 1; adb shell input swipe 160 450 160 250 500; sleep 1; s c02b-ar-settings-scrolled; cap gps-ar
 check "C2 Arabic location label" has_text "موقعي الحالي"
 check "C3 no English My location in Arabic" bash -c "! grep -q 'My location' /tmp/ui.xml"
 navtap 0 ar; s c03-ar-prayer; cap ar-prayer
