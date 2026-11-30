@@ -167,7 +167,7 @@ class QuranActivity : BaseActivity() {
             text = sb
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
             setTextColor(col(R.color.text)); typeface = Fonts.quran(context)
-            setLineSpacing(0f, 1.75f)
+            setLineSpacing(0f, 1.4f)
             textDirection = View.TEXT_DIRECTION_RTL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.START
