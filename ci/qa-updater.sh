@@ -35,10 +35,10 @@ focus() { adb shell dumpsys window | grep -E 'mCurrentFocus' | head -1; }
 tosettings() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; tap_text "Settings"; sleep 1; for i in 1 2 3 4 5; do has_text "Check updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; }
 checkup() { for i in 1 2 3 4 5; do has_text "Check updates" && break; adb shell input swipe 540 1500 540 700 250; sleep 1; done; adb shell input swipe 540 1300 540 1000 300; sleep 1; tap_text "Check updates"; sleep 6; }
 nopart() { ! files | grep -q part; }
-noallow() { ! has_text "Allow installs"; }
+noallow() { ! has_text "Allow installation"; }
 nodl() { ! has_text "Downloading"; }
 nofatal() { ! adb logcat -d | grep -q "FATAL EXCEPTION"; }
-inst_or_allow() { has_text "Allow installs" || focus | grep -qi installer; }
+inst_or_allow() { has_text "Allow installation" || focus | grep -qi installer; }
 adb wait-for-device
 adb shell input keyevent 82 || true
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
@@ -62,7 +62,7 @@ echo "cache files: $(files | tr '\n' ' ')"
 ck "U1.2 only one file in cache after interrupted and repeated taps" bash -c "[ \"$(nfiles)\" -le 1 ]"
 ck "U1.3 no leftover .part file" nopart
 s after-repeated-taps
-ck "U1.4 ends on the allow-installs sheet (one clear screen)" has_text "Allow installs"
+ck "U1.4 ends on the allow-installs sheet (one clear screen)" has_text "Allow installation"
 tap_text "Cancel"; sleep 1
 ck "U1.5 cancel closes the sheet" noallow
 
@@ -70,11 +70,11 @@ echo "== U2 reuse finished download"
 ls1=$(files | tr '\n' ' ')
 checkup; tap_text "Download"; sleep 3
 s reuse-no-redownload
-ck "U2.1 second attempt goes straight to install step (no downloading sheet)" has_text "Allow installs"
+ck "U2.1 second attempt goes straight to install step (no downloading sheet)" has_text "Allow installation"
 ck "U2.2 same single file reused" bash -c "[ \"$(files | tr '\n' ' ')\" = \"$ls1\" ]"
 
 echo "== U3 unknown apps permission then install once"
-tap_text "Open settings"; sleep 3
+tap_text "Open Settings"; sleep 3
 s unknown-apps-settings
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow; sleep 1
 back; sleep 8

@@ -48,8 +48,8 @@ tap "الإعدادات"; sleep 3; tap "اللغة"; sleep 2; tap "English"; sle
 to_check "Check updates"; shot available-en
 has "A new version is available" && log "PASS available text (EN)" || log "FAIL available text (EN)"
 tap "Download"; sleep 2; shot downloading
-for i in $(seq 1 20); do sleep 4; dump; grep -qiE "Allow installs|Do you want to|package-installer|packageinstaller" /tmp/u.xml && break; done
+for i in $(seq 1 20); do sleep 4; dump; grep -qiE "Allow installation|Do you want to|package-installer|packageinstaller" /tmp/u.xml && break; done
 shot after-download
-if grep -qiE "Do you want to|package-installer|packageinstaller" /tmp/u.xml; then log "PASS straight to Android installer"; elif grep -q "Allow installs" /tmp/u.xml; then log "PASS straight to allow-installs sheet"; else log "FAIL did not reach installer"; fi
+if grep -qiE "Do you want to|package-installer|packageinstaller" /tmp/u.xml; then log "PASS straight to Android installer"; elif grep -q "Allow installation" /tmp/u.xml; then log "PASS allow-installation sheet shown"; grep -q "To install the update, allow Islamify" /tmp/u.xml && log "PASS permission text EN" || log "FAIL permission text EN"; shot perm-sheet; tap "Open Settings"; sleep 4; dump; shot settings-opened; grep -qiE "unknown|install other|Allow from this source" /tmp/u.xml && log "PASS Open Settings opens allow-installs screen" || log "FAIL settings not opened"; else log "FAIL did not reach installer"; fi
 adb logcat -d > out/logcat.txt
 grep -q "FATAL EXCEPTION" out/logcat.txt && log "FATAL" || log "NO FATAL"

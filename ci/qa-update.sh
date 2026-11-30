@@ -36,5 +36,5 @@ tap_text "Download"; sleep 2
 shot 21-downloading.png
 sleep 12
 shot 22-after-download.png
-r "install prompt or permission screen appears" bash -c "$(declare -f dump); dump; grep -qi -E 'install|Allow installs|unknown' /tmp/ui.xml"
+r "install prompt or permission screen appears" bash -c "$(declare -f dump); dump; grep -qi -E 'install|Allow installation|unknown' /tmp/ui.xml"
 r "no crash" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
