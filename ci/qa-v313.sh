@@ -78,8 +78,9 @@ tap_text "Adhkar"; sleep 2; s f11-adhkar-tab; cap adhkar-tab
 tap_text "Prayer"; sleep 2; s f12-prayer-tab; cap prayer-tab
 tap_text "Settings"; sleep 2; s f13-settings; cap settings
 check "F3 settings has Reminders header" has_text "Reminders"
-adb shell input swipe 540 1500 540 300 250; sleep 1; s f14-settings-2; cap settings-2
-adb shell input swipe 540 1500 540 300 250; sleep 1; s f14b-settings-3; cap settings-3
+adb shell input swipe 160 560 160 120 300; sleep 1; s f14-settings-2; cap settings-2
+adb shell input swipe 160 560 160 120 300; sleep 1; s f14b-settings-3; cap settings-3
+adb shell input swipe 160 560 160 120 300; sleep 1; s f14c-settings-4; adb shell input swipe 160 560 160 120 300; sleep 1; s f14d-settings-5; cap settings-5
 
 echo "== G. fresh install, no toggles on -> no permission screens"
 fresh; tap_text "Continue"; sleep 2; tap_text "Continue"; sleep 3
@@ -96,7 +97,7 @@ check "H1 no crash" nocrash
 echo "== I. Arabic"
 fresh; tap_text "العربية"; sleep 2; s i01-ar-lang; tap_text "متابعة"; sleep 2; s i02-ar-city; tap_text "متابعة"; sleep 2; s i03-ar-reminders; cap ar-reminders
 tap_text "تخطي"; sleep 2; tap_text "تخطي"; sleep 2; tap_text "ابدأ"; sleep 3; s i04-ar-home
-tap_text "الإعدادات"; sleep 2; s i05-ar-settings; adb shell input swipe 540 1500 540 300 250; sleep 1; s i06-ar-settings-2; cap ar-settings
+tap_text "الإعدادات"; sleep 2; s i05-ar-settings; adb shell input swipe 160 560 160 120 300; sleep 1; s i06-ar-settings-2; adb shell input swipe 160 560 160 120 300; sleep 1; s i07-ar-settings-3; adb shell input swipe 160 560 160 120 300; sleep 1; s i08-ar-settings-4; adb shell input swipe 160 560 160 120 300; sleep 1; s i09-ar-settings-5; cap ar-settings
 check "I1 no crash" nocrash
 
 echo "== U. upgrade from 0.3.12"
