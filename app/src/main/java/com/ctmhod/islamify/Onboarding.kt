@@ -31,15 +31,57 @@ fun fmtTime(a: android.content.Context, t: Long): String {
 }
 
 object CityPicker {
-    /** Approximate position from the IP address (no key, no permission). Null until known or when it fails. */
-    @Volatile private var ipPos: DoubleArray? = null
-    private fun dist(c: City, p: DoubleArray): Double {
-        val r = Math.PI / 180
-        val dl = (c.lat - p[0]) * r; val dn = (c.lon - p[1]) * r
-        val x = Math.sin(dl / 2).let { it * it } + Math.cos(p[0] * r) * Math.cos(c.lat * r) * Math.sin(dn / 2).let { it * it }
-        return 2 * Math.asin(Math.sqrt(x))
+    /** A place found online. */
+    private class Hit(val name: String, val label: String, val lat: Double, val lon: Double, val tz: String)
+    /** Where the network says the phone is (no key, no permission). */
+    private class IpInfo(val cc: String, val city: String, val lat: Double, val lon: Double)
+
+    @Volatile private var ip: IpInfo? = null
+    @Volatile private var ipState = 0 // 0 idle, 1 loading, 2 failed (offline)
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val listeners = ArrayList<() -> Unit>()
+    private val ipList = HashMap<String, List<Hit>>()
+
+    /** Finds the network country and city as soon as the app opens, so the picker never has to wait. */
+    fun prefetch() {
+        if (ip != null || ipState == 1) return
+        ipState = 1
+        Thread {
+            var ok = false
+            try {
+                val c = java.net.URL("https://ipwho.is/?fields=success,country_code,city,latitude,longitude").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 5000; c.readTimeout = 5000
+                val o = org.json.JSONObject(c.inputStream.bufferedReader().readText()); c.disconnect()
+                if (o.optBoolean("success", false)) {
+                    ip = IpInfo(o.optString("country_code"), o.optString("city"), o.getDouble("latitude"), o.getDouble("longitude")); ok = true
+                }
+            } catch (e: Throwable) { }
+            ipState = if (ok) 0 else 2
+            main.post { for (l in ArrayList(listeners)) l() }
+        }.start()
     }
-    private fun sorted(): List<City> { val p = ipPos ?: return Cities.all; return Cities.all.sortedBy { dist(it, p) } }
+
+    /** Open-Meteo geocoding (no key). Null when the request fails (offline). */
+    private fun search(q: String, ar: Boolean, cc: String?): List<Hit>? = try {
+        val u = "https://geocoding-api.open-meteo.com/v1/search?count=15&format=json&language=" + (if (ar) "ar" else "en") +
+            (if (cc.isNullOrEmpty()) "" else "&countryCode=$cc") + "&name=" + java.net.URLEncoder.encode(q, "UTF-8")
+        val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 6000; c.readTimeout = 6000
+        val body = c.inputStream.bufferedReader().readText(); c.disconnect()
+        val arr = org.json.JSONObject(body).optJSONArray("results")
+        val out = ArrayList<Hit>()
+        if (arr != null) for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val lat = o.optDouble("latitude"); val lon = o.optDouble("longitude")
+            if (lat.isNaN() || lon.isNaN()) continue
+            val name = o.optString("name")
+            val label = listOf(name, o.optString("admin1"), o.optString("country")).filter { it.isNotBlank() }.distinct().joinToString(if (ar) "، " else ", ")
+            out.add(Hit(name, label, lat, lon, o.optString("timezone", TimeZone.getDefault().id)))
+        }
+        out
+    } catch (e: Throwable) { null }
+
+    private fun same(x: Hit, y: Hit) = Math.abs(x.lat - y.lat) < 0.05 && Math.abs(x.lon - y.lon) < 0.05
 
     fun show(a: BaseActivity, picked: () -> Unit) {
         val ar = Store.lang(a) == "ar"
@@ -59,76 +101,75 @@ object CityPicker {
             box.addView(Sheet.scroll(a, list, 340))
         }
         dlg.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        fill = fun(f: String) {
+        val onIp: () -> Unit = { if (dlg.isShowing) fill(q.text.toString()) }
+        listeners.add(onIp)
+        dlg.setOnDismissListener { listeners.remove(onIp) }
+        fun message(t: String) {
             list.removeAllViews()
-            val n = f.trim().lowercase()
-            for (c in sorted()) {
-                if (n.isNotEmpty() && !c.en.lowercase().contains(n) && !c.ar.contains(n)) continue
-                val row = a.text(if (ar) c.ar else c.en, 17f, R.color.text, 1).apply {
+            list.addView(a.text(t, 15f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER; setPadding(a.dp(12), a.dp(28), a.dp(12), a.dp(28)) }, a.lp())
+        }
+        fun rows(hits: List<Hit>) {
+            list.removeAllViews()
+            for (h in hits) {
+                val row = a.text(h.label, 17f, R.color.text, 1).apply {
                     background = a.rounded(a.col(R.color.surface_soft), 18)
                     setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
                     setOnClickListener {
-                        Store.setCity(a, if (ar) c.ar else c.en, c.lat, c.lon, c.tz)
+                        Store.setCity(a, h.name, h.lat, h.lon, h.tz)
                         Reminders.scheduleAll(a)
                         dlg.dismiss(); picked()
                     }
                 }
                 list.addView(row, a.lp(bottom = 6))
             }
-            if (n.length >= 2) {
-                list.postDelayed({
-                    if (q.text.toString().trim().lowercase() == n) online(a, n, ar, list, { q.text.toString().trim().lowercase() == n }) { nm, la, lo, tz ->
-                        Store.setCity(a, nm, la, lo, tz); Reminders.scheduleAll(a); dlg.dismiss(); picked()
-                    }
-                }, 500)
+        }
+        fill = fun(f: String) {
+            val n = f.trim()
+            if (n.length < 2) {
+                val info = ip
+                if (info == null) {
+                    if (ipState == 2) { message(a.s("need_internet")); ipState = 2; prefetch() } else message(a.s("loading"))
+                    return
+                }
+                val key = (if (ar) "ar:" else "en:") + info.cc + ":" + info.city
+                val cached = ipList[key]
+                if (cached != null) { rows(cached); return }
+                message(a.s("loading"))
+                Thread {
+                    val hits = if (info.city.isBlank()) emptyList() else (search(info.city, ar, info.cc) ?: emptyList())
+                    val me = Hit(info.city, info.city, info.lat, info.lon, TimeZone.getDefault().id)
+                    val top = hits.minByOrNull { Math.abs(it.lat - info.lat) + Math.abs(it.lon - info.lon) }?.takeIf { Math.abs(it.lat - info.lat) + Math.abs(it.lon - info.lon) < 1.0 }
+                    val all = ArrayList<Hit>()
+                    if (top != null) all.add(top) else if (info.city.isNotBlank()) all.add(me)
+                    for (h in hits) if (all.none { same(it, h) }) all.add(h)
+                    main.post { ipList[key] = all; if (dlg.isShowing && q.text.toString().trim().length < 2) rows(all) }
+                }.start()
+                return
             }
+            message(a.s("loading"))
+            list.postDelayed({
+                if (q.text.toString().trim() != n) return@postDelayed
+                Thread {
+                    val cc = ip?.cc
+                    val r1 = if (cc.isNullOrEmpty()) null else search(n, ar, cc)
+                    val r2 = search(n, ar, null)
+                    main.post {
+                        if (!dlg.isShowing || q.text.toString().trim() != n) return@post
+                        if (r1 == null && r2 == null) { message(a.s("need_internet")); return@post }
+                        val all = ArrayList<Hit>()
+                        for (h in (r1 ?: emptyList()) + (r2 ?: emptyList())) if (all.none { same(it, h) }) all.add(h)
+                        if (all.isEmpty()) list.removeAllViews() else rows(all)
+                    }
+                }.start()
+            }, 500)
         }
         q.addTextChangedListener(object : android.text.TextWatcher {
             override fun afterTextChanged(e: android.text.Editable?) { fill(e?.toString() ?: "") }
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
+        prefetch()
         fill("")
-        if (ipPos == null) Thread {
-            try {
-                val c = java.net.URL("https://ipwho.is/?fields=success,latitude,longitude").openConnection() as java.net.HttpURLConnection
-                c.connectTimeout = 4000; c.readTimeout = 4000
-                val o = org.json.JSONObject(c.inputStream.bufferedReader().readText()); c.disconnect()
-                if (o.optBoolean("success", false)) {
-                    ipPos = doubleArrayOf(o.getDouble("latitude"), o.getDouble("longitude"))
-                    a.runOnUiThread { if (dlg.isShowing && q.text.isNullOrBlank()) fill("") }
-                }
-            } catch (e: Throwable) { }
-        }.start()
-    }
-
-    /** Online search (Open-Meteo geocoding, no key). Appends results under the built-in list; silent when offline. */
-    private fun online(a: BaseActivity, q: String, ar: Boolean, list: LinearLayout, still: () -> Boolean, pick: (String, Double, Double, String) -> Unit) {
-        Thread {
-            try {
-                val u = "https://geocoding-api.open-meteo.com/v1/search?count=15&format=json&language=" + (if (ar) "ar" else "en") + "&name=" + java.net.URLEncoder.encode(q, "UTF-8")
-                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
-                c.connectTimeout = 6000; c.readTimeout = 6000
-                val body = c.inputStream.bufferedReader().readText(); c.disconnect()
-                val arr = org.json.JSONObject(body).optJSONArray("results") ?: return@Thread
-                a.runOnUiThread {
-                    if (!still()) return@runOnUiThread
-                    for (i in 0 until arr.length()) {
-                        val o = arr.getJSONObject(i)
-                        val name = o.optString("name"); val tz = o.optString("timezone", TimeZone.getDefault().id)
-                        val label = listOf(name, o.optString("admin1"), o.optString("country")).filter { it.isNotBlank() }.distinct().joinToString(if (ar) "، " else ", ")
-                        val lat = o.optDouble("latitude"); val lon = o.optDouble("longitude")
-                        if (lat.isNaN() || lon.isNaN()) continue
-                        val row = a.text(label, 17f, R.color.text, 1).apply {
-                            background = a.rounded(a.col(R.color.surface_soft), 18)
-                            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
-                            setOnClickListener { pick(name, lat, lon, tz) }
-                        }
-                        list.addView(row, a.lp(bottom = 6))
-                    }
-                }
-            } catch (e: Throwable) { }
-        }.start()
     }
 
     private var pending: (() -> Unit)? = null
@@ -256,7 +297,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             when (step) {
                 0 -> go(1)
                 1 -> go(2)
-                2 -> askNotifPermission { go(3) }
+                2 -> if (Store.uiKinds.any { Store.remindUi(a, it) }) askNotifPermission { askBattery { go(3) } } else { Reminders.scheduleAll(a); go(3) }
                 else -> { Store.setOnboarded(a); Reminders.scheduleAll(a); finish() }
             }
         }, a.lp(top = 12))
@@ -317,7 +358,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
 
     private fun stepNotif(body: LinearLayout) {
         title(body, a.s("ob_not_t"), a.s("ob_not_d"))
-        for (k in Reminders.kinds) {
+        for (k in Store.uiKinds) {
             val row = LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 background = a.rounded(a.col(R.color.surface), 20); setPadding(a.dp(18), a.dp(12), a.dp(14), a.dp(12))
@@ -327,7 +368,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             val thumb = View(a)
             pill.addView(thumb, FrameLayout.LayoutParams(a.dp(24), a.dp(24)))
             fun paint() {
-                val on = Store.remind(a, k)
+                val on = Store.remindUi(a, k)
                 pill.background = GradientDrawable().apply {
                     cornerRadius = a.dp(16).toFloat()
                     setColor(a.col(if (on) R.color.accent else R.color.track))
@@ -343,7 +384,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             paint()
             row.addView(pill, LinearLayout.LayoutParams(a.dp(56), a.dp(32)))
             row.pressable()
-            row.setOnClickListener { Store.setRemind(a, k, !Store.remind(a, k)); paint() }
+            row.setOnClickListener { Store.setRemindUi(a, k, !Store.remindUi(a, k)); paint() }
             body.addView(row, a.lp(bottom = 8))
         }
     }
@@ -355,6 +396,25 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             afterNotif = next
         } else { Reminders.scheduleAll(a); next() }
     }
+    private var afterBattery: (() -> Unit)? = null
+    /** Asks Android to leave Islamify unrestricted so reminders arrive on time. Same approach as Stationify, with a settings fallback. */
+    private fun askBattery(next: () -> Unit) {
+        val pm = a.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        if (pm.isIgnoringBatteryOptimizations(a.packageName)) { next(); return }
+        val pkg = android.net.Uri.parse("package:" + a.packageName)
+        val tries = listOf(
+            android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg),
+            android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg),
+        )
+        afterBattery = next; sawPause = false
+        for (i in tries) { try { a.startActivity(i); return } catch (e: Throwable) {} }
+        afterBattery = null; next()
+    }
+    /** Called when the app comes back to the front (the battery screen closed). */
+    private var sawPause = false
+    fun paused() { if (afterBattery != null) sawPause = true }
+    fun resumed() { val n = afterBattery; if (n != null && sawPause) { afterBattery = null; sawPause = false; n() } }
     private var afterNotif: (() -> Unit)? = null
     fun onNotifResult() { Reminders.scheduleAll(a); afterNotif?.invoke(); afterNotif = null }
 

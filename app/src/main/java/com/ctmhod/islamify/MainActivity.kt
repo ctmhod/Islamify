@@ -30,9 +30,12 @@ class MainActivity : BaseActivity() {
         outState.putInt("tab", tab)
     }
 
+    override fun onPause() { ob?.paused(); super.onPause() }
+
     override fun onResume() {
         super.onResume()
         CityPicker.resumed(this)
+        ob?.resumed()
         Updater.resumed(this)
         if (Store.onboarded(this)) try { Reminders.scheduleAll(this) } catch (e: Throwable) {}
         if (Store.onboarded(this) && ::content.isInitialized) try { render() } catch (e: Throwable) { ErrorLog.write(this, "render", e) }
@@ -44,12 +47,6 @@ class MainActivity : BaseActivity() {
     private fun showWelcome() {
         ob = Onboarding(this) { ob = null; showShell() }
         setContentView(ob!!.view())
-    }
-
-    @Deprecated("x")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == Audio.REQ && resultCode == RESULT_OK) Audio.handle(this, data)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -155,12 +152,12 @@ class MainActivity : BaseActivity() {
         // morning: from Fajr until Dhuhr. evening: from Asr until Maghrib (sunset).
         val morning = now >= d.fajr && now < d.dhuhr
         val evening = now >= d.asr && now < d.maghrib
-        root.addView(sectionCard("morning", morning, if (morning) s("ends_at", fmtTime(this, d.dhuhr)) else s("starts_at", fmtTime(this, d.fajr))), lp(bottom = 16))
-        root.addView(sectionCard("evening", evening, if (evening) s("ends_at", fmtTime(this, d.maghrib)) else s("starts_at", fmtTime(this, d.asr))), lp(bottom = 16))
+        root.addView(sectionCard("morning", morning), lp(bottom = 16))
+        root.addView(sectionCard("evening", evening), lp(bottom = 16))
         return scrollRoot(root)
     }
 
-    private fun sectionCard(type: String, highlight: Boolean, timeLine: String): View {
+    private fun sectionCard(type: String, highlight: Boolean): View {
         val total = Store.load(this)[type]!!.size
         val done = Store.doneCount(this, type)
         val fg = if (highlight) R.color.on_accent else R.color.text
@@ -182,7 +179,6 @@ class MainActivity : BaseActivity() {
         top.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(text(s(type), 20f, fg, 2))
-        titles.addView(text(timeLine, 13f, dim).apply { alpha = 0.85f }, lp(top = 3))
         if (highlight) titles.addView(text(s("up_next"), 12f, R.color.on_lime, 2).apply {
             background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(5), dp(12), dp(5))
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })

@@ -120,19 +120,7 @@ class SettingsPage(private val a: MainActivity) {
                 Store.setSizeChoice(a, which); build()
             }
         }
-        header(a.s("adhkar_hdr"))
-        row(a.s("dhikr_count"), a.dg(Store.tahleelCount(a))) {
-            Sheet.choose(a, a.s("dhikr_count"), listOf(a.dg(10), a.dg(100)), if (Store.tahleelCount(a) == 100) 1 else 0) { w ->
-                Store.setTahleelCount(a, if (w == 1) 100 else 10); build()
-            }
-        }
-        header(a.s("audio_hdr"))
-        row(a.s("audio_pack"), if (Audio.count(a) > 0) a.s("audio_n", a.dg(Audio.count(a))) else a.s("audio_none")) {
-            Audio.onDone = { build() }
-            val opts = if (Audio.count(a) > 0) listOf(a.s("audio_import"), a.s("audio_remove")) else listOf(a.s("audio_import"))
-            Sheet.choose(a, a.s("audio_pack"), opts, -1) { w -> if (w == 0) Audio.pick(a) else { Audio.clear(a); build() } }
-        }
-        header(a.s("ob_loc_t"))
+        header(a.s("times_hdr"))
         row(a.s("location"), if (Store.hasCity(a)) Store.cityName(a) else a.s("not_set")) {
             Sheet.choose(a, a.s("location"), listOf(a.s("use_location"), a.s("choose_city")), -1) { w ->
                 if (w == 1) CityPicker.show(a) { build() }
@@ -140,22 +128,10 @@ class SettingsPage(private val a: MainActivity) {
             }
         }
         header(a.s("reminders"))
-        for (k in Reminders.kinds) {
-            val on = Store.remind(a, k)
+        for (k in Store.uiKinds) {
+            val on = Store.remindUi(a, k)
             row(a.s("rem_$k"), a.s(if (on) "on" else "off"), pill = on) {
-                Store.setRemind(a, k, !on); Reminders.scheduleAll(a); build()
-            }
-        }
-        run {
-            val m = Store.quranMin(a)
-            val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, m / 60); set(java.util.Calendar.MINUTE, m % 60) }
-            row(a.s("quran_time"), a.dg(java.text.SimpleDateFormat("h:mm a", java.util.Locale(Store.lang(a))).format(cal.time))) {
-                val slots = (8..47).map { it * 30 }
-                val fmt = java.text.SimpleDateFormat("h:mm a", java.util.Locale(Store.lang(a)))
-                val labels = slots.map { t -> val c = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, t / 60); set(java.util.Calendar.MINUTE, t % 60) }; a.dg(fmt.format(c.time)) }
-                Sheet.choose(a, a.s("quran_time"), labels, slots.indexOf(m), maxDp = 420) { i ->
-                    Store.setQuranMin(a, slots[i]); Reminders.scheduleAll(a); build()
-                }
+                Store.setRemindUi(a, k, !on); Reminders.scheduleAll(a); build()
             }
         }
         header(a.s("about"))
