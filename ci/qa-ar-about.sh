@@ -43,7 +43,8 @@ check "About heading found after scroll" scroll_find "حول"
 shot ar-01-about.png
 check "check_updates is Arabic" has_text "التحقق من التحديثات"
 check "source_code is Arabic" has_text "الشيفرة المصدرية"
-check "report_issue is Arabic" has_text "الإبلاغ عن مشكلة"
+check "report_issue is Arabic" scroll_find "الإبلاغ عن مشكلة"
+shot ar-02-about-bottom.png
 check "developer is Arabic" has_text "التواصل مع المطور"
 check "no English Check updates left" no_text "Check updates"
 check "no English Report issue left" no_text "Report issue"
@@ -58,7 +59,8 @@ check "English About heading found" scroll_find "About"
 shot en-01-about.png
 check "english check_updates intact" has_text "Check updates"
 check "english source_code intact" has_text "Source code"
-check "english report_issue intact" has_text "Report issue"
+check "english report_issue intact" scroll_find "Report issue"
+shot en-02-about-bottom.png
 check "english developer intact" has_text "Contact developer"
 
 echo "=== RESULTS ==="; cat "$SHOTS/results.txt"
