@@ -85,7 +85,7 @@ s a08-settings-bottom
 
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
 echo "== B. offline: GPS button blocked with message"
-navtap 3 en; adb shell input swipe 160 450 160 100 600; sleep 1; adb shell input swipe 160 450 160 100 600; sleep 1; s b0-settings-scrolled; tap_exact "Location"; sleep 2; s b00-location-sheet
+navtap 3 en; adb shell input swipe 160 450 160 250 500; sleep 1; s b0-settings-scrolled; tap_exact "Location"; sleep 2; s b00-location-sheet
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
 tap_text "Allow location"; sleep 2; s b01-offline-gps; cap offline-gps
 check "B1 internet-required message" has_text "internet connection is required to detect"
@@ -94,7 +94,7 @@ check "B2 no crash" nocrash
 
 echo "== C. GPS saves a translated name (English then Arabic)"
 fresh; skipob; grant; adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1; sleep 1
-navtap 3 en; adb shell input swipe 160 450 160 100 600; sleep 1; adb shell input swipe 160 450 160 100 600; sleep 1; tap_exact "Location"; sleep 2; tap_text "Allow location"; sleep 8; s c01-gps-en; cap gps-en
+navtap 3 en; adb shell input swipe 160 450 160 250 500; sleep 1; tap_exact "Location"; sleep 2; tap_text "Allow location"; sleep 8; s c01-gps-en; cap gps-en
 check "C1 My location (en)" has_text "My location"
 tap_text "Language"; sleep 2; tap_text "العربية"; sleep 3; s c02-language-ar
 navtap 3 ar; sleep 1; cap gps-ar
