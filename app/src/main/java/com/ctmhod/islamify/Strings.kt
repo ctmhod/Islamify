@@ -132,7 +132,7 @@ object T {
         "next_in" to ("Next, in %1\$s" to "التالية، بعد %1\$s"),
         "dur_hm" to ("%1\$sh %2\$sm" to "%1\$s س %2\$s د"),
         "dur_m" to ("%1\$s min" to "%1\$s د"),
-        "approx_times" to ("Approximate times. Set your location in Settings." to "أوقات تقريبية. حدّد موقعك من الإعدادات."),
+        "approx_times" to ("Approximate times" to "أوقات تقريبية"),
         "sg_prep" to ("Get ready for %1\$s prayer" to "تجهز لصلاة %1\$s"),
         "sg_now" to ("It is time for %1\$s prayer" to "حان الآن وقت صلاة %1\$s"),
         "sg_after" to ("Don't forget %1\$s prayer" to "لا تنسى صلاة %1\$s"),
