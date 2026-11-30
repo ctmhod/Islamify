@@ -68,7 +68,7 @@ echo "== A. English: opens on Prayer, five times, next highlight, suggestion car
 fresh; skipob; sleep 2; s a01-home-prayer; cap prayer
 check "A1 opens on Prayer with Fajr" has_text "Fajr"
 check "A2 five prayers listed" bash -c "dump(){ :; }; grep -c 'Dhuhr\|Asr\|Maghrib\|Isha' /tmp/ui.xml | grep -qv '^0'"
-adb shell input swipe 160 450 160 150 400; sleep 1; s a01b-prayer-scrolled; check "A3 next prayer pill" has_text "Next, in"
+s a01b-prayer-scrolled; check "A3 next prayer pill" has_text "Next, in"
 navtap 1 en; s a02-adhkar; cap adhkar
 check "A4 no progress line at 0 done" bash -c "! grep -q ' done' /tmp/ui.xml"
 navtap 2 en; sleep 1; s a03-quran; cap quran

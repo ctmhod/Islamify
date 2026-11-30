@@ -178,8 +178,11 @@ class MainActivity : BaseActivity() {
         val nx = Prayer.next(this, now)
         val fmt = android.text.format.DateFormat.getTimeFormat(this)
         fmt.timeZone = java.util.TimeZone.getTimeZone(if (Store.hasCity(this)) Store.cityTz(this) else java.util.TimeZone.getDefault().id)
-        for ((k, t) in d.list()) {
-            val hi = t == nx.second
+        val plist = d.list()
+        val afterLast = nx.second > plist.last().second
+        for ((idx, kt) in plist.withIndex()) {
+            val k = kt.first; val t = kt.second
+            val hi = if (afterLast) idx == 0 else t == nx.second
             val fg = if (hi) R.color.on_accent else R.color.text
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -192,7 +195,7 @@ class MainActivity : BaseActivity() {
             val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             titles.addView(text(s(k), 20f, fg, 2))
             if (hi) {
-                val mins = ((t - now) / 60000L).coerceAtLeast(0)
+                val mins = ((nx.second - now) / 60000L).coerceAtLeast(0)
                 val dur = if (mins >= 60) s("dur_hm", dg(mins / 60), dg(mins % 60)) else s("dur_m", dg(mins))
                 titles.addView(text(s("next_in", dur), 12f, R.color.on_lime, 2).apply {
                     background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(5), dp(12), dp(5))
