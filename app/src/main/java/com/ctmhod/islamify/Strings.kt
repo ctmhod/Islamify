@@ -129,9 +129,9 @@ object T {
         "download" to ("Download" to "تنزيل"),
         "cant_check" to ("Could not check. Are you online?" to "تعذر التحقق. هل أنت متصل بالإنترنت؟"),
         "dl_failed" to ("Download failed. Check your connection and try again." to "فشل التنزيل. تحقق من اتصالك وحاول مجددًا."),
-        "allow_installs" to ("Allow installs" to "السماح بالتثبيت"),
-        "allow_msg" to ("Android needs your permission to let Islamify install the update. Allow it on the next screen, then come back and tap Check updates again." to "يحتاج أندرويد إلى إذنك ليسمح لإسلاميفاي بتثبيت التحديث. اسمح به في الشاشة التالية ثم عد واضغط التحقق من التحديثات مجددًا."),
-        "open_settings" to ("Open settings" to "فتح الإعدادات"),
+        "allow_installs" to ("Allow installation" to "السماح بالتثبيت"),
+        "allow_msg" to ("To install the update, allow Islamify to install other apps. Open Settings?" to "لتثبيت التحديث، اسمح لإسلاميفاي بتثبيت التطبيقات الأخرى. فتح الإعدادات؟"),
+        "open_settings" to ("Open Settings" to "فتح الإعدادات"),
         "cancel" to ("Cancel" to "إلغاء"),
         "install_fail" to ("Could not start the install" to "تعذر بدء التثبيت"),
         "latest" to ("You are on the latest version" to "أنت على أحدث إصدار")
