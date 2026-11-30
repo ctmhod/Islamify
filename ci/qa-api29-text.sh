@@ -16,13 +16,15 @@ for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(
 PY
 ); [ -n "$c" ] && adb shell input tap $c; }
 to_check(){ # $1 = row label
-  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
-  tap "Settings" || tap "الإعدادات"; sleep 3
-  for i in $(seq 1 10); do has "$1" && break; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 300; sleep 1; done
-  tap "$1"; sleep 7
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 12
+  for t in 1 2 3 4 5; do
+    tap "Settings" || tap "الإعدادات"; sleep 3
+    for i in 1 2 3 4 5 6 7 8; do has "$1" && break 2; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/4)) 300; sleep 1; done
+  done
+  tap "$1"; sleep 8
 }
 grant(){ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1; }
-onboard(){ adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5; tap "Continue"; sleep 1; tap "Skip"; sleep 1; tap "Skip"; sleep 1; tap "Start"; sleep 3; }
+onboard(){ adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8; tap "Continue"; sleep 2; tap "Skip"; sleep 2; tap "Skip"; sleep 2; tap "Start"; sleep 4; }
 log "=== A: fresh install 0.3.12 on API 29, up to date (English)"
 adb uninstall $PKG >/dev/null 2>&1; adb install -r cur/app-universal-debug.apk 2>&1 | tee -a $R; grant; adb logcat -c
 onboard; to_check "Check updates"; shot latest-en
