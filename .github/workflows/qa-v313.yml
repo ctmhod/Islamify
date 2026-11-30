@@ -1,5 +1,7 @@
 name: Islamify v0.3.13 QA (API 29)
 on:
+  push:
+    branches: [v313]
   workflow_dispatch:
 jobs:
   qa:
