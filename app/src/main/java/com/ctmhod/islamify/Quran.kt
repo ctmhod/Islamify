@@ -1,0 +1,243 @@
+package com.ctmhod.islamify
+
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.Layout
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ReplacementSpan
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import org.json.JSONArray
+import java.util.Calendar
+
+class Surah(val n: Int, val ar: String, val en: String, val enTr: String, val meccan: Boolean, val count: Int, val bismillah: Boolean)
+
+object Quran {
+    private var list: List<Surah>? = null
+    private var lines: Map<Int, List<String>>? = null
+
+    fun surahs(c: android.content.Context): List<Surah> {
+        list?.let { return it }
+        val t = c.assets.open("surahs.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val arr = JSONArray(t)
+        val out = ArrayList<Surah>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONArray(i)
+            out.add(Surah(o.getInt(0), o.getString(1), o.getString(2), o.getString(3), o.getString(4) == "makkah", o.getInt(5), o.getBoolean(6)))
+        }
+        list = out
+        return out
+    }
+
+    fun ayahs(c: android.content.Context, n: Int): List<String> {
+        if (lines == null) {
+            val m = HashMap<Int, ArrayList<String>>()
+            c.assets.open("quran.txt").bufferedReader(Charsets.UTF_8).useLines { seq ->
+                for (l in seq) {
+                    val a = l.indexOf('|'); val b = l.indexOf('|', a + 1)
+                    if (a < 0 || b < 0) continue
+                    m.getOrPut(l.substring(0, a).toInt()) { ArrayList() }.add(l.substring(b + 1))
+                }
+            }
+            lines = m
+        }
+        return lines!![n] ?: emptyList()
+    }
+
+    private val strip = Regex("[\\u064B-\\u065F\\u0670\\u0640]")
+    private val junk = Regex("[^\\p{L}\\p{N}]")
+    fun norm(s: String): String = strip.replace(s.lowercase(), "")
+        .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ٱ', 'ا').replace('ة', 'ه').replace('ى', 'ي')
+        .let { junk.replace(it, "") }
+
+    fun latinDigits(s: String): String {
+        val sb = StringBuilder()
+        for (ch in s) sb.append(when (ch) { in '٠'..'٩' -> '0' + (ch - '٠'); in '۰'..'۹' -> '0' + (ch - '۰'); else -> ch })
+        return sb.toString()
+    }
+
+    fun arDigits(n: Int): String {
+        val sb = StringBuilder()
+        for (ch in n.toString()) sb.append('٠' + (ch - '0'))
+        return sb.toString()
+    }
+
+    fun search(c: android.content.Context, q: String): List<Surah> {
+        val t = latinDigits(q.trim())
+        if (t.isEmpty()) return emptyList()
+        val all = surahs(c)
+        if (t.all { it.isDigit() }) return all.filter { it.n.toString().startsWith(t) }.take(5)
+        val nq = norm(t)
+        if (nq.isEmpty()) return emptyList()
+        fun starts(s: Surah) = norm(s.ar).removePrefix("ال").startsWith(nq) || norm(s.en).removePrefix("al").startsWith(nq)
+        val hits = all.filter { norm(it.ar).contains(nq) || norm(it.en).contains(nq) || norm(it.enTr).contains(nq) }
+        return (hits.filter { starts(it) } + hits.filter { !starts(it) }).take(5)
+    }
+
+    fun title(c: BaseActivity, s: Surah) = if (Store.lang(c) == "ar") s.ar else s.en
+}
+
+/** The green ayah-end medallion with the verse number. */
+class AyahSpan(private val num: String, private val fill: Int, private val ring: Int, private val ink: Int, private val tf: android.graphics.Typeface) : ReplacementSpan() {
+    override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int = (paint.textSize * 1.3f).toInt()
+    override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+        val d = paint.textSize * 1.05f
+        val cx = x + paint.textSize * 0.65f
+        val cy = y - paint.textSize * 0.28f
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.style = Paint.Style.FILL; p.color = fill
+        canvas.drawCircle(cx, cy, d / 2, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = paint.textSize * 0.06f; p.color = ring
+        canvas.drawCircle(cx, cy, d / 2, p)
+        val tp = Paint(Paint.ANTI_ALIAS_FLAG)
+        tp.typeface = tf; tp.color = ink; tp.textAlign = Paint.Align.CENTER
+        tp.textSize = d * (if (num.length > 2) 0.38f else 0.5f)
+        val fmx = tp.fontMetrics
+        canvas.drawText(num, cx, cy - (fmx.ascent + fmx.descent) / 2, tp)
+    }
+}
+
+class QuranActivity : BaseActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val n = intent.getIntExtra("n", 1).coerceIn(1, 114)
+        val sur = Quran.surahs(this)[n - 1]
+        Store.markQuranOpened(this)
+        if (n == 18) Store.markKahf(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(col(R.color.bg_top), col(R.color.bg_bottom)))
+            setPadding(0, dp(12), 0, 0)
+        }
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        val back = circleButton(this, R.drawable.ic_back, R.color.surface, R.color.accent, 44)
+        back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
+        back.setOnClickListener { finish() }
+        top.addView(back)
+        val ar = Store.lang(this) == "ar"
+        val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tcol.addView(text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.accent, 2))
+        tcol.addView(text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, R.color.text_dim, 1), lp(top = 2))
+        top.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        root.addView(top)
+
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(40)) }
+        // banner
+        val banner = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(col(R.color.nav_sel)); cornerRadius = dp(16).toFloat(); setStroke(dp(3), col(R.color.accent))
+            }
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+        }
+        val bt = TextView(this).apply {
+            text = "سورة " + sur.ar
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 30f)
+            setTextColor(col(R.color.accent)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
+            includeFontPadding = false
+        }
+        banner.addView(bt, FrameLayout.LayoutParams(-1, -2))
+        body.addView(banner, lp(bottom = 18))
+        val ay = Quran.ayahs(this, n)
+        val sp = Store.arabicSp(this) + 3f
+        if (sur.bismillah) {
+            body.addView(TextView(this).apply {
+                text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+                setTextColor(col(R.color.text)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
+            }, lp(bottom = 10))
+        }
+        val sb = SpannableStringBuilder()
+        for ((i, t) in ay.withIndex()) {
+            sb.append(t).append(' ')
+            val st = sb.length
+            sb.append('\u00A0')
+            sb.setSpan(AyahSpan(Quran.arDigits(i + 1), col(R.color.lime), col(R.color.accent), col(R.color.on_lime), Fonts.medium(this)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.append(' ')
+        }
+        val tv = TextView(this).apply {
+            text = sb
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+            setTextColor(col(R.color.text)); typeface = Fonts.quran(context)
+            setLineSpacing(0f, 1.75f)
+            textDirection = View.TEXT_DIRECTION_RTL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.START
+            justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
+            setTextIsSelectable(false)
+        }
+        body.addView(tv, lp())
+        val sv = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
+        sv.addView(body, FrameLayout.LayoutParams(-1, -2))
+        root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(root)
+    }
+}
+
+/** The Quran tab: search with live suggestions, then every surah in order. */
+class QuranTab(private val a: MainActivity) {
+    private fun medallion(num: String): View {
+        val f = FrameLayout(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(R.color.nav_sel)) } }
+        f.addView(a.text(num, 15f, R.color.accent, 2).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        return f
+    }
+
+    private fun open(s: Surah) { a.startActivity(Intent(a, QuranActivity::class.java).putExtra("n", s.n)) }
+
+    private fun row(s: Surah, big: Boolean): View {
+        val r = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = if (big) a.rounded(a.col(R.color.surface), 26) else null
+            setPadding(a.dp(14), a.dp(if (big) 12 else 8), a.dp(14), a.dp(if (big) 12 else 8))
+            pressable(); setOnClickListener { open(s) }
+        }
+        r.addView(medallion(a.dg(s.n)), LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
+        val t = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        val ar = Store.lang(a) == "ar"
+        t.addView(a.text(if (ar) s.ar else s.en, 19f, R.color.text, 2).apply { if (ar) typeface = Fonts.quran(a) })
+        if (big) t.addView(a.text(a.s(if (s.meccan) "meccan" else "medinan") + " - " + a.s("verses_n", a.dg(s.count)), 13f, R.color.text_dim, 1), a.lp(top = 3))
+        else if (!ar) t.addView(a.text(s.enTr, 13f, R.color.text_dim, 1), a.lp(top = 2))
+        r.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(14); marginEnd = a.dp(8) })
+        return r
+    }
+
+    fun fill(root: LinearLayout) {
+        val input = EditText(a).apply {
+            hint = a.s("quran_search"); typeface = Fonts.regular(a); textSize = 16f
+            setTextColor(a.col(R.color.text)); setHintTextColor(a.col(R.color.text_dim))
+            background = a.rounded(a.col(R.color.surface), 28)
+            setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(16))
+            setSingleLine(true)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        }
+        root.addView(input, a.lp(bottom = 10))
+        val sug = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = a.rounded(a.col(R.color.surface), 26)
+            setPadding(a.dp(6), a.dp(6), a.dp(6), a.dp(6)); visibility = View.GONE
+        }
+        root.addView(sug, a.lp(bottom = 12))
+        input.addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(e: android.text.Editable?) {
+                sug.removeAllViews()
+                val q = e?.toString() ?: ""
+                if (q.isBlank()) { sug.visibility = View.GONE; return }
+                val hits = Quran.search(a, q)
+                if (hits.isEmpty()) sug.addView(a.text(a.s("no_results"), 15f, R.color.text_dim, 1).apply { setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(14)) })
+                else for (h in hits) sug.addView(row(h, false))
+                sug.visibility = View.VISIBLE
+            }
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+        })
+        for (s in Quran.surahs(a)) root.addView(row(s, true), a.lp(bottom = 8))
+    }
+}

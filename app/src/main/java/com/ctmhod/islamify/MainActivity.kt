@@ -30,7 +30,21 @@ class MainActivity : BaseActivity() {
         outState.putInt("tab", tab)
     }
 
-    override fun onPause() { ob?.paused(); super.onPause() }
+    private var cardHolder: FrameLayout? = null
+    private val tick = android.os.Handler(android.os.Looper.getMainLooper())
+    private val refresh = object : Runnable {
+        override fun run() {
+            try {
+                cardHolder?.let { h -> h.removeAllViews(); h.addView(Suggest.card(this@MainActivity, Suggest.compute(this@MainActivity))) }
+            } catch (e: Throwable) { ErrorLog.write(this@MainActivity, "card", e) }
+            tick.postDelayed(this, 30000)
+        }
+    }
+
+    fun openTab(i: Int) { tab = i; render() }
+    fun openSurah(n: Int) { startActivity(Intent(this, QuranActivity::class.java).putExtra("n", n)) }
+
+    override fun onPause() { ob?.paused(); tick.removeCallbacks(refresh); super.onPause() }
 
     override fun onResume() {
         super.onResume()
@@ -39,6 +53,7 @@ class MainActivity : BaseActivity() {
         Updater.resumed(this)
         if (Store.onboarded(this)) try { Reminders.scheduleAll(this) } catch (e: Throwable) {}
         if (Store.onboarded(this) && ::content.isInitialized) try { render() } catch (e: Throwable) { ErrorLog.write(this, "render", e) }
+        tick.removeCallbacks(refresh); tick.postDelayed(refresh, 30000)
     }
 
     // ---------- onboarding ----------
@@ -76,9 +91,9 @@ class MainActivity : BaseActivity() {
         buildNav()
         content.removeAllViews()
         val page: View = when (tab) {
-            0 -> adhkarPage()
-            1 -> soonPage(R.drawable.ic_quran, s("quran"), s("quran_soon"))
-            2 -> soonPage(R.drawable.ic_prayer, s("prayer"), s("prayer_soon"))
+            0 -> prayerPage()
+            1 -> adhkarPage()
+            2 -> quranPage()
             else -> SettingsPage(this).view()
         }
         content.addView(page, FrameLayout.LayoutParams(-1, -1))
@@ -86,7 +101,7 @@ class MainActivity : BaseActivity() {
 
     private fun buildNav() {
         nav.removeAllViews()
-        val items = listOf(R.drawable.ic_adhkar to "adhkar", R.drawable.ic_quran to "quran", R.drawable.ic_prayer to "prayer", R.drawable.ic_settings to "settings")
+        val items = listOf(R.drawable.ic_prayer to "prayer", R.drawable.ic_adhkar to "adhkar", R.drawable.ic_quran to "quran", R.drawable.ic_settings to "settings")
         for ((i, p) in items.withIndex()) {
             val sel = i == tab
             val item = LinearLayout(this).apply {
@@ -139,19 +154,75 @@ class MainActivity : BaseActivity() {
     }
 
 
+    /** Title block on the start side and the suggestion card in the corner beside it. */
+    fun header(title: String, l2: String?, l3: String?): View {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val colm = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        colm.addView(text(title, 34f, R.color.accent, 2))
+        if (!l2.isNullOrEmpty()) colm.addView(text(l2, 18f, R.color.text), lp(top = 6))
+        if (!l3.isNullOrEmpty()) colm.addView(text(l3, 14f, R.color.text_dim, 1), lp(top = 4))
+        row.addView(colm, LinearLayout.LayoutParams(0, -2, 1f))
+        val holder = FrameLayout(this)
+        holder.addView(Suggest.card(this, Suggest.compute(this)))
+        cardHolder = holder
+        row.addView(holder, LinearLayout.LayoutParams(dp(128), -2).apply { marginStart = dp(12) })
+        return row
+    }
+
+    private fun prayerPage(): View {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
+        val sub = if (Store.hasCity(this)) s("today_times", Store.cityDisplay(this)) else s("approx_times")
+        root.addView(header(s("prayer"), sub, hijriLine()), lp(bottom = 24))
+        val now = System.currentTimeMillis()
+        val d = Prayer.day(this)
+        val nx = Prayer.next(this, now)
+        val fmt = android.text.format.DateFormat.getTimeFormat(this)
+        fmt.timeZone = java.util.TimeZone.getTimeZone(if (Store.hasCity(this)) Store.cityTz(this) else java.util.TimeZone.getDefault().id)
+        for ((k, t) in d.list()) {
+            val hi = t == nx.second
+            val fg = if (hi) R.color.on_accent else R.color.text
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = rounded(col(if (hi) R.color.card_b else R.color.surface), 28)
+                setPadding(dp(22), dp(18), dp(22), dp(18))
+            }
+            val badge = FrameLayout(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(if (hi) R.color.lime else R.color.nav_sel)) } }
+            badge.addView(icon(R.drawable.ic_prayer, if (hi) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+            card.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
+            val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            titles.addView(text(s(k), 20f, fg, 2))
+            if (hi) {
+                val mins = ((t - now) / 60000L).coerceAtLeast(0)
+                val dur = if (mins >= 60) s("dur_hm", dg(mins / 60), dg(mins % 60)) else s("dur_m", dg(mins))
+                titles.addView(text(s("next_in", dur), 12f, R.color.on_lime, 2).apply {
+                    background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(5), dp(12), dp(5))
+                }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
+            }
+            card.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
+            card.addView(text(dg(fmt.format(java.util.Date(t))), 22f, fg, 2))
+            root.addView(card, lp(bottom = 12))
+        }
+        return scrollRoot(root)
+    }
+
+    private fun quranPage(): View {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
+        root.addView(header(s("quran"), null, null), lp(bottom = 20))
+        QuranTab(this).fill(root)
+        return scrollRoot(root)
+    }
+
     private fun adhkarPage(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(52), dp(20), dp(120))
         }
-        root.addView(text(s("adhkar"), 34f, R.color.accent, 2))
-        root.addView(text(s("peace"), 20f, R.color.text), lp(top = 6))
-        root.addView(text(hijriLine(), 14f, R.color.text_dim, 1), lp(top = 4, bottom = 28))
+        root.addView(header(s("adhkar"), s("peace"), hijriLine()), lp(bottom = 28))
         val now = System.currentTimeMillis()
         val d = Prayer.day(this)
-        // morning: from Fajr until Dhuhr. evening: from Asr until Maghrib (sunset).
-        val morning = now >= d.fajr && now < d.dhuhr
-        val evening = now >= d.asr && now < d.maghrib
+        // morning: from Fajr until Asr. evening: from Asr until Fajr.
+        val morning = now >= d.fajr && now < d.asr
+        val evening = now >= d.asr || now < d.fajr
         root.addView(sectionCard("morning", morning), lp(bottom = 16))
         root.addView(sectionCard("evening", evening), lp(bottom = 16))
         return scrollRoot(root)
@@ -175,7 +246,7 @@ class MainActivity : BaseActivity() {
         }
         val finished = done == total
         if (finished) badge.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(R.color.lime)) }
-        badge.addView(icon(if (finished) R.drawable.ic_check else R.drawable.ic_adhkar, if (finished || highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        badge.addView(icon(if (finished) R.drawable.ic_check else if (type == "morning") R.drawable.ic_sun else R.drawable.ic_moon_stars, if (finished || highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
         top.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(text(s(type), 20f, fg, 2))
@@ -184,15 +255,17 @@ class MainActivity : BaseActivity() {
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
         top.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
         card.addView(top)
-        val status = if (done == total) s("all_done") else s("done_of", dg(done), dg(total))
-        card.addView(text(status, 14f, dim, 1).apply { alpha = 0.9f }, lp(top = 18, bottom = 10))
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = total
-            progress = done
-            progressTintList = ColorStateList.valueOf(if (highlight) col(R.color.lime) else col(R.color.accent))
-            progressBackgroundTintList = ColorStateList.valueOf(if (highlight) 0x33FFFFFF else col(R.color.track))
+        if (done > 0) {
+            val status = if (done == total) s("all_done") else s("done_of", dg(done), dg(total))
+            card.addView(text(status, 14f, dim, 1).apply { alpha = 0.9f }, lp(top = 18, bottom = 10))
+            val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = total
+                progress = done
+                progressTintList = ColorStateList.valueOf(if (highlight) col(R.color.lime) else col(R.color.accent))
+                progressBackgroundTintList = ColorStateList.valueOf(if (highlight) 0x33FFFFFF else col(R.color.track))
+            }
+            card.addView(bar, lp(h = dp(6)))
         }
-        card.addView(bar, lp(h = dp(6)))
         return card
     }
 }

@@ -89,6 +89,23 @@ object Store {
     // location
     fun hasCity(c: Context) = prefs(c).contains("city_lat")
     fun cityName(c: Context) = prefs(c).getString("city_name", "") ?: ""
+    /** Marker saved for a GPS location, so the name is translated when shown, not when saved. */
+    const val MYLOC = "\u0001myloc"
+    fun cityDisplay(c: Context): String {
+        val n = cityName(c)
+        return if (n == MYLOC || n == "My location" || n == "موقعي" || n == "موقعي الحالي") c.s("my_location") else n
+    }
+
+    private fun dayStr(offset: Int): String {
+        val cal = java.util.Calendar.getInstance(); cal.add(java.util.Calendar.DAY_OF_YEAR, offset)
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+    }
+    fun markQuranOpened(c: Context) = prefs(c).edit().putString("quran_open_day", today()).apply()
+    fun quranOpenedToday(c: Context) = prefs(c).getString("quran_open_day", "") == today()
+    fun markKahf(c: Context) = prefs(c).edit().putString("kahf_day", today()).apply()
+    fun kahfToday(c: Context) = prefs(c).getString("kahf_day", "") == today()
+    fun markFinished(c: Context, type: String) = prefs(c).edit().putString("fin_$type", today()).apply()
+    fun finishedYesterday(c: Context, type: String) = prefs(c).getString("fin_$type", "") == dayStr(-1)
     fun cityLat(c: Context) = Double.fromBits(prefs(c).getLong("city_lat", 0L))
     fun cityLon(c: Context) = Double.fromBits(prefs(c).getLong("city_lon", 0L))
     fun cityTz(c: Context) = prefs(c).getString("city_tz", java.util.TimeZone.getDefault().id) ?: "UTC"

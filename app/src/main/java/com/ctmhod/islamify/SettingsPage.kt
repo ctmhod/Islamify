@@ -121,7 +121,7 @@ class SettingsPage(private val a: MainActivity) {
             }
         }
         header(a.s("times_hdr"))
-        row(a.s("location"), if (Store.hasCity(a)) Store.cityName(a) else a.s("not_set")) {
+        row(a.s("location"), if (Store.hasCity(a)) Store.cityDisplay(a) else a.s("not_set")) {
             Sheet.choose(a, a.s("location"), listOf(a.s("use_location"), a.s("choose_city")), -1) { w ->
                 if (w == 1) CityPicker.show(a) { build() }
                 else CityPicker.detect(a) { build() }
@@ -134,8 +134,18 @@ class SettingsPage(private val a: MainActivity) {
                 Store.setRemindUi(a, k, !on); Reminders.scheduleAll(a); build()
             }
         }
+        if (Store.remind(a, "quran")) {
+            val m = Store.quranMin(a)
+            row(a.s("wird_time"), a.dg((m / 60).toString().padStart(2, '0') + ":" + (m % 60).toString().padStart(2, '0'))) {
+                val slots = (0 until 48).map { it * 30 }
+                val labels = slots.map { a.dg((it / 60).toString().padStart(2, '0') + ":" + (it % 60).toString().padStart(2, '0')) }
+                val cur = slots.indexOfFirst { it == m }
+                Sheet.choose(a, a.s("wird_time"), labels, cur, 360) { w -> Store.setQuranMin(a, slots[w]); Reminders.scheduleAll(a); build() }
+            }
+        }
         header(a.s("about"))
         row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
+        row(a.s("quran_source"), a.s("quran_source_sub")) {}
         row(a.s("source_code"), "github.com/ctmhod/Islamify") { open("https://github.com/ctmhod/Islamify") }
         row(a.s("report_issue"), "github.com/ctmhod/Islamify/issues") { open("https://github.com/ctmhod/Islamify/issues/new") }
         row(a.s("developer"), a.s("dev_sub")) { open("https://t.me/ctmhod") }
