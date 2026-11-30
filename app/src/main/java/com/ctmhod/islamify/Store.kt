@@ -25,17 +25,13 @@ object Store {
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val idd = o.getString("id")
-                list.add(Dhikr(idd, o.getString("ar"), if (idd == "m20" || idd == "e21") tahleelCount(c) else o.getInt("count"), if (o.has("note")) o.getString("note") else null))
+                list.add(Dhikr(idd, o.getString("ar"), o.getInt("count"), if (o.has("note")) o.getString("note") else null))
             }
             map[k] = list
         }
         cache = map
         return map
     }
-
-    /** One choice (10 or 100) for the "la ilaha illa Allah wahdahu" dhikr, morning and evening. */
-    fun tahleelCount(c: Context) = if (prefs(c).getInt("tahleel", 10) == 100) 100 else 10
-    fun setTahleelCount(c: Context, v: Int) { prefs(c).edit().putInt("tahleel", v).apply(); cache = null }
 
     private fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
@@ -102,6 +98,12 @@ object Store {
             .putString("city_tz", tz).putString("city_method", Prayer.methodFor(tz)).apply()
 
     // reminders: morning, evening, quran, prayer
+    /** The reminder switches shown to the user: one for adhkar (morning and evening together), Quran, prayer. */
+    val uiKinds = listOf("adhkar", "quran", "prayer")
+    fun remindUi(c: Context, k: String) = if (k == "adhkar") remind(c, "morning") || remind(c, "evening") else remind(c, k)
+    fun setRemindUi(c: Context, k: String, v: Boolean) {
+        if (k == "adhkar") { setRemind(c, "morning", v); setRemind(c, "evening", v) } else setRemind(c, k, v)
+    }
     fun remind(c: Context, k: String) = prefs(c).getBoolean("rem_$k", true)
     fun setRemind(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("rem_$k", v).apply()
     fun quranMin(c: Context) = prefs(c).getInt("quran_min", 20 * 60)
