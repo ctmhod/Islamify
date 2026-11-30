@@ -49,14 +49,14 @@ adb logcat -c
 echo "== U1 interrupted download then retry"
 tosettings; checkup
 s update-available
-ck "U1.1 update dialog shown" has_text "Update available"
-tap_text "Download and install"; sleep 1
+ck "U1.1 update dialog shown" has_text "A new version is available"
+tap_text "Download"; sleep 1
 adb shell input keyevent KEYCODE_HOME; sleep 1
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 2
 s back-in-app-during-download
 checkup
-tap_text "Download and install"; sleep 1
-tap_text "Download and install"; sleep 1
+tap_text "Download"; sleep 1
+tap_text "Download"; sleep 1
 sleep 25
 echo "cache files: $(files | tr '\n' ' ')"
 ck "U1.2 only one file in cache after interrupted and repeated taps" bash -c "[ \"$(nfiles)\" -le 1 ]"
@@ -68,7 +68,7 @@ ck "U1.5 cancel closes the sheet" noallow
 
 echo "== U2 reuse finished download"
 ls1=$(files | tr '\n' ' ')
-checkup; tap_text "Download and install"; sleep 3
+checkup; tap_text "Download"; sleep 3
 s reuse-no-redownload
 ck "U2.1 second attempt goes straight to install step (no downloading sheet)" has_text "Allow installs"
 ck "U2.2 same single file reused" bash -c "[ \"$(files | tr '\n' ' ')\" = \"$ls1\" ]"
@@ -92,14 +92,14 @@ ck "U3.3 app is usable after cancelling install" infg
 echo "== U4 offline during download"
 adb shell run-as $PKG rm -rf cache/update
 tosettings; checkup
-tap_text "Download and install"; adb shell svc wifi disable; adb shell svc data disable; sleep 12
+tap_text "Download"; adb shell svc wifi disable; adb shell svc data disable; sleep 12
 s offline-mid-download
 ck "U4.1 failure is reported (not stuck downloading)" nodl
 ck "U4.2 no .part or partial file left" nopart
 adb shell svc wifi enable; adb shell svc data enable; sleep 6
 checkup
-ck "U4.3 retry after reconnect shows update again" has_text "Update available"
-tap_text "Download and install"; sleep 25
+ck "U4.3 retry after reconnect shows update again" has_text "A new version is available"
+tap_text "Download"; sleep 25
 ck "U4.4 retry completes to install step" inst_or_allow
 s retry-after-offline
 echo "== U5 stale update files are deleted at launch"
