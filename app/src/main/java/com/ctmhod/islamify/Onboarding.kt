@@ -181,8 +181,18 @@ object CityPicker {
             ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /** Detect the location. Asks for permission when needed and shows a clear dialog on every failure. */
+    private fun online(a: BaseActivity): Boolean = try {
+        val cm = a.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        caps != null && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    } catch (e: Throwable) { true }
+
     fun detect(a: BaseActivity, ok: () -> Unit) {
         pending = ok
+        if (!online(a)) {
+            Sheet.message(a, a.s("location"), a.s("need_internet_loc"), listOf(a.s("done_check") to {}))
+            return
+        }
         if (granted(a)) run(a)
         else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 20)
     }
@@ -241,7 +251,7 @@ object CityPicker {
     }
 
     private fun apply(a: BaseActivity, l: Location) {
-        Store.setCity(a, a.s("my_location"), l.latitude, l.longitude, TimeZone.getDefault().id)
+        Store.setCity(a, Store.MYLOC, l.latitude, l.longitude, TimeZone.getDefault().id)
         Reminders.scheduleAll(a)
         pending?.invoke()
     }
@@ -331,7 +341,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         box.removeAllViews()
         if (!Store.hasCity(a)) { box.addView(a.text(a.s("not_set"), 15f, R.color.text_dim, 1)); return }
         val d = Prayer.day(a)
-        box.addView(a.text(a.s("today_times", Store.cityName(a)), 14f, R.color.text_dim, 1), a.lp(bottom = 10))
+        box.addView(a.text(a.s("today_times", Store.cityDisplay(a)), 14f, R.color.text_dim, 1), a.lp(bottom = 10))
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         for ((k, t) in d.list()) {
             val cell = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
