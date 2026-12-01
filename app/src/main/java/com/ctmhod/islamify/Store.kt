@@ -284,6 +284,8 @@ object Store {
     fun setPmMins(c: Context, v: Int) = prefs(c).edit().putInt("pm_mins", v.coerceIn(5, 90)).apply()
     fun pmMode(c: Context) = prefs(c).getInt("pm_mode", 0) // 0 silent, 1 vibrate
     fun setPmMode(c: Context, v: Int) = prefs(c).edit().putInt("pm_mode", v).apply()
+    fun pmPrevRinger(c: Context) = prefs(c).getInt("pm_prev_ringer", 2)
+    fun setPmPrevRinger(c: Context, v: Int) = prefs(c).edit().putInt("pm_prev_ringer", v).apply()
 
     // quran listening
     fun listenReciter(c: Context) = prefs(c).getString("ln_reciter", "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a") ?: "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a"
