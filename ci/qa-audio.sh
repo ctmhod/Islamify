@@ -49,6 +49,14 @@ PY
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
+tap_reminders_row() { for i in 1 2 3 4 5; do
+  dump
+  if grep -q 'Prayer time alerts' /tmp/ui.xml; then
+    adb shell input swipe $((SW/2)) $((SH*5/8)) $((SW/2)) $((SH*3/8)) >/dev/null; sleep 1
+    tap_exact "Prayer time alerts" && return 0
+  fi
+  sc_dn
+done; return 1; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
@@ -81,8 +89,7 @@ check "A4 no channel left on USAGE_NOTIFICATION" sh -c '! grep -q "usage=USAGE_N
 
 # A5: muezzin preview plays on the ALARM stream
 open_settings
-adb shell input swipe 160 520 160 180; sleep 1
-tapes "Prayer time alerts"; sleep 2
+tap_reminders_row; sleep 2
 dump; if ! grep -q 'text="On"' /tmp/ui.xml; then tap_desc "tgl_master_prayer"; sleep 2; fi
 tapes "Muezzin"; sleep 2
 s muezzin-sheet
