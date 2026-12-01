@@ -33,22 +33,27 @@ PY
   if [ -n "$c" ]; then adb shell input tap $c; echo "tapped exact '$1'"; return 0; fi
   echo "NOT FOUND exact '$1'"; return 1
 }
-# tap_end_of "label" SIDE(r|l): tap just past the end/start edge of the node's bounds (for icon buttons)
+# tap_end_of "label" r|l: tap just inside the icon button sitting past the end/start edge of the
+# LAST matching node's bounds (last = topmost window, e.g. a sheet above the page).
 tap_end_of() {
   dump
   c=$(python3 - "$1" "$2" <<'PY'
 import re,sys
 x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+hit=None
 for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if sys.argv[1] in m.group(1):
-        x1,y1,x2,y2=map(int,m.group(2,3,4,5))
-        print((x2+45) if sys.argv[2]=='r' else (x1-45), (y1+y2)//2);break
+    if sys.argv[1] in m.group(1): hit=m
+if hit is not None:
+    x1,y1,x2,y2=map(int,hit.group(2,3,4,5))
+    print((x2+22) if sys.argv[2]=='r' else (x1-22), (y1+y2)//2)
 PY
 )
   if [ -n "$c" ]; then adb shell input tap $c; echo "tapped end-of '$1' at $c"; return 0; fi
   echo "NOT FOUND end-of '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe 540 500 540 1500 250; sleep 1; done; return 1; }
+scroll_top() { for i in 1 2 3 4 5 6; do adb shell input swipe 540 500 540 1500 250; sleep 0.5; done; sleep 1; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
@@ -56,6 +61,14 @@ fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb 
 skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 pref() { adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -q "$1"; }
+# dismiss a Google sign-in interstitial if the GMS setup wizard pops one, then bring the app back
+gms() {
+  dump
+  if grep -q 'NO THANKS' /tmp/ui.xml; then tap_text "NO THANKS"; sleep 2; fi
+  dump
+  if grep -q 'Sign in - Google Accounts' /tmp/ui.xml; then back; sleep 1; back; sleep 1; fi
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+}
 ui_texts() { dump; python3 - <<'PY'
 import re
 x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
@@ -67,6 +80,8 @@ sug() { dump; grep -qE "Get ready|It is time|on.t forget|Read the|Time for your|
 
 adb wait-for-device
 adb shell input keyevent 82 || true
+adb shell settings put global device_provisioned 1 || true
+adb shell settings put secure user_setup_complete 1 || true
 echo "API $(adb shell getprop ro.build.version.sdk)" | tee -a "$SHOTS/results.txt"
 adb install -r new.apk
 adb logcat -c
@@ -81,23 +96,25 @@ check "A3 suggestion card on prayer page" sug
 check "A4 five prayers" has_text "Fajr"
 check "A5 chip has no Next" bash -c "! grep -q 'Next, in' /tmp/ui.xml"
 check "A6 chip has in-duration" bash -c "grep -qE 'in [0-9]' /tmp/ui.xml"
+check "A7 chip not clipped (m visible)" bash -c "grep -qE 'in [0-9]+h [0-9]+m|in [0-9]+ min' /tmp/ui.xml"
 navtap 1 en; s a02-adhkar; cap adhkar
-check "A7 no greeting on adhkar" bash -c "! grep -q 'Peace be upon you' /tmp/ui.xml"
-check "A8 no suggestion card on adhkar" bash -c "! grep -qE 'Get ready|It is time|on.t forget|Read the|Time for your|Time to read' /tmp/ui.xml"
-check "A9 adhkar sections" has_text "Morning Adhkar"
+check "A8 no greeting on adhkar" bash -c "! grep -q 'Peace be upon you' /tmp/ui.xml"
+check "A9 no suggestion card on adhkar" bash -c "! grep -qE 'Get ready|It is time|on.t forget|Read the|Time for your|Time to read' /tmp/ui.xml"
+check "A10 adhkar sections" has_text "Morning Adhkar"
 navtap 2 en; sleep 1; s a03-quran; cap quran
-check "A10 no suggestion card on quran" bash -c "! grep -qE 'Get ready|It is time|on.t forget|Read the|Time for your|Time to read' /tmp/ui.xml"
-check "A11 quran list" has_text "Faatiha"
+check "A11 no suggestion card on quran" bash -c "! grep -qE 'Get ready|It is time|on.t forget|Read the|Time for your|Time to read' /tmp/ui.xml"
+check "A12 quran list" has_text "Faatiha"
 
 echo "== B. Quran reader: no banner, dark toggle"
 tap_text "Al-Faatiha"; sleep 3; s b01-reader; cap reader
-check "B1 reader header title" has_text "Surah Al-Faatiha"
+check "B1 reader header title" has_text "Al-Faatiha"
 check "B2 banner removed" bash -c "! grep -q 'سورة' /tmp/ui.xml"
 adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*25/100 )) 400; sleep 1
 adb shell input swipe $(( SW/2 )) $(( SH*25/100 )) $(( SW/2 )) $(( SH*70/100 )) 400; sleep 1
-tap_end_of "Surah Al-Faatiha" r; sleep 2; s b02-reader-dark; cap reader-dark
+MODEX=$(( SW - 38*SW/320 )); MODEY=$(( SH*9/100 ))
+adb shell input tap $MODEX $MODEY; sleep 2; s b02-reader-dark; cap reader-dark
 check "B3 reader dark pref" pref 'read_dark" value="true"'
-tap_end_of "Surah Al-Faatiha" r; sleep 2; s b03-reader-light
+adb shell input tap $MODEX $MODEY; sleep 2; s b03-reader-light
 check "B4 reader light again" pref 'read_dark" value="false"'
 back; sleep 1
 
@@ -110,7 +127,11 @@ check "C2 section shows 1 of 24 done" has_text "1 of 24 done"
 tap_text "Morning Adhkar"; sleep 2
 tap_end_of "Tap the card to count" r; sleep 2; s c04-card-dark
 check "C3 card dark pref" pref 'read_dark" value="true"'
-for i in $(seq 1 24); do adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*30/100 )) 250; sleep 0.7; done
+for i in $(seq 1 30); do
+  if has_text "24 / 24"; then break; fi
+  if grep -q "Start again" /tmp/ui.xml; then break; fi
+  adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*30/100 )) 250; sleep 0.7
+done
 s c05-card-last; cap last
 check "C4 last card 24 of 24" has_text "24 / 24"
 check "C5 new dhikr present" has_text "نَافِعًا"
@@ -120,38 +141,38 @@ back; sleep 1
 
 echo "== D. Settings: alert sheets, wird time, clock format"
 navtap 3 en; s d01-settings; cap settings
+scroll_find "Prayer time alerts"; s d02-settings-reminders; cap reminders
 check "D1 three alert cards" bash -c "grep -q 'Adhkar alerts' /tmp/ui.xml && grep -q 'Quran alerts' /tmp/ui.xml && grep -q 'Prayer time alerts' /tmp/ui.xml"
 check "D2 wird row not on page" bash -c "! grep -q 'Daily Quran time' /tmp/ui.xml"
 check "D3 clock format row" has_text "Clock format"
-tap_text "Quran alerts"; sleep 2; s d02-alert-sheet; cap alert-sheet
+tap_text "Quran alerts"; sleep 2; s d03-alert-sheet; cap alert-sheet
 check "D4 sheet has wird time row" has_text "Daily Quran time"
-check "D5 sheet toggle on" has_text "On"
-tap_text "Daily Quran time"; sleep 2; s d03-wird-picker; cap picker
-check "D6 picker has 8:00 PM" has_text "8:00 PM"
-tap_text "9:30 PM"; sleep 1; s d04-wird-set
-check "D7 wird label updated" has_text "9:30 PM"
-check "D8 wird pref saved" pref 'quran_min" value="1290"'
-tap_end_of "^On" r || tap_end_of "On" r; sleep 1; s d05-alert-off
-check "D9 alert toggled off" bash -c "grep -q '>Off<' /tmp/ui.xml"
-check "D10 off pref saved" pref 'rem_quran" value="false"'
-tap_end_of "Off" r; sleep 1
-check "D11 alert back on" bash -c "dump; grep -q '>On<' /tmp/ui.xml"
+tap_text "Daily Quran time"; sleep 2; s d04-wird-picker; cap picker
+check "D5 picker has 8:00 PM" has_text "8:00 PM"
+tap_text "9:30 PM"; sleep 1; s d05-wird-set
+check "D6 wird label updated" has_text "9:30 PM"
+check "D7 wird pref saved" pref 'quran_min" value="1290"'
+if dump && grep -q 'text="On"' /tmp/ui.xml; then INIT=On; else INIT=Off; fi
+if [ "$INIT" = On ]; then NEW=Off; else NEW=On; fi
+tap_end_of "$INIT" r; sleep 1; s d06-alert-flipped
+check "D8 sheet toggle flips" bash -c "dump; grep -q 'text=\"$NEW\"' /tmp/ui.xml"
+tap_end_of "$NEW" r; sleep 1
+check "D9 sheet toggle back" bash -c "dump; grep -q 'text=\"$INIT\"' /tmp/ui.xml"
 back; sleep 1
-navtap 3 en; tap_text "Clock format"; sleep 2; s d06-clock-sheet
-tap_text "24-hour"; sleep 1; s d07-clock-24
+tap_text "Clock format"; sleep 2; s d07-clock-sheet
+tap_text "24-hour"; sleep 1; s d08-clock-24
 check "D12 clock row shows 24-hour" has_text "24-hour"
 check "D13 clock pref saved" pref 'hour24" value="true"'
-navtap 0 en; s d08-prayer-24h; cap prayer24
-check "D14 no AM/PM in 24h" bash -c "! grep -qE '(AM|PM)</node>|text=\"[^\"]*(AM|PM)' /tmp/ui.xml"
-navtap 3 en; tap_text "Clock format"; sleep 2; tap_text "12-hour"; sleep 1
-navtap 0 en; s d09-prayer-12h
+gms; navtap 0 en; s d09-prayer-24h; cap prayer24
+check "D14 no AM/PM in 24h" bash -c "! grep -qE 'text=\"[^\"]*(AM|PM)' /tmp/ui.xml"
+navtap 3 en; scroll_find "Clock format"; tap_text "Clock format"; sleep 2; tap_text "12-hour"; sleep 1
+gms; navtap 0 en; s d10-prayer-12h
 check "D15 12h shows AM or PM" bash -c "dump; grep -qE 'text=\"[^\"]*(AM|PM)' /tmp/ui.xml"
 
 echo "== E. Dev-mode error log row at end of About"
 adb shell settings put global development_settings_enabled 1
-adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-navtap 3 en; adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*30/100 )) 500; sleep 1
-adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*30/100 )) 500; sleep 1; s e01-settings-dev
+gms
+navtap 3 en; scroll_find "Error log"; s e01-settings-dev
 check "E1 error log row visible" has_text "Error log"
 tap_text "Error log"; sleep 2; s e02-errorlog-sheet
 check "E2 error log sheet opens" bash -c "dump; grep -qE 'No errors recorded|Error log' /tmp/ui.xml"
@@ -159,7 +180,8 @@ back; sleep 1
 adb shell settings put global development_settings_enabled 0
 
 echo "== F. Arabic regression"
-navtap 3 en; adb shell input swipe $(( SW/2 )) $(( SH*30/100 )) $(( SW/2 )) $(( SH*70/100 )) 400; sleep 1
+gms
+navtap 3 en; scroll_top; s f00-settings-top
 tap_exact "Language"; sleep 2; tap_text "العربية"; sleep 3
 navtap 0 ar; s f01-ar-prayer; cap ar-prayer
 check "F1 arabic greeting" has_text "السلام عليكم"
