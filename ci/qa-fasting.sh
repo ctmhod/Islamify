@@ -145,6 +145,10 @@ tap_row "Fasting alerts"; sleep 2
 s fast-sheet
 check "F14 sheet has mon/thu toggle" has_text "Mondays and Thursdays"
 check "F15 sheet has white days toggle" has_text "The white days"
+# onboarding was skipped, so all reminder kinds are off; enable the fasting master
+# (the per-category toggles alone do not schedule anything)
+if ! pref 'name="rem_fast" value="true"'; then tap_desc tgl_master_fast; sleep 2; fi
+check "F15b fasting master on" pref 'name="rem_fast" value="true"'
 tap_desc tgl_fast_monthu; sleep 2
 check "F16 mon/thu toggle writes pref" pref 'name="fast_monthu" value="false"'
 tap_desc tgl_fast_monthu; sleep 2

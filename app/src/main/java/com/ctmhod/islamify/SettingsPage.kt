@@ -431,6 +431,7 @@ class SettingsPage(private val a: MainActivity) {
                 pillBox.removeAllViews()
                 val p = a.settingsPill(on)
                 p.pressable()
+                p.contentDescription = "tgl_master_$k"
                 p.setOnClickListener {
                     Store.setRemindUi(a, k, !Store.remindUi(a, k))
                     Reminders.scheduleAll(a)
