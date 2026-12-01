@@ -5,7 +5,7 @@
 # channels, no services, no alarms, no audio - plus the APK carries no audio assets
 # and none of the full app's reminder permissions.
 set -uo pipefail
-SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"; N=0
+export SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"; N=0
 PKG=com.ctmhod.islamify.lite
 APK=lite/build/outputs/apk/debug/lite-debug.apk
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
@@ -27,7 +27,7 @@ has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
-fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
+fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/com.ctmhod.islamify.MainActivity >/dev/null; sleep 4; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 xnot() { dump; ! grep -q "$1" /tmp/ui.xml; }
 
