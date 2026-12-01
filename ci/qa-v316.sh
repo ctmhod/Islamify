@@ -155,19 +155,19 @@ check "D7 wird pref saved" pref 'quran_min" value="1290"'
 if dump && grep -q 'text="On"' /tmp/ui.xml; then INIT=On; else INIT=Off; fi
 if [ "$INIT" = On ]; then NEW=Off; else NEW=On; fi
 tap_end_of "$INIT" r; sleep 1; s d06-alert-flipped
-check "D8 sheet toggle flips" bash -c "dump; grep -q 'text=\"$NEW\"' /tmp/ui.xml"
+check "D8 sheet toggle flips" has_text "$NEW"
 tap_end_of "$NEW" r; sleep 1
-check "D9 sheet toggle back" bash -c "dump; grep -q 'text=\"$INIT\"' /tmp/ui.xml"
+check "D9 sheet toggle back" has_text "$INIT"
 back; sleep 1
 tap_text "Clock format"; sleep 2; s d07-clock-sheet
 tap_text "24-hour"; sleep 1; s d08-clock-24
 check "D12 clock row shows 24-hour" has_text "24-hour"
 check "D13 clock pref saved" pref 'hour24" value="true"'
 gms; navtap 0 en; s d09-prayer-24h; cap prayer24
-check "D14 no AM/PM in 24h" bash -c "! grep -qE 'text=\"[^\"]*(AM|PM)' /tmp/ui.xml"
+check "D14 no AM/PM in 24h" bash -c '! grep -qE "AM|PM" /tmp/ui.xml'
 navtap 3 en; scroll_find "Clock format"; tap_text "Clock format"; sleep 2; tap_text "12-hour"; sleep 1
 gms; navtap 0 en; s d10-prayer-12h
-check "D15 12h shows AM or PM" bash -c "dump; grep -qE 'text=\"[^\"]*(AM|PM)' /tmp/ui.xml"
+check "D15 12h shows AM or PM" has_text "AM"
 
 echo "== E. Dev-mode error log row at end of About"
 adb shell settings put global development_settings_enabled 1
