@@ -148,6 +148,16 @@ object Store {
     fun setRemind(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("rem_$k", v).apply()
     fun quranMin(c: Context) = prefs(c).getInt("quran_min", 20 * 60)
     fun setQuranMin(c: Context, v: Int) = prefs(c).edit().putInt("quran_min", v).apply()
+    // "prayer is approaching" and "iqama" voice reminders: off by default (new features),
+    // both gated on the master prayer toggle as well.
+    fun approachOn(c: Context) = prefs(c).getBoolean("approach_on", false)
+    fun setApproachOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("approach_on", v).apply()
+    fun approachMin(c: Context) = prefs(c).getInt("approach_min", 15)
+    fun setApproachMin(c: Context, v: Int) = prefs(c).edit().putInt("approach_min", v).apply()
+    fun iqamaOn(c: Context) = prefs(c).getBoolean("iqama_on", false)
+    fun setIqamaOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("iqama_on", v).apply()
+    fun iqamaMin(c: Context) = prefs(c).getInt("iqama_min", 20)
+    fun setIqamaMin(c: Context, v: Int) = prefs(c).edit().putInt("iqama_min", v).apply()
     fun obStep(c: Context) = prefs(c).getInt("ob_step", 0)
     fun setObStep(c: Context, v: Int) = prefs(c).edit().putInt("ob_step", v).apply()
 }

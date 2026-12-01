@@ -14,7 +14,8 @@ import androidx.core.app.NotificationCompat
 import java.util.Calendar
 
 object Reminders {
-    val kinds = listOf("morning", "evening", "quran", "prayer")
+    // order is stable: PendingIntent request codes and notification ids derive from the index
+    val kinds = listOf("morning", "evening", "quran", "prayer", "approach", "iqama")
     private const val CH = "reminders"
 
     private fun pi(c: Context, kind: String, extra: String?, flags: Int = PendingIntent.FLAG_UPDATE_CURRENT): PendingIntent? {
@@ -39,8 +40,33 @@ object Reminders {
                 return cal.timeInMillis to ""
             }
             "prayer" -> { val n = Prayer.next(c, now); return n.second to n.first }
+            // approach: lead minutes before the coming prayer; if already inside the lead
+            // window, move on to the next prayer. iqama: offset minutes after the prayer.
+            "approach", "iqama" -> {
+                val delta = (if (kind == "approach") -Store.approachMin(c) else Store.iqamaMin(c)) * 60000L
+                for (off in 0..2) {
+                    val d = Prayer.day(c, off, now)
+                    for (kt in d.list()) { val t = kt.second + delta; if (t > now) return t to kt.first }
+                }
+            }
         }
         return null
+    }
+
+    /** Whether a reminder kind should fire: approach and iqama also follow the master prayer toggle. */
+    fun enabled(c: Context, k: String): Boolean = when (k) {
+        "approach" -> Store.remind(c, "prayer") && Store.approachOn(c)
+        "iqama" -> Store.remind(c, "prayer") && Store.iqamaOn(c)
+        else -> Store.remind(c, k)
+    }
+
+    /** Localized "15 minutes" / "15 دقيقة" with the Arabic dual/plural forms handled. */
+    fun mins(c: Context, m: Int): String = when {
+        Store.lang(c) != "ar" -> "$m min"
+        m == 1 -> "دقيقة واحدة"
+        m == 2 -> "دقيقتين"
+        m in 3..10 -> "$m دقائق"
+        else -> "$m دقيقة"
     }
 
     val MUEZZINS = listOf("محمد قصاص", "عمر هشام", "ناصر القطامي", "محمد جازي", "عبدالله الزيلعي", "مشاري العفاسي",
@@ -59,6 +85,7 @@ object Reminders {
             else -> "rm_prayer_silent"
         }
         "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rm_${kind}_voice" else "rm_adhkar_silent"
+        "approach", "iqama" -> "rm_${kind}_voice_$extra"
         else -> if (Store.remType(c, "quran") == 1) "rm_quran_voice" else "rm_quran_silent"
     }
 
@@ -74,7 +101,11 @@ object Reminders {
         }
         val low = NotificationManager.IMPORTANCE_LOW; val def = NotificationManager.IMPORTANCE_DEFAULT
         mk("rm_prayer_silent", c.s("prayer"), low)
-        for (p in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) mk("rm_prayer_voice_$p", c.s("prayer") + " - " + c.s(p), def, raw(c, "voice_$p"))
+        for (p in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) {
+            mk("rm_prayer_voice_$p", c.s("prayer") + " - " + c.s(p), def, raw(c, "voice_$p"))
+            mk("rm_approach_voice_$p", c.s("approach") + " - " + c.s(p), def, raw(c, "approach_$p"))
+            mk("rm_iqama_voice_$p", c.s("iqama") + " - " + c.s(p), def, raw(c, "iqama_$p"))
+        }
         for (i in 1..15) mk("rm_prayer_adhan_$i", c.s("prayer") + " - " + MUEZZINS[i - 1], NotificationManager.IMPORTANCE_HIGH, adhanExRes(c, i))
         mk("rm_adhkar_silent", c.s("adhkar"), low)
         mk("rm_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
@@ -89,7 +120,7 @@ object Reminders {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         for (k in kinds) {
             try {
-                if (!Store.remind(c, k)) { pi(c, k, null)?.let { am.cancel(it) }; continue }
+                if (!enabled(c, k)) { pi(c, k, null)?.let { am.cancel(it) }; continue }
                 val n = nextTime(c, k) ?: continue
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.first, pi(c, k, n.second)!!)
             } catch (e: Throwable) { ErrorLog.write(c, "schedule $k", e) }
@@ -102,6 +133,8 @@ object Reminders {
             "morning" -> c.s("n_morning_t") to c.s("n_morning_b")
             "evening" -> c.s("n_evening_t") to c.s("n_evening_b")
             "quran" -> c.s("n_quran_t") to c.s("n_quran_b")
+            "approach" -> c.s("n_approach_t", c.s(extra)) to c.s("n_approach_b", mins(c, Store.approachMin(c)))
+            "iqama" -> c.s("n_iqama_t", c.s(extra)) to c.s("n_iqama_b")
             else -> c.s("n_prayer_t", c.s(extra)) to c.s("n_prayer_b")
         }
         val ui = if (kind == "prayer") "prayer" else if (kind == "quran") "quran" else "adhkar"
@@ -122,7 +155,7 @@ class ReminderReceiver : BroadcastReceiver() {
             if (i.action == Intent.ACTION_BOOT_COMPLETED) { Reminders.scheduleAll(c); return }
             val kind = i.getStringExtra("kind") ?: return
             if (kind !in Reminders.kinds) return
-            if (Store.remind(c, kind)) Reminders.post(c, kind, i.getStringExtra("extra") ?: "")
+            if (Reminders.enabled(c, kind)) Reminders.post(c, kind, i.getStringExtra("extra") ?: "")
             Reminders.scheduleAll(c)
         } catch (e: Throwable) { ErrorLog.write(c, "receiver", e) }
     }
