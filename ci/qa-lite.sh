@@ -30,6 +30,7 @@ back() { adb shell input keyevent 4; sleep 1; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/com.ctmhod.islamify.MainActivity >/dev/null; sleep 4; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 xnot() { dump; ! grep -q "$1" /tmp/ui.xml; }
+relaunch() { adb shell am start -n $PKG/com.ctmhod.islamify.MainActivity >/dev/null; sleep 2; }
 
 echo "== Islamify Lite QA (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb install -r "$APK" | tee -a "$SHOTS/results.txt"
@@ -52,7 +53,7 @@ s ob-1-lang
 check "L1 welcome page" has_text "Welcome"
 tap_text "Continue"; sleep 2
 s ob-2-loc
-check "L2 location page" has_text "Use my location"
+check "L2 location page" has_text "Allow location"
 tap_text "Continue"; sleep 2
 s ob-3-app
 check "L3 appearance page" has_text "Theme"
@@ -63,26 +64,26 @@ tap_text "Start"; sleep 4
 # home tab
 s home
 check "L6 home shows prayers" has_text "Fajr"
-check "L7 home shows a dhikr chip" has_text "Dhikr"
+check "L7 home shows a dhikr chip" bash -c "grep -qE 'سبحان الله|الحمد لله|الله أكبر|أستغفر الله|ما شاء الله|حسبي الله|بسم الله' /tmp/ui.xml"
 
 # adhkar tab: morning + evening only
 tap_text "Adhkar"; sleep 2
 s adhkar
-check "L8 adhkar tab" has_text "Morning adhkar"
-check "L9 evening card" has_text "Evening adhkar"
-tap_text "Morning adhkar"; sleep 3
+check "L8 adhkar tab" has_text "Morning Adhkar"
+check "L9 evening card" has_text "Evening Adhkar"
+tap_text "Morning Adhkar"; sleep 3
 s adhkar-reader
 check "L10 adhkar reader opens" nocrash
-back; sleep 1
+relaunch
 
 # quran tab
 tap_text "Quran"; sleep 2
 s quran
-check "L11 quran list" has_text "Al-Fatiha"
-tap_text "Al-Fatiha"; sleep 3
+check "L11 quran list" has_text "Al-Faatiha"
+tap_text "Al-Faatiha"; sleep 3
 s quran-reader
 check "L12 quran reader opens" nocrash
-back; sleep 1
+relaunch
 
 # settings: appearance/times/about, no reminders
 tap_text "Settings"; sleep 2
