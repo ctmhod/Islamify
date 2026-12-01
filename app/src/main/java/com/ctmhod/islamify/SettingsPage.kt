@@ -59,6 +59,7 @@ class SettingsPage(private val a: MainActivity) {
         build()
         val sv = ScrollView(a).apply { clipToPadding = false; isVerticalScrollBarEnabled = false }
         sv.addView(box, FrameLayout.LayoutParams(-1, -2))
+        a.blurOnScroll(sv)
         return sv
     }
 
