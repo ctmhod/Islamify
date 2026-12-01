@@ -12,6 +12,7 @@ class PrayerModePage(val a: MainActivity) {
     fun view(): View = ToolsTab(a).page("tool_pmode") { body() }
 
     private fun body(): View {
+        PrayerModeCtl.reschedule(a)
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
 
         // master card
@@ -29,7 +30,7 @@ class PrayerModePage(val a: MainActivity) {
         t.addView(a.text(a.s("pm_title"), 18f, R.color.on_accent, 2))
         t.addView(a.text(a.s("pm_desc"), 13f, R.color.on_accent, 1), a.lp(top = 3))
         master.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(14); marginEnd = a.dp(10) })
-        master.addView(toggle(on) { Store.setPmOn(a, it) }, LinearLayout.LayoutParams(-2, -2))
+        master.addView(toggle(on) { Store.setPmOn(a, it); PrayerModeCtl.reschedule(a) }, LinearLayout.LayoutParams(-2, -2))
         box.addView(master, a.lp(bottom = 16))
 
         // per-prayer toggles
@@ -46,7 +47,7 @@ class PrayerModePage(val a: MainActivity) {
             tx.addView(a.text(a.s(k), 16f, R.color.text, 2))
             tx.addView(a.text(a.fmtClock(t), 13f, R.color.text_dim), a.lp(top = 2))
             row.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(toggle(Store.pmPrayer(a, k)) { Store.setPmPrayer(a, k, it) })
+            row.addView(toggle(Store.pmPrayer(a, k)) { Store.setPmPrayer(a, k, it); PrayerModeCtl.reschedule(a) })
             card.addView(row)
             if (i < plist.size - 1) card.addView(View(a).apply { setBackgroundColor(a.col(R.color.track)); layoutParams = LinearLayout.LayoutParams(-1, a.dp(1)) })
         }
@@ -64,9 +65,9 @@ class PrayerModePage(val a: MainActivity) {
         dt.addView(a.text(a.s("pm_dur_sub"), 13f, R.color.text_dim), a.lp(top = 2))
         dur.addView(dt, LinearLayout.LayoutParams(0, -2, 1f))
         val cur = Store.pmMins(a)
-        dur.addView(a.text("-", 22f, R.color.accent, 2).apply { pressable(); setOnClickListener { Store.setPmMins(a, cur - 5); a.openTool("pmode") }; contentDescription = "pm_minus" }, LinearLayout.LayoutParams(a.dp(40), -2).apply { gravity = Gravity.CENTER })
+        dur.addView(a.text("-", 22f, R.color.accent, 2).apply { pressable(); setOnClickListener { Store.setPmMins(a, cur - 5); PrayerModeCtl.reschedule(a); a.openTool("pmode") }; contentDescription = "pm_minus" }, LinearLayout.LayoutParams(a.dp(40), -2).apply { gravity = Gravity.CENTER })
         dur.addView(a.text(a.s("dur_m", a.dg(cur)), 16f, R.color.text, 2).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(a.dp(76), -2))
-        dur.addView(a.text("+", 22f, R.color.accent, 2).apply { pressable(); setOnClickListener { Store.setPmMins(a, cur + 5); a.openTool("pmode") }; contentDescription = "pm_plus" }, LinearLayout.LayoutParams(a.dp(40), -2).apply { gravity = Gravity.CENTER })
+        dur.addView(a.text("+", 22f, R.color.accent, 2).apply { pressable(); setOnClickListener { Store.setPmMins(a, cur + 5); PrayerModeCtl.reschedule(a); a.openTool("pmode") }; contentDescription = "pm_plus" }, LinearLayout.LayoutParams(a.dp(40), -2).apply { gravity = Gravity.CENTER })
         box.addView(dur, a.lp(bottom = 16))
 
         // mode choice
@@ -83,7 +84,7 @@ class PrayerModePage(val a: MainActivity) {
                 background = a.rounded(a.col(if (sel) R.color.accent else R.color.track), 18)
                 setPadding(a.dp(16), a.dp(9), a.dp(16), a.dp(9))
                 pressable()
-                setOnClickListener { Store.setPmMode(a, m.first); a.openTool("pmode") }
+                setOnClickListener { Store.setPmMode(a, m.first); PrayerModeCtl.reschedule(a); a.openTool("pmode") }
                 contentDescription = "pm_mode_" + m.second
             }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(10) })
         }
