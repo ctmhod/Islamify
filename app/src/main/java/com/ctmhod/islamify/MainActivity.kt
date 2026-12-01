@@ -80,7 +80,7 @@ class MainActivity : BaseActivity() {
         content = FrameLayout(this)
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         val corner = dp(32).toFloat()
-        val navFrame = FrameLayout(this).apply {
+        val blur = BlurBehindView(this).apply {
             outlineProvider = object : android.view.ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: android.graphics.Outline) {
                     outline.setRoundRect(0, 0, view.width, view.height, corner)
@@ -89,17 +89,15 @@ class MainActivity : BaseActivity() {
             clipToOutline = true
             elevation = dp(8).toFloat()
         }
-        val blur = BlurBehindView(this)
         blur.source = content
         blur.configure(corner, col(R.color.nav_blur_scrim), col(R.color.nav_fallback_scrim), col(R.color.nav_stroke), col(R.color.bg))
         blurView = blur
-        navFrame.addView(blur, FrameLayout.LayoutParams(-1, -1))
         nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
-        navFrame.addView(nav, FrameLayout.LayoutParams(-1, -2))
-        root.addView(navFrame, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(14)) })
+        blur.addView(nav, FrameLayout.LayoutParams(-1, -2))
+        root.addView(blur, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(14)) })
         root.viewTreeObserver.addOnGlobalLayoutListener { blurView?.refresh() }
         edgePad(root)
         setContentView(root)
