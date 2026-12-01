@@ -271,7 +271,7 @@ object T {
         "fs_on" to ("Coming up: %s" to "\u0627\u0644\u0642\u0627\u062f\u0645: %s"),
         "fs_week" to ("This week" to "\u0647\u0630\u0627 \u0627\u0644\u0623\u0633\u0628\u0648\u0639"),
         "ln_loading" to ("Loading reciters\u2026" to "\u062c\u0627\u0631\u064d \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0642\u0631\u0651\u0627\u0621\u2026"),
-        "ln_now" to ("%1$s \u00b7 %2$s" to "%1$s \u00b7 %2$s"),
+        "ln_now" to ("%1\$s \u00b7 %2\$s" to "%1\$s \u00b7 %2\$s"),
         "pm_title" to ("Prayer mode" to "\u0648\u0636\u0639 \u0627\u0644\u0635\u0644\u0627\u0629"),
         "pm_mode" to ("Silence mode" to "\u0646\u0645\u0637 \u0627\u0644\u0643\u062a\u0645"),
         "pm_mode_silent" to ("Silent" to "\u0635\u0627\u0645\u062a"),
