@@ -181,7 +181,7 @@ class SettingsPage(private val a: MainActivity) {
             for ((i, name) in Reminders.MUEZZINS.withIndex()) {
                 val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(a.dp(18), a.dp(10), a.dp(10), a.dp(10)); pressable() }
                 r.addView(a.text(name, 17f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
-                val play = a.icon(R.drawable.ic_play, R.color.accent, 24).apply { setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10)) }
+                val play = a.icon(R.drawable.ic_play, R.color.accent, 24).apply { setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10)); contentDescription = "adhan_play" }
                 r.addView(play, LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
                 rows.add(r to play)
                 r.setOnClickListener { setM(i + 1); stopPreview(); playing = -1; paint(); done() }
@@ -191,6 +191,12 @@ class SettingsPage(private val a: MainActivity) {
                     if (was != i) try {
                         val afd = a.resources.openRawResourceFd(Reminders.adhanExRes(a, i + 1))
                         val mp = android.media.MediaPlayer()
+                        mp.setAudioAttributes(
+                            android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build()
+                        )
                         mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.declaredLength); afd.close()
                         mp.setOnCompletionListener { playing = -1; stopPreview(); paint() }
                         mp.prepare(); mp.start(); preview = mp; playing = i

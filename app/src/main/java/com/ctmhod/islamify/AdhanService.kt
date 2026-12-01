@@ -52,7 +52,7 @@ class AdhanService : Service() {
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
-                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
                     .build()
                 focusReq = req
                 am.requestAudioFocus(req)
@@ -68,7 +68,7 @@ class AdhanService : Service() {
             val afd = resources.openRawResourceFd(Reminders.adhanFullRes(this, muezzin))
             p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.declaredLength)
             afd.close()
-            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
             p.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
             p.setOnCompletionListener { stopSelf() }
             p.setOnErrorListener { _, _, _ -> stopSelf(); true }
