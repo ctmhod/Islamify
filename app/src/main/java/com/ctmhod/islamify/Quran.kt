@@ -130,32 +130,30 @@ class QuranActivity : BaseActivity() {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(ui.col(R.color.bg_top), ui.col(R.color.bg_bottom)))
             setPadding(0, dp(12), 0, 0)
         }
-        val top = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        // header: back at the start edge, title centered, reading-mode toggle at the end edge
+        val top = FrameLayout(ui).apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
         val back = circleButton(ui, R.drawable.ic_back, R.color.surface, R.color.accent, 44)
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
-        top.addView(back)
+        top.addView(back, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
         val ar = Store.lang(this) == "ar"
-        val tcol = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL }
-        tcol.addView(ui.text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.accent, 2))
-        tcol.addView(ui.text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, R.color.text_dim, 1), ui.lp(top = 2))
-        top.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        val tcol = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        tcol.addView(ui.text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.accent, 2).apply {
+            gravity = Gravity.CENTER; setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        tcol.addView(ui.text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }, ui.lp(top = 2))
+        top.addView(tcol, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply { marginStart = dp(52); marginEnd = dp(52) })
         val mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface, R.color.accent, 44)
         mode.setOnClickListener { tempDark = !effDark; recreate() }
-        top.addView(mode)
+        top.addView(mode, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
         root.addView(top)
 
-        val body = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(40)) }
         val ay = Quran.ayahs(this, n)
         val sp = Store.arabicSp(this) * 25f / 29f
-        // one rounded card holds the bismillah and the whole verse flow
-        val card = LinearLayout(ui).apply {
-            orientation = LinearLayout.VERTICAL
-            background = ui.rounded(ui.col(R.color.surface), 22)
-            setPadding(dp(20), dp(18), dp(20), dp(20))
-        }
+        // the text column that scrolls inside the fixed card
+        val body = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(28)) }
         if (sur.bismillah) {
-            card.addView(TextView(ui).apply {
+            body.addView(TextView(ui).apply {
                 text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
                 setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
@@ -181,11 +179,19 @@ class QuranActivity : BaseActivity() {
             hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
             setTextIsSelectable(false)
         }
-        card.addView(tv, ui.lp())
-        body.addView(card, ui.lp())
-        val sv = ScrollView(ui).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
+        body.addView(tv, ui.lp())
+        // one wide fixed card: the soft rounded top and bottom edges stay put
+        // while the verses scroll inside it with a soft fade at both edges
+        val sv = ScrollView(ui).apply {
+            clipToPadding = false; isVerticalScrollBarEnabled = false
+            isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(56))
+        }
         sv.addView(body, FrameLayout.LayoutParams(-1, -2))
-        root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+        val card = FrameLayout(ui).apply { background = ui.rounded(ui.col(R.color.surface), 28) }
+        card.addView(sv, FrameLayout.LayoutParams(-1, -1))
+        root.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4); bottomMargin = dp(16)
+        })
         setContentView(root)
     }
 }

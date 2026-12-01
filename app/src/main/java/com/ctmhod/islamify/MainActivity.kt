@@ -17,6 +17,7 @@ import java.util.Locale
 class MainActivity : BaseActivity() {
     private lateinit var content: FrameLayout
     private lateinit var nav: LinearLayout
+    private var blurView: BlurBehindView? = null
     private var tab = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,13 +79,28 @@ class MainActivity : BaseActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(col(R.color.bg)) }
         content = FrameLayout(this)
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
+        val corner = dp(32).toFloat()
+        val navFrame = FrameLayout(this).apply {
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, corner)
+                }
+            }
+            clipToOutline = true
+            elevation = dp(8).toFloat()
+        }
+        val blur = BlurBehindView(this)
+        blur.source = content
+        blur.configure(corner, col(R.color.nav_blur_scrim), col(R.color.nav_fallback_scrim), col(R.color.nav_stroke), col(R.color.bg))
+        blurView = blur
+        navFrame.addView(blur, FrameLayout.LayoutParams(-1, -1))
         nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(col(R.color.nav_bg), 32)
-            elevation = dp(8).toFloat()
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
-        root.addView(nav, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(14)) })
+        navFrame.addView(nav, FrameLayout.LayoutParams(-1, -2))
+        root.addView(navFrame, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(14)) })
+        root.viewTreeObserver.addOnGlobalLayoutListener { blurView?.refresh() }
         edgePad(root)
         setContentView(root)
         render()
@@ -100,6 +116,12 @@ class MainActivity : BaseActivity() {
             else -> SettingsPage(this).view()
         }
         content.addView(page, FrameLayout.LayoutParams(-1, -1))
+        blurView?.refresh()
+    }
+
+    /** Keeps the frosted tab bar's snapshot in sync while a page scrolls. */
+    fun blurOnScroll(sv: ScrollView) {
+        sv.viewTreeObserver.addOnScrollChangedListener { blurView?.refresh() }
     }
 
     private fun buildNav() {
@@ -124,6 +146,7 @@ class MainActivity : BaseActivity() {
     private fun scrollRoot(inner: LinearLayout): View {
         val sv = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
         sv.addView(inner, FrameLayout.LayoutParams(-1, -2))
+        blurOnScroll(sv)
         return sv
     }
 
