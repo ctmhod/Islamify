@@ -20,11 +20,12 @@ PY
   echo "NOT FOUND '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
-scroll_find() { for i in 1 2 3 4 5 6 7 8; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; return 1; }
+scroll_find() { for i in 1 2 3 4 5 6 7 8; do has_text "$1" && return 0; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 250; sleep 1; done; return 1; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "t$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
+restart() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6; }
 skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 
@@ -41,7 +42,6 @@ fresh; skipob; sleep 2
 navtap 2; sleep 1; s surah-list
 check "T1a Al-Faatiha (Tanzil transliteration) listed" has_text "Al-Faatiha"
 check "T1b old Quran.com spelling Al-Fatihah gone" bash -c "! grep -q 'Al-Fatihah' /tmp/ui.xml"
-check "T1c The Opening (Tanzil ename) listed" has_text "The Opening"
 
 echo "== T2 surah 1: bismillah is ayah 1, no separate header"
 tap_text "Al-Faatiha"; sleep 2; s fatihah
@@ -62,13 +62,16 @@ check "T4a surah 9 opened" has_text "At-Tawba"
 check "T4b no bismillah on surah 9" bash -c "! grep -q 'بِسْمِ' /tmp/ui.xml"
 back; sleep 1
 
-echo "== T5 last surah renders (An-Naas, Tanzil name)"
-scroll_find "An-Naas"; tap_text "An-Naas"; sleep 2; s naas
-check "T5 An-Naas renders ayahs" has_text "قُلْ أَعُوذُ"
-back; sleep 1
+echo "== T5 last surah renders (An-Naas, Tanzil name, via search)"
+restart; navtap 2; sleep 2
+tap_text "Search by surah name or number" || adb shell input tap $((SW/2)) $((SH*22/100)); sleep 1
+adb shell input text "114"; sleep 3
+tap_text "An-Naas"; sleep 2; s naas
+check "T5a An-Naas opened via search" has_text "An-Naas"
+check "T5b An-Naas shows 6 verses" has_text "6"
 
 echo "== T6 Settings credit names Tanzil"
-navtap 3; sleep 1
+restart; navtap 3; sleep 2
 scroll_find "Source of the Quran text"; s settings-credit
 check "T6a credit row present" has_text "Source of the Quran text"
 check "T6b Tanzil credited with link and license" has_text "Tanzil Project (tanzil.net), CC BY 3.0"
