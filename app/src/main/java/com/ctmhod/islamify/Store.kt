@@ -158,6 +158,27 @@ object Store {
     fun setIqamaOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("iqama_on", v).apply()
     fun iqamaMin(c: Context) = prefs(c).getInt("iqama_min", 20)
     fun setIqamaMin(c: Context, v: Int) = prefs(c).edit().putInt("iqama_min", v).apply()
+    // prayer sheet mode: 0 = all prayers (global controls), 1 = custom per prayer
+    fun prayerSheetMode(c: Context) = prefs(c).getInt("prayer_sheet_mode", 0)
+    fun setPrayerSheetMode(c: Context, v: Int) = prefs(c).edit().putInt("prayer_sheet_mode", v).apply()
+    // per-prayer overrides (p = fajr..isha). -1 (or 0 for the numeric ones) means "follow the
+    // global prayer setting"; a control writes an explicit value the first time it is touched.
+    fun remOnP(c: Context, p: String) = prefs(c).getInt("rem_on_p_$p", -1)
+    fun setRemOnP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("rem_on_p_$p", v).apply()
+    fun remTypeP(c: Context, p: String) = prefs(c).getInt("remtype_p_$p", -1)
+    fun setRemTypeP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("remtype_p_$p", v).apply()
+    fun muezzinP(c: Context, p: String) = prefs(c).getInt("muezzin_p_$p", 0)
+    fun setMuezzinP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("muezzin_p_$p", v).apply()
+    fun adhanFullP(c: Context, p: String) = prefs(c).getInt("adhanfull_p_$p", -1)
+    fun setAdhanFullP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("adhanfull_p_$p", v).apply()
+    fun approachOnP(c: Context, p: String) = prefs(c).getInt("approach_on_p_$p", -1)
+    fun setApproachOnP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("approach_on_p_$p", v).apply()
+    fun approachMinP(c: Context, p: String) = prefs(c).getInt("approach_min_p_$p", 0)
+    fun setApproachMinP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("approach_min_p_$p", v).apply()
+    fun iqamaOnP(c: Context, p: String) = prefs(c).getInt("iqama_on_p_$p", -1)
+    fun setIqamaOnP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("iqama_on_p_$p", v).apply()
+    fun iqamaMinP(c: Context, p: String) = prefs(c).getInt("iqama_min_p_$p", 0)
+    fun setIqamaMinP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("iqama_min_p_$p", v).apply()
     fun obStep(c: Context) = prefs(c).getInt("ob_step", 0)
     fun setObStep(c: Context, v: Int) = prefs(c).edit().putInt("ob_step", v).apply()
 }

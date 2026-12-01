@@ -16,6 +16,18 @@ import java.util.Calendar
 object Reminders {
     // order is stable: PendingIntent request codes and notification ids derive from the index
     val kinds = listOf("morning", "evening", "quran", "prayer", "approach", "iqama")
+    val prayers = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+
+    // Effective per-prayer settings: an explicit override wins, otherwise the global prayer
+    // settings apply (the per-prayer sheets write overrides only for the controls the user touches).
+    fun effOn(c: Context, p: String) = when (Store.remOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.remind(c, "prayer") }
+    fun effType(c: Context, p: String) = Store.remTypeP(c, p).let { if (it in 0..2) it else Store.remType(c, "prayer") }
+    fun effMuezzin(c: Context, p: String) = Store.muezzinP(c, p).let { if (it in 1..15) it else Store.muezzin(c) }
+    fun effAdhanFull(c: Context, p: String) = when (Store.adhanFullP(c, p)) { 0 -> false; 1 -> true; else -> Store.adhanFull(c) }
+    fun effApprOn(c: Context, p: String) = when (Store.approachOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.approachOn(c) }
+    fun effApprMin(c: Context, p: String) = Store.approachMinP(c, p).let { if (it > 0) it else Store.approachMin(c) }
+    fun effIqamaOn(c: Context, p: String) = when (Store.iqamaOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.iqamaOn(c) }
+    fun effIqamaMin(c: Context, p: String) = Store.iqamaMinP(c, p).let { if (it > 0) it else Store.iqamaMin(c) }
     private const val CH = "reminders"
 
     private fun pi(c: Context, kind: String, extra: String?, flags: Int = PendingIntent.FLAG_UPDATE_CURRENT): PendingIntent? {
@@ -39,25 +51,46 @@ object Reminders {
                 if (cal.timeInMillis <= now) cal.add(Calendar.DAY_OF_YEAR, 1)
                 return cal.timeInMillis to ""
             }
-            "prayer" -> { val n = Prayer.next(c, now); return n.second to n.first }
+            "prayer" -> for (off in 0..2) {
+                val d = Prayer.day(c, off, now)
+                for (kt in d.list()) if (effOn(c, kt.first) && kt.second > now) return kt.second to kt.first
+            }
             // approach: lead minutes before the coming prayer; if already inside the lead
             // window, move on to the next prayer. iqama: offset minutes after the prayer.
-            "approach", "iqama" -> {
-                val delta = (if (kind == "approach") -Store.approachMin(c) else Store.iqamaMin(c)) * 60000L
-                for (off in 0..2) {
-                    val d = Prayer.day(c, off, now)
-                    for (kt in d.list()) { val t = kt.second + delta; if (t > now) return t to kt.first }
+            "approach", "iqama" -> for (off in 0..2) {
+                val d = Prayer.day(c, off, now)
+                for (kt in d.list()) {
+                    val p = kt.first
+                    if (!effOn(c, p)) continue
+                    if (kind == "approach") {
+                        if (!effApprOn(c, p)) continue
+                        val t = kt.second - effApprMin(c, p) * 60000L
+                        if (t > now) return t to p
+                    } else {
+                        if (!effIqamaOn(c, p)) continue
+                        val t = kt.second + effIqamaMin(c, p) * 60000L
+                        if (t > now) return t to p
+                    }
                 }
             }
         }
         return null
     }
 
-    /** Whether a reminder kind should fire: approach and iqama also follow the master prayer toggle. */
+    /** Whether a reminder kind should be scheduled at all, honoring per-prayer overrides. */
     fun enabled(c: Context, k: String): Boolean = when (k) {
-        "approach" -> Store.remind(c, "prayer") && Store.approachOn(c)
-        "iqama" -> Store.remind(c, "prayer") && Store.iqamaOn(c)
+        "prayer" -> prayers.any { effOn(c, it) }
+        "approach" -> prayers.any { effOn(c, it) && effApprOn(c, it) }
+        "iqama" -> prayers.any { effOn(c, it) && effIqamaOn(c, it) }
         else -> Store.remind(c, k)
+    }
+
+    /** Per-fire check: a prayer whose own settings changed after its alarm was scheduled must not fire. */
+    fun shouldFire(c: Context, k: String, p: String): Boolean = when (k) {
+        "prayer" -> effOn(c, p)
+        "approach" -> effOn(c, p) && effApprOn(c, p)
+        "iqama" -> effOn(c, p) && effIqamaOn(c, p)
+        else -> enabled(c, k)
     }
 
     /** Localized "15 minutes" / "15 دقيقة" with the Arabic dual/plural forms handled. */
@@ -79,9 +112,9 @@ object Reminders {
 
     /** Channel id for a reminder kind under the current type choice. */
     fun channelId(c: Context, kind: String, extra: String = ""): String = when (kind) {
-        "prayer" -> when (Store.remType(c, "prayer")) {
+        "prayer" -> when (effType(c, extra)) {
             1 -> "rm_prayer_voice_$extra"
-            2 -> if (Store.adhanFull(c)) "rm_prayer_silent" else "rm_prayer_adhan_${Store.muezzin(c)}"
+            2 -> if (effAdhanFull(c, extra)) "rm_prayer_silent" else "rm_prayer_adhan_${effMuezzin(c, extra)}"
             else -> "rm_prayer_silent"
         }
         "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rm_${kind}_voice" else "rm_adhkar_silent"
@@ -101,7 +134,7 @@ object Reminders {
         }
         val low = NotificationManager.IMPORTANCE_LOW; val def = NotificationManager.IMPORTANCE_DEFAULT
         mk("rm_prayer_silent", c.s("prayer"), low)
-        for (p in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) {
+        for (p in prayers) {
             mk("rm_prayer_voice_$p", c.s("prayer") + " - " + c.s(p), def, raw(c, "voice_$p"))
             mk("rm_approach_voice_$p", c.s("approach") + " - " + c.s(p), def, raw(c, "approach_$p"))
             mk("rm_iqama_voice_$p", c.s("iqama") + " - " + c.s(p), def, raw(c, "iqama_$p"))
@@ -133,13 +166,13 @@ object Reminders {
             "morning" -> c.s("n_morning_t") to c.s("n_morning_b")
             "evening" -> c.s("n_evening_t") to c.s("n_evening_b")
             "quran" -> c.s("n_quran_t") to c.s("n_quran_b")
-            "approach" -> c.s("n_approach_t", c.s(extra)) to c.s("n_approach_b", mins(c, Store.approachMin(c)))
+            "approach" -> c.s("n_approach_t", c.s(extra)) to c.s("n_approach_b", mins(c, effApprMin(c, extra)))
             "iqama" -> c.s("n_iqama_t", c.s(extra)) to c.s("n_iqama_b")
             else -> c.s("n_prayer_t", c.s(extra)) to c.s("n_prayer_b")
         }
         val ui = if (kind == "prayer") "prayer" else if (kind == "quran") "quran" else "adhkar"
-        if (kind == "prayer" && Store.remType(c, "prayer") == 2 && Store.adhanFull(c)) {
-            try { ContextCompat.startForegroundService(c, Intent(c, AdhanService::class.java).putExtra("muezzin", Store.muezzin(c)).putExtra("title", title)) } catch (e: Throwable) { ErrorLog.write(c, "adhan", e) }
+        if (kind == "prayer" && effType(c, extra) == 2 && effAdhanFull(c, extra)) {
+            try { ContextCompat.startForegroundService(c, Intent(c, AdhanService::class.java).putExtra("muezzin", effMuezzin(c, extra)).putExtra("title", title)) } catch (e: Throwable) { ErrorLog.write(c, "adhan", e) }
         }
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(c, channelId(c, kind, extra))
@@ -155,7 +188,8 @@ class ReminderReceiver : BroadcastReceiver() {
             if (i.action == Intent.ACTION_BOOT_COMPLETED) { Reminders.scheduleAll(c); return }
             val kind = i.getStringExtra("kind") ?: return
             if (kind !in Reminders.kinds) return
-            if (Reminders.enabled(c, kind)) Reminders.post(c, kind, i.getStringExtra("extra") ?: "")
+            val extra = i.getStringExtra("extra") ?: ""
+            if (Reminders.shouldFire(c, kind, extra)) Reminders.post(c, kind, extra)
             Reminders.scheduleAll(c)
         } catch (e: Throwable) { ErrorLog.write(c, "receiver", e) }
     }
