@@ -198,7 +198,8 @@ class MainActivity : BaseActivity() {
             if (hi) {
                 val mins = ((nx.second - now) / 60000L).coerceAtLeast(0)
                 val dur = if (mins >= 60) s("dur_hm", dg(mins / 60), dg(mins % 60)) else s("dur_m", dg(mins))
-                titles.addView(text(s("after_dur", dur), 12f, R.color.on_lime, 2).apply {
+                val chipSp = if (resources.configuration.screenWidthDp < 340) 10f else 12f
+                titles.addView(text(s("after_dur", dur), chipSp, R.color.on_lime, 2).apply {
                     background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(5), dp(12), dp(5))
                     setSingleLine(true)
                 }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
