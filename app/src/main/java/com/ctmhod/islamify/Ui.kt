@@ -13,7 +13,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 fun Context.col(id: Int): Int = ContextCompat.getColor(this, id)
@@ -64,6 +67,13 @@ fun circleButton(c: Context, iconRes: Int, bgRes: Int = R.color.surface, tint: I
     f.layoutParams = LinearLayout.LayoutParams(c.dp(sizeDp), c.dp(sizeDp))
     f.pressable()
     return f
+}
+
+/** Formats a time-of-day per the user's 12/24-hour choice, in the app language and digits. */
+fun Context.fmtClock(ms: Long, tz: TimeZone? = null): String {
+    val f = SimpleDateFormat(if (Store.hour24(this)) "H:mm" else "h:mm a", Locale(Store.lang(this)))
+    if (tz != null) f.timeZone = tz
+    return dg(f.format(Date(ms)))
 }
 
 open class BaseActivity : AppCompatActivity() {

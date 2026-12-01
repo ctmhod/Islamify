@@ -299,7 +299,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         }
         root.addView(bar, a.lp(bottom = 18))
         val body = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        val sv = ScrollView(a).apply { isFillViewport = true; addView(body, FrameLayout.LayoutParams(-1, -2)) }
+        val sv = ScrollView(a).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; addView(body, FrameLayout.LayoutParams(-1, -2)) }
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
         when (step) { 0 -> stepLang(body); 1 -> stepLoc(body); 2 -> stepNotif(body); else -> stepApp(body) }
         val last = step == 3

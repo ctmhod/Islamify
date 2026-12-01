@@ -145,6 +145,10 @@ object T {
         "sg_wird_after" to ("Don't forget your daily Quran wird" to "لا تنسى الورد اليومي"),
         "sg_quran" to ("Time to read the Quran" to "وقت ورد القرآن"),
         "wird_time" to ("Daily Quran time" to "وقت الورد اليومي"),
+        "clock_fmt" to ("Clock format" to "نظام الساعة"),
+        "fmt_12" to ("12-hour" to "12 ساعة"),
+        "fmt_24" to ("24-hour" to "24 ساعة"),
+        "after_dur" to ("in %1$s" to "بعد %1$s"),
         "latest" to ("You are on the latest version" to "أنت على أحدث إصدار")
     )
 

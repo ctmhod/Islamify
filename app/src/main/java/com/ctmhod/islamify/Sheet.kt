@@ -87,6 +87,7 @@ object Sheet {
         val sv = object : ScrollView(a) {
             override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(a.dp(maxDp), View.MeasureSpec.AT_MOST))
         }
+        sv.isVerticalScrollBarEnabled = false
         sv.addView(inner, FrameLayout.LayoutParams(-1, -2))
         return sv
     }

@@ -119,7 +119,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun scrollRoot(inner: LinearLayout): View {
-        val sv = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
+        val sv = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
         sv.addView(inner, FrameLayout.LayoutParams(-1, -2))
         return sv
     }
@@ -154,30 +154,31 @@ class MainActivity : BaseActivity() {
     }
 
 
-    /** Title block on the start side and the suggestion card in the corner beside it. */
-    fun header(title: String, l2: String?, l3: String?): View {
+    /** Title block on the start side and, when [withCard], the suggestion card in the corner beside it. */
+    fun header(title: String, l2: String?, l3: String?, withCard: Boolean): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val colm = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         colm.addView(text(title, 34f, R.color.accent, 2))
         if (!l2.isNullOrEmpty()) colm.addView(text(l2, 18f, R.color.text), lp(top = 6))
         if (!l3.isNullOrEmpty()) colm.addView(text(l3, 14f, R.color.text_dim, 1), lp(top = 4))
         row.addView(colm, LinearLayout.LayoutParams(0, -2, 1f))
-        val holder = FrameLayout(this)
-        holder.addView(Suggest.card(this, Suggest.compute(this)))
-        cardHolder = holder
-        row.addView(holder, LinearLayout.LayoutParams(dp(128), -2).apply { marginStart = dp(12) })
+        cardHolder = null
+        if (withCard) {
+            val holder = FrameLayout(this)
+            holder.addView(Suggest.card(this, Suggest.compute(this)))
+            cardHolder = holder
+            row.addView(holder, LinearLayout.LayoutParams(dp(128), -2).apply { marginStart = dp(12) })
+        }
         return row
     }
 
     private fun prayerPage(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
-        val sub = if (Store.hasCity(this)) s("today_times", Store.cityDisplay(this)) else s("approx_times")
-        root.addView(header(s("prayer"), sub, hijriLine()), lp(bottom = 24))
+        root.addView(header(s("prayer"), s("peace"), hijriLine(), true), lp(bottom = 24))
         val now = System.currentTimeMillis()
         val d = Prayer.day(this)
         val nx = Prayer.next(this, now)
-        val fmt = android.text.format.DateFormat.getTimeFormat(this)
-        fmt.timeZone = java.util.TimeZone.getTimeZone(if (Store.hasCity(this)) Store.cityTz(this) else java.util.TimeZone.getDefault().id)
+        val tz = java.util.TimeZone.getTimeZone(if (Store.hasCity(this)) Store.cityTz(this) else java.util.TimeZone.getDefault().id)
         val plist = d.list()
         val afterLast = nx.second > plist.last().second
         for ((idx, kt) in plist.withIndex()) {
@@ -197,12 +198,13 @@ class MainActivity : BaseActivity() {
             if (hi) {
                 val mins = ((nx.second - now) / 60000L).coerceAtLeast(0)
                 val dur = if (mins >= 60) s("dur_hm", dg(mins / 60), dg(mins % 60)) else s("dur_m", dg(mins))
-                titles.addView(text(s("next_in", dur), 12f, R.color.on_lime, 2).apply {
+                titles.addView(text(s("after_dur", dur), 12f, R.color.on_lime, 2).apply {
                     background = rounded(col(R.color.lime), 14); setPadding(dp(12), dp(5), dp(12), dp(5))
+                    setSingleLine(true)
                 }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(8) })
             }
             card.addView(titles, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
-            card.addView(text(dg(fmt.format(java.util.Date(t))), 22f, fg, 2))
+            card.addView(text(fmtClock(t, tz), 22f, fg, 2))
             root.addView(card, lp(bottom = 12))
         }
         return scrollRoot(root)
@@ -210,7 +212,7 @@ class MainActivity : BaseActivity() {
 
     private fun quranPage(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
-        root.addView(header(s("quran"), null, null), lp(bottom = 20))
+        root.addView(header(s("quran"), null, null, false), lp(bottom = 20))
         QuranTab(this).fill(root)
         return scrollRoot(root)
     }
@@ -220,7 +222,7 @@ class MainActivity : BaseActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(52), dp(20), dp(120))
         }
-        root.addView(header(s("adhkar"), s("peace"), hijriLine()), lp(bottom = 28))
+        root.addView(header(s("adhkar"), null, null, false), lp(bottom = 28))
         val now = System.currentTimeMillis()
         val d = Prayer.day(this)
         // morning: from Fajr until Asr. evening: from Asr until Fajr.
