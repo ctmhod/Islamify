@@ -64,6 +64,8 @@ for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\
   sc_dn
 done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+has_re() { dump; grep -Eq "$1" /tmp/ui.xml; }
+has_texts() { for i in 1 2 3 4 5; do has_text "$1" && return 0; sc_dn; done; return 1; }
 hasnt() { dump; ! grep -q "$1" /tmp/ui.xml; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
@@ -99,7 +101,7 @@ gms
 case_at "1448-1-12"
 s out-ramadan
 check "F1 hero shows next fast" has_text "Next fast"
-check "F2 ramadan row counts down" has_text "days left"
+check "F2 ramadan row counts down" has_texts "days left"
 check "F3 white days line" has_text "The white days"
 
 # C2/C3: white day boundaries 13 and 15 (today is a white day)
@@ -113,13 +115,13 @@ check "F5 white day 15 in hero" has_text "The white days"
 # C4: right after the white days, next ones are next month (~4 weeks out)
 case_at "1448-1-16"
 s after-white
-check "F6 white days weeks away" sh -c "dump && grep -Eq 'in 2[0-9] days' /tmp/ui.xml"
+check "F6 white days weeks away" has_re 'in 2[0-9] days' 
 
 # C5: month rollover, late Muharram -> white days of Safar
 case_at "1448-1-28"
 s rollover
-check "F7 rollover white days" sh -c "dump && grep -Eq 'in 1[0-9] days' /tmp/ui.xml"
-check "F8 rollover still out of ramadan" has_text "days left"
+check "F7 rollover white days" has_re 'in 1[0-9] days'
+check "F8 rollover still out of ramadan" has_texts "days left"
 
 # C6: inside Ramadan, day 12
 case_at "1448-9-12"
@@ -135,9 +137,9 @@ check "F12 no white-days-today in ramadan" hasnt "The white days today"
 check "F13 hijri header shows the date" has_text "1448"
 
 # settings wiring: the fasting sheet has both toggles and they write prefs
-back; sleep 1
+# (hardware back would exit the app from a sub-page; use the in-page back arrow)
 case_at "1448-1-12"
-back; sleep 1
+tap_desc tools_back; sleep 1
 open_settings
 tap_row "Fasting alerts"; sleep 2
 s fast-sheet
