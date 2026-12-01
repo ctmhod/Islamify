@@ -151,6 +151,8 @@ object T {
         "after_dur" to ("in %1\$s" to "بعد %1\$s"),
         "latest" to ("You are on the latest version" to "أنت على أحدث إصدار"),
         "home" to ("Home" to "الرئيسية"),
+        "rem_adhkar_auto_m" to ("After Fajr (automatic)" to "بعد الفجر (تلقائي)"),
+        "rem_adhkar_auto_e" to ("After Asr (automatic)" to "بعد العصر (تلقائي)"),
         "rem_type" to ("Reminder sound" to "نوع التذكير"),
         "rt_silent" to ("Silent" to "صامت"),
         "rt_voice" to ("Voice" to "صوت"),

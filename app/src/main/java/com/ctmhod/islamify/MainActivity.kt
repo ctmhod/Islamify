@@ -35,7 +35,7 @@ class MainActivity : BaseActivity() {
     private val refresh = object : Runnable {
         override fun run() {
             try {
-                cardHolder?.let { h -> h.removeAllViews(); h.addView(Suggest.card(this@MainActivity, Suggest.compute(this@MainActivity))) }
+                cardHolder?.let { h -> h.removeAllViews(); h.addView(Suggest.strip(this@MainActivity, Suggest.compute(this@MainActivity))) }
             } catch (e: Throwable) { ErrorLog.write(this@MainActivity, "card", e) }
             tick.postDelayed(this, 30000)
         }
@@ -101,7 +101,7 @@ class MainActivity : BaseActivity() {
 
     private fun buildNav() {
         nav.removeAllViews()
-        val items = listOf(R.drawable.ic_prayer to "prayer", R.drawable.ic_adhkar to "adhkar", R.drawable.ic_quran to "quran", R.drawable.ic_settings to "settings")
+        val items = listOf(R.drawable.ic_prayer to "home", R.drawable.ic_adhkar to "adhkar", R.drawable.ic_quran to "quran", R.drawable.ic_settings to "settings")
         for ((i, p) in items.withIndex()) {
             val sel = i == tab
             val item = LinearLayout(this).apply {
@@ -172,9 +172,32 @@ class MainActivity : BaseActivity() {
         return row
     }
 
+    private val DHIKR = listOf("سبحان الله", "الحمد لله", "الله أكبر", "أستغفر الله", "ما شاء الله", "حسبي الله", "بسم الله")
+
+    /** Home header: centered greeting and Hijri date, the suggestion strip, and a daily two-word dhikr chip on its end edge. */
+    private fun homeHeader(): View {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(text(s("peace"), 40f, R.color.accent, 2).apply { gravity = Gravity.CENTER })
+        val h = hijriLine()
+        if (h.isNotEmpty()) box.addView(text(h, 15f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }, lp(top = 6))
+        val holder = FrameLayout(this)
+        cardHolder = holder
+        holder.addView(Suggest.strip(this, Suggest.compute(this)))
+        val wrap = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
+        wrap.addView(holder, FrameLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        val day = (System.currentTimeMillis() + java.util.TimeZone.getDefault().rawOffset) / 86400000L
+        val chip = text(DHIKR[(day % DHIKR.size).toInt()], 14f, R.color.on_lime, 2).apply {
+            background = rounded(col(R.color.lime), 16); setPadding(dp(14), dp(6), dp(14), dp(6)); setSingleLine(true)
+            textDirection = View.TEXT_DIRECTION_RTL
+        }
+        wrap.addView(chip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { marginEnd = dp(18) })
+        box.addView(wrap, lp(top = 20))
+        return box
+    }
+
     private fun prayerPage(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
-        root.addView(header(s("prayer"), s("peace"), hijriLine(), true), lp(bottom = 24))
+        root.addView(homeHeader(), lp(bottom = 24))
         val now = System.currentTimeMillis()
         val d = Prayer.day(this)
         val nx = Prayer.next(this, now)

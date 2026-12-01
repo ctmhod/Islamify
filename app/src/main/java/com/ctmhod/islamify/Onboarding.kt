@@ -443,6 +443,11 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         body.addView(a.text(a.s("text_size"), 14f, R.color.text_dim, 1), a.lp(bottom = 8))
         body.addView(chips(listOf(a.s("small"), a.s("medium"), a.s("large")), Store.sizeChoice(a)) { i ->
             Store.setSizeChoice(a, i); render()
+        }, a.lp(bottom = 20))
+        body.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(bottom = 8))
+        body.addView(chips(listOf(a.s("rt_silent"), a.s("rt_voice")), if (Store.remType(a, "prayer") == 1) 1 else 0) { i ->
+            for (k in listOf("prayer", "adhkar", "quran")) Store.setRemType(a, k, i)
+            render()
         })
     }
 }
