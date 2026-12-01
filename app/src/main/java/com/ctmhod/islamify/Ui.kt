@@ -45,6 +45,16 @@ fun Context.text(s: String, sp: Float, colorRes: Int, weight: Int = 0): TextView
     setLineSpacing(0f, 1.2f)
 }
 
+
+/** Pad a content root for edge-to-edge (targetSdk 35+): status bar on top, nav bar on bottom. */
+fun AppCompatActivity.edgePad(root: View) {
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        v.setPadding(i.left, i.top, i.right, i.bottom)
+        androidx.core.view.WindowInsetsCompat.CONSUMED
+    }
+}
+
 fun Context.icon(res: Int, tintRes: Int, sizeDp: Int = 24): ImageView = ImageView(this).apply {
     setImageResource(res)
     setColorFilter(col(tintRes))
