@@ -1,0 +1,64 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+
+android {
+    // Same namespace as the full app so the shared Kotlin sources resolve their R class;
+    // the application id is what makes Lite a separate install.
+    namespace 'com.ctmhod.islamify'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.ctmhod.islamify.lite'
+        minSdkVersion 29
+        targetSdk 36
+        versionCode 30
+        versionName '0.3.20'
+        resConfigs "en", "ar"
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs = ['src/main/java', '../app/src/main/java']
+            java.exclude 'com/ctmhod/islamify/Reminders.kt'
+            java.exclude 'com/ctmhod/islamify/AdhanService.kt'
+            java.exclude 'com/ctmhod/islamify/Onboarding.kt'
+            java.exclude 'com/ctmhod/islamify/SettingsPage.kt'
+            java.exclude 'com/ctmhod/islamify/Hooks.kt'
+            res.srcDirs = ['src/main/res', '../../shared-res']
+            assets.srcDirs = ['../app/src/main/assets']
+        }
+    }
+
+    kotlinOptions { jvmTarget = '1.8' }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("ISLAMIFY_KEYSTORE_PATH") ?: "islamify-release.keystore")
+            storePassword System.getenv("ISLAMIFY_STORE_PASSWORD") ?: ""
+            keyAlias "islamify"
+            keyPassword System.getenv("ISLAMIFY_KEY_PASSWORD") ?: ""
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../app/proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24"
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation "androidx.appcompat:appcompat:1.4.1"
+    implementation "androidx.core:core-ktx:1.7.0"
+    implementation "androidx.recyclerview:recyclerview:1.2.1"
+    implementation 'androidx.viewpager2:viewpager2:1.1.0'
+}
