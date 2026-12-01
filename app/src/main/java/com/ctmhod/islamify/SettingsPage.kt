@@ -293,8 +293,10 @@ class SettingsPage(private val a: MainActivity) {
     private fun prayerSheet() {
         Sheet.open(a, a.s("rem_prayer")) { sheetBox, _ ->
             val pp = globalPP()
-            masterCard(sheetBox, pp) { build() }
-            sheetBox.addView(a.text(a.s("pp_apply"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+            // one scrolling body: the controls are taller than a small screen (found in QA)
+            val body = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            masterCard(body, pp) { build() }
+            body.addView(a.text(a.s("pp_apply"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
             val content = FrameLayout(a)
             fun fill() {
                 content.removeAllViews()
@@ -316,16 +318,25 @@ class SettingsPage(private val a: MainActivity) {
                 }
                 content.addView(inner)
             }
-            chips(sheetBox, listOf(a.s("pp_all"), a.s("pp_custom")), Store.prayerSheetMode(a)) { w -> Store.setPrayerSheetMode(a, w); fill() }
+            chips(body, listOf(a.s("pp_all"), a.s("pp_custom")), Store.prayerSheetMode(a)) { w -> Store.setPrayerSheetMode(a, w); fill() }
             fill()
-            sheetBox.addView(content, a.lp(top = 12))
+            body.addView(content, a.lp(top = 12))
+            sheetBox.addView(Sheet.scroll(a, body, sheetBodyMax()))
         }
     }
+
+    /** Tallest sheet body that stays on screen: display height minus the sheet's handle, title and padding. */
+    private fun sheetBodyMax() =
+        (a.resources.displayMetrics.heightPixels / a.resources.displayMetrics.density).toInt() - 130
 
     /** One prayer's sheet (تنبيه الفجر …): the same controls as the all-prayers sheet, backed by
      *  that prayer's overrides. */
     private fun prayerOneSheet(p: String) {
-        Sheet.open(a, a.s("rem_one", a.s(p))) { box, _ -> prayerControls(box, perPP(p), withMaster = true) { } }
+        Sheet.open(a, a.s("rem_one", a.s(p))) { box, _ ->
+            val body = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            prayerControls(body, perPP(p), withMaster = true) { }
+            box.addView(Sheet.scroll(a, body, sheetBodyMax()))
+        }
     }
 
     /** The prayer reminder controls: sound type, muezzin, adhan length and the two extra voice
