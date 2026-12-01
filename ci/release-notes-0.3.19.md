@@ -1,0 +1,2 @@
+- Updated for the latest Android version: the app now targets Android 16 and follows its newer security rules, so the Play Protect "outdated app" warning goes away.
+- Better edge-to-edge display on new phones: content no longer hides behind the status bar or gesture bar.
