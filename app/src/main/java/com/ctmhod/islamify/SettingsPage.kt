@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -135,7 +136,7 @@ class SettingsPage(private val a: MainActivity) {
         header(a.s("reminders"))
         for (k in Store.uiKinds) {
             val on = Store.remindUi(a, k)
-            row(a.s("rem_$k"), a.s(if (on) "on" else "off"), pill = on) { alertSheet(k) }
+            row(a.s("rem_$k"), a.s(if (on) "on" else "off")) { alertSheet(k) }
         }
         header(a.s("about"))
         row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
@@ -144,6 +145,65 @@ class SettingsPage(private val a: MainActivity) {
         row(a.s("developer"), a.s("dev_sub")) { open("https://t.me/ctmhod") }
         val devOptions = try { android.provider.Settings.Global.getInt(a.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (e: Exception) { false }
         if (devOptions) row(a.s("error_log"), a.s("error_log_sub")) { showLog() }
+    }
+
+    /** A row of equal selectable chips. */
+    private fun chips(box: LinearLayout, labels: List<String>, cur: Int, pick: (Int) -> Unit) {
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+        val views = ArrayList<TextView>()
+        fun paint(sel: Int) = views.forEachIndexed { i, t ->
+            t.background = a.rounded(a.col(if (i == sel) R.color.accent else R.color.surface_soft), 22)
+            t.setTextColor(a.col(if (i == sel) R.color.on_accent else R.color.text))
+        }
+        for ((i, l) in labels.withIndex()) {
+            val t = a.text(l, 15f, R.color.text, 2).apply { gravity = android.view.Gravity.CENTER; setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12)); pressable() }
+            t.setOnClickListener { paint(i); pick(i) }
+            views.add(t)
+            row.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = a.dp(8) })
+        }
+        paint(cur)
+        box.addView(row, a.lp())
+    }
+
+    private var preview: android.media.MediaPlayer? = null
+    private fun stopPreview() { try { preview?.stop() } catch (e: Throwable) {}; try { preview?.release() } catch (e: Throwable) {}; preview = null }
+
+    /** The 15-muezzin chooser: tap a row to choose, tap its play button to preview the excerpt. */
+    private fun muezzinSheet(done: () -> Unit) {
+        Sheet.open(a, a.s("muezzin_pick")) { box, close ->
+            var playing = -1
+            val rows = ArrayList<Pair<LinearLayout, ImageView>>()
+            fun paint() = rows.forEachIndexed { i, r ->
+                r.first.background = a.rounded(a.col(if (Store.muezzin(a) == i + 1) R.color.nav_sel else R.color.surface_soft), 20)
+                r.second.setImageResource(if (playing == i) R.drawable.ic_pause else R.drawable.ic_play)
+            }
+            val sv = ScrollView(a).apply { isVerticalScrollBarEnabled = false }
+            val list = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            for ((i, name) in Reminders.MUEZZINS.withIndex()) {
+                val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(a.dp(18), a.dp(10), a.dp(10), a.dp(10)); pressable() }
+                r.addView(a.text(name, 17f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+                val play = a.icon(R.drawable.ic_play, R.color.accent, 24).apply { setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10)) }
+                r.addView(play, LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
+                rows.add(r to play)
+                r.setOnClickListener { Store.setMuezzin(a, i + 1); stopPreview(); playing = -1; paint(); done() }
+                play.setOnClickListener {
+                    val was = playing
+                    stopPreview(); playing = -1
+                    if (was != i) try {
+                        val afd = a.resources.openRawResourceFd(Reminders.adhanExRes(a, i + 1))
+                        val mp = android.media.MediaPlayer()
+                        mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.declaredLength); afd.close()
+                        mp.setOnCompletionListener { playing = -1; stopPreview(); paint() }
+                        mp.prepare(); mp.start(); preview = mp; playing = i
+                    } catch (e: Throwable) { ErrorLog.write(a, "preview", e) }
+                    paint()
+                }
+                list.addView(r, a.lp(bottom = 6))
+            }
+            paint()
+            sv.addView(list)
+            box.addView(sv, LinearLayout.LayoutParams(-1, a.dp(420)))
+        }.setOnDismissListener { stopPreview() }
     }
 
     /** One alert card's sheet: the on/off switch, plus the daily time for the Quran alert. */
@@ -174,6 +234,51 @@ class SettingsPage(private val a: MainActivity) {
             rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
             rowL.addView(pillBox)
             sheetBox.addView(rowL, a.lp(bottom = 8))
+            // reminder sound type chips: adhkar/quran silent|voice, prayer silent|voice|adhan
+            val tkind = k
+            val labels = if (tkind == "prayer") listOf("rt_silent", "rt_voice", "rt_adhan") else listOf("rt_silent", "rt_voice")
+            sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+            chips(sheetBox, labels.map { a.s(it) }, Store.remType(a, tkind)) { w -> Store.setRemType(a, tkind, w); Reminders.scheduleAll(a) }
+            if (k == "prayer") {
+                val mz = a.text("", 13f, R.color.text_dim)
+                fun mzLabel() { mz.text = Reminders.MUEZZINS[Store.muezzin(a) - 1] }
+                mzLabel()
+                val mr = LinearLayout(a).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = a.rounded(a.col(R.color.surface_soft), 20)
+                    setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
+                    setOnClickListener { muezzinSheet { mzLabel() } }
+                }
+                mr.addView(a.text(a.s("muezzin"), 16f, R.color.text, 1)); mr.addView(mz, a.lp(top = 4))
+                sheetBox.addView(mr, a.lp(top = 12))
+                sheetBox.addView(a.text(a.s("adhan_len"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
+                chips(sheetBox, listOf(a.s("adhan_short"), a.s("adhan_full")), if (Store.adhanFull(a)) 1 else 0) { w -> Store.setAdhanFull(a, w == 1) }
+            }
+            if (k == "adhkar") {
+                for (which in listOf("morning", "evening")) {
+                    val tv = a.text("", 13f, R.color.text_dim)
+                    fun label() {
+                        val m = Store.adhkarMin(a, which)
+                        tv.text = if (m >= 0) a.fmtClock(m * 60000L, java.util.TimeZone.getTimeZone("UTC")) else a.s(if (which == "morning") "rem_adhkar_auto_m" else "rem_adhkar_auto_e")
+                    }
+                    label()
+                    val tr = LinearLayout(a).apply {
+                        orientation = LinearLayout.VERTICAL
+                        background = a.rounded(a.col(R.color.surface_soft), 20)
+                        setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
+                    }
+                    tr.addView(a.text(a.s(if (which == "morning") "morning_time" else "evening_time"), 16f, R.color.text, 1))
+                    tr.addView(tv, a.lp(top = 4))
+                    tr.setOnClickListener {
+                        val slots = (0 until 48).map { it * 30 }
+                        val utc = java.util.TimeZone.getTimeZone("UTC")
+                        Sheet.choose(a, a.s(if (which == "morning") "morning_time" else "evening_time"), slots.map { a.fmtClock(it * 60000L, utc) }, slots.indexOf(Store.adhkarMin(a, which)), 360) { w ->
+                            Store.setAdhkarMin(a, which, slots[w]); Reminders.scheduleAll(a); label()
+                        }
+                    }
+                    sheetBox.addView(tr, a.lp(top = 12))
+                }
+            }
             if (k == "quran") {
                 val tv = a.text("", 13f, R.color.text_dim)
                 fun label() { tv.text = a.fmtClock(Store.quranMin(a) * 60000L, java.util.TimeZone.getTimeZone("UTC")) }

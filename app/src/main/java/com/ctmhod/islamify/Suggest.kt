@@ -74,4 +74,21 @@ object Suggest {
         box.addView(a.text(s.caption, 13f, R.color.on_accent, 2).apply { maxLines = 4 }, a.lp(top = 10))
         return box
     }
+
+    /** Full-width dark-green strip: lime badge at the start, caption centered. */
+    fun strip(a: MainActivity, s: Sug): View {
+        val box = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = a.rounded(a.col(R.color.card_b), 32)
+            setPadding(a.dp(18), a.dp(24), a.dp(18), a.dp(20))
+            minimumHeight = a.dp(84)
+            pressable()
+            setOnClickListener { s.go(a) }
+        }
+        val badge = FrameLayout(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(R.color.lime)) } }
+        badge.addView(a.icon(s.icon, R.color.on_lime, 22), FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
+        box.addView(badge, LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
+        box.addView(a.text(s.caption, 15f, R.color.on_accent, 2).apply { maxLines = 3; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(44) })
+        return box
+    }
 }
