@@ -111,7 +111,12 @@ class QiblaPage(val a: MainActivity) {
                 val rm = FloatArray(9)
                 SensorManager.getRotationMatrixFromVector(rm, e.values)
                 val o = FloatArray(3)
+                SensorManager.getOrientation(rm, o)
                 val az = ((Math.toDegrees(o[0].toDouble()) + 360) % 360).toFloat()
+                var d = az - heading
+                if (d > 180) d -= 360
+                if (d < -180) d += 360
+                if (kotlin.math.abs(d) < 1f) return
                 heading = az
                 dial?.heading = az
                 dial?.invalidate()
