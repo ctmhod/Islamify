@@ -55,6 +55,10 @@ fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb 
 skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 pref() { adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -q "$1"; }
+xall() { dump; for pat in "$@"; do grep -q "$pat" /tmp/ui.xml || return 1; done; }
+xnot() { dump; ! grep -q "$1" /tmp/ui.xml; }
+xprayers() { dump; for p in "$@"; do grep -q "$p" /tmp/ui.xml || return 1; done; }
+extras_off() { ! pref 'name="approach_on"' && ! pref 'name="iqama_on"'; }
 gms() {
   dump
   if grep -q 'NO THANKS' /tmp/ui.xml; then tap_text "NO THANKS"; sleep 2; fi
@@ -64,6 +68,7 @@ gms() {
 }
 
 echo "== Prayer reminders sheet (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
 
 fresh
 skipob
@@ -72,15 +77,15 @@ gms
 tap_exact "Settings"; sleep 2
 tap_exact "Prayer time alerts"; sleep 2
 s sheet-all
-check "R1 sheet opens with master card" bash -c "dump; grep -q 'text=\"On\"' /tmp/ui.xml"
+check "R1 sheet opens with master card" xall 'text="On"'
 check "R2 selector label" has_text "Apply reminders to"
-check "R3 selector options" bash -c "dump; grep -q 'All prayers' /tmp/ui.xml && grep -q 'Custom' /tmp/ui.xml"
-check "R4 sound type options" bash -c "dump; grep -q 'Silent' /tmp/ui.xml && grep -q 'Voice' /tmp/ui.xml && grep -q 'Adhan' /tmp/ui.xml"
+check "R3 selector options" xall 'All prayers' 'Custom'
+check "R4 sound type options" xall 'Silent' 'Voice' 'Adhan'
 check "R5 muezzin card" has_text "Muezzin"
 check "R6 extra voice section" has_text "Extra voice reminders"
-check "R7 approach card" bash -c "dump; grep -q 'Prayer approaching' /tmp/ui.xml && grep -q 'Before the prayer time' /tmp/ui.xml && grep -q '15 min' /tmp/ui.xml"
-check "R8 iqama card" bash -c "dump; grep -q 'Iqama' /tmp/ui.xml && grep -q 'After the adhan' /tmp/ui.xml && grep -q '20 min' /tmp/ui.xml"
-check "R9 extras off by default" bash -c "! pref 'name=\"approach_on\"' && ! pref 'name=\"iqama_on\"'"
+check "R7 approach card" xall 'Prayer approaching' 'Before the prayer time' '15 min'
+check "R8 iqama card" xall 'Iqama' 'After the adhan' '20 min'
+check "R9 extras off by default" extras_off
 
 # approach toggle on, then change its minutes through the chip chooser
 tap_desc "tgl_approach"; sleep 2
@@ -98,12 +103,12 @@ check "R12 iqama toggle writes pref" pref 'name=\"iqama_on\" value=\"true\"'
 # custom mode: compact list, then the per-prayer sheet
 tap_exact "Custom"; sleep 2
 s sheet-custom
-check "R13 custom list shows five prayers" bash -c "dump; for p in Fajr Dhuhr Asr Maghrib Isha; do grep -q \"\\b$p\\b\" /tmp/ui.xml || exit 1; done"
-check "R14 custom list has no controls" bash -c "dump; ! grep -q 'Extra voice reminders' /tmp/ui.xml"
+check "R13 custom list shows five prayers" xprayers Fajr Dhuhr Asr Maghrib Isha
+check "R14 custom list has no controls" xnot 'Extra voice reminders'
 tap_exact "Fajr"; sleep 2
 s sheet-fajr
 check "R15 per-prayer sheet title" has_text "Fajr reminder"
-check "R16 per-prayer sheet has full controls" bash -c "dump; grep -q 'Muezzin' /tmp/ui.xml && grep -q 'Extra voice reminders' /tmp/ui.xml"
+check "R16 per-prayer sheet has full controls" xall 'Muezzin' 'Extra voice reminders'
 check "R17 fajr starts on the global values" has_text "25 min"
 tap_desc "tgl_master_prayer"; sleep 2
 check "R18 fajr master override writes pref" pref 'name=\"rem_on_p_fajr\" value=\"0\"'
@@ -122,11 +127,11 @@ dismiss
 tap_exact "الإعدادات"; sleep 2
 tap_exact "تنبيهات الصلاة"; sleep 2
 s sheet-ar
-check "R21 arabic sheet renders" bash -c "dump; grep -q 'تطبيق التنبيهات على' /tmp/ui.xml && grep -q 'جميع الصلوات' /tmp/ui.xml && grep -q 'مخصص' /tmp/ui.xml"
-check "R22 arabic extra cards" bash -c "dump; grep -q 'تنبيهات صوتية إضافية' /tmp/ui.xml && grep -q 'اقتربت الصلاة' /tmp/ui.xml && grep -q 'قد قامت الصلاة' /tmp/ui.xml && grep -q 'قبل دخول الوقت' /tmp/ui.xml && grep -q 'بعد الأذان' /tmp/ui.xml"
+check "R21 arabic sheet renders" xall 'تطبيق التنبيهات على' 'جميع الصلوات' 'مخصص'
+check "R22 arabic extra cards" xall 'تنبيهات صوتية إضافية' 'اقتربت الصلاة' 'قد قامت الصلاة' 'قبل دخول الوقت' 'بعد الأذان'
 tap_exact "مخصص"; sleep 2
 s sheet-custom-ar
-check "R23 arabic custom list" bash -c "dump; for p in الفجر الظهر العصر المغرب العشاء; do grep -q \"text=\\\"$p\\\"\" /tmp/ui.xml || exit 1; done"
+check "R23 arabic custom list" xprayers الفجر الظهر العصر المغرب العشاء
 tap_exact "الفجر"; sleep 2
 s sheet-fajr-ar
 check "R24 arabic per-prayer title" has_text "تنبيه الفجر"
@@ -135,3 +140,4 @@ back; sleep 1
 
 check "R25 no crash" nocrash
 echo "done"
+! grep -q '^FAIL' "$SHOTS/results.txt"
