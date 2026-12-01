@@ -49,10 +49,19 @@ PY
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
-tap_reminders_row() { local lbl=''${1:-Prayer time alerts}; for i in 1 2 3 4 5; do
+tap_reminders_row() { local lbl="${1:-Prayer time alerts}"; for i in 1 2 3 4 5; do
   dump
-  if grep -q "$lbl" /tmp/ui.xml; then
-    adb shell input swipe $((SW/2)) $((SH*5/8)) $((SW/2)) $((SH*3/8)) >/dev/null; sleep 1
+  y=$(python3 -c "
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(3))+int(m.group(5)))//2);break
+" "$lbl")
+  if [ -n "$y" ]; then
+    if [ "$y" -gt $((SH*4/5)) ]; then
+      adb shell input swipe $((SW/2)) $((SH/2)) $((SW/2)) $((SH/2 - SH/6)) 500 >/dev/null; sleep 1
+    fi
     tap_exact "$lbl" && return 0
   fi
   sc_dn
