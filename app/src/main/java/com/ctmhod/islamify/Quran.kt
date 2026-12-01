@@ -147,7 +147,7 @@ class QuranActivity : BaseActivity() {
 
         val body = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(40)) }
         val ay = Quran.ayahs(this, n)
-        val sp = Store.arabicSp(this) + 3f
+        val sp = Store.arabicSp(this) * 25f / 29f
         // one rounded card holds the bismillah and the whole verse flow
         val card = LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
@@ -173,10 +173,12 @@ class QuranActivity : BaseActivity() {
             text = sb
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
             setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context)
-            setLineSpacing(0f, 1.15f)
+            setLineSpacing(0f, 1.25f)
             textDirection = View.TEXT_DIRECTION_RTL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.START
+            gravity = Gravity.CENTER_HORIZONTAL
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
             setTextIsSelectable(false)
         }
         card.addView(tv, ui.lp())
