@@ -37,7 +37,7 @@ class AdhanService : Service() {
         val tapPi = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n: Notification = NotificationCompat.Builder(this, "adhan_fgs")
-            .setSmallIcon(R.drawable.ic_stat)
+            .setSmallIcon(R.drawable.ic_prayer)
             .setContentTitle(title)
             .setContentText(Reminders.MUEZZINS[muezzin - 1])
             .setContentIntent(tapPi)
