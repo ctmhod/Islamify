@@ -83,19 +83,19 @@ sug() { dump; grep -qE "Get ready|It is time|on.t forget|Read the|Time for your|
 # stddev of a thin strip across the top of the tab bar (above icons/pill): with real
 # blur the content edges behind the bar show through softened; a flat bar is ~0.
 bar_variance() { # $1 screenshot
-  # The G section runs right after the Arabic-reader checks; uiautomator dump can
-  # fail transiently (null root node), and a stale dump has no BlurBehindView node
-  # (the reader hides the tab bar), which used to read out as variance -1. Retry
-  # until the dump is fresh enough to contain the bar node; if the bar is truly
-  # gone, all retries miss and the python below prints -1 (a real FAIL).
+  # The release APK is R8-minified, so the bar's class name is obfuscated in UI
+  # dumps; the bar is located by its stable content-desc="tabbar" (set in
+  # MainActivity). Retry a few times in case uiautomator hiccups; if the bar is
+  # truly gone, all retries miss and the python below prints -1 (a real FAIL).
   local i
   for i in 1 2 3 4 5; do
     dump
-    if [ -s /tmp/ui.xml ] && grep -q 'class="com.ctmhod.islamify.BlurBehindView"' /tmp/ui.xml; then break; fi
+    if [ -s /tmp/ui.xml ] && grep -q 'content-desc="tabbar"' /tmp/ui.xml; then break; fi
     sleep 2
   done
-  if ! [ -s /tmp/ui.xml ] || ! grep -q 'class="com.ctmhod.islamify.BlurBehindView"' /tmp/ui.xml; then
-    echo "BAR-DIAG: ui.xml size=$([ -f /tmp/ui.xml ] && stat -c%s /tmp/ui.xml || echo MISSING) nodes=$(grep -c '<node' /tmp/ui.xml 2>/dev/null || echo 0) barhits=$(grep -c 'BlurBehindView' /tmp/ui.xml 2>/dev/null || echo 0) classes: $(grep -o 'class="[^"]*"' /tmp/ui.xml 2>/dev/null | sort -u | head -14 | tr '\n' ' ')" | tee -a "$SHOTS/results.txt"
+  if ! [ -s /tmp/ui.xml ] || ! grep -q 'content-desc="tabbar"' /tmp/ui.xml; then
+    echo "BAR-DIAG: ui.xml size=$([ -f /tmp/ui.xml ] && stat -c%s /tmp/ui.xml || echo MISSING) nodes=$(grep -o '<node' /tmp/ui.xml 2>/dev/null | wc -l) tabbar_hits=$(grep -o 'tabbar' /tmp/ui.xml 2>/dev/null | wc -l)" | tee -a "$SHOTS/results.txt"
+    cp /tmp/ui.xml "$SHOTS/ui-g-fail.xml" 2>/dev/null || true
   fi
   python3 - "$1" <<'PY'
 import re, sys, math, os
@@ -104,7 +104,7 @@ if not os.path.exists('/tmp/ui.xml'):
     print('-1'); sys.exit()
 x = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
 m = None
-for mm in re.finditer(r'<node[^>]*?class="com\.ctmhod\.islamify\.BlurBehindView"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+for mm in re.finditer(r'<node[^>]*?content-desc="tabbar"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
     m = mm; break
 if m is None:
     print('-1'); sys.exit()
