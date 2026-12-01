@@ -48,6 +48,7 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        try { Reminders.channel(this) } catch (e: Throwable) {}
         CityPicker.resumed(this)
         ob?.resumed()
         Updater.resumed(this)
@@ -177,7 +178,7 @@ class MainActivity : BaseActivity() {
     /** Home header: centered greeting and Hijri date, the suggestion strip, and a daily two-word dhikr chip on its end edge. */
     private fun homeHeader(): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(text(s("peace"), 40f, R.color.accent, 2).apply { gravity = Gravity.CENTER })
+        box.addView(text(s("peace"), 34f, R.color.accent, 2).apply { gravity = Gravity.CENTER; setSingleLine(true); androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 20, 34, 1, android.util.TypedValue.COMPLEX_UNIT_SP) })
         val h = hijriLine()
         if (h.isNotEmpty()) box.addView(text(h, 15f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }, lp(top = 6))
         val holder = FrameLayout(this)
