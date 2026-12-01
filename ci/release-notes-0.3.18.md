@@ -1,0 +1,1 @@
+- Fixed the Quran, Adhkar and Prayer tab icons so they keep their correct shapes.
