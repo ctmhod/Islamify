@@ -81,6 +81,7 @@ check "A4 no channel left on USAGE_NOTIFICATION" sh -c '! grep -q "usage=USAGE_N
 
 # A5: muezzin preview plays on the ALARM stream
 open_settings
+adb shell input swipe 160 520 160 180; sleep 1
 tapes "Prayer time alerts"; sleep 2
 dump; if ! grep -q 'text="On"' /tmp/ui.xml; then tap_desc "tgl_master_prayer"; sleep 2; fi
 tapes "Muezzin"; sleep 2
