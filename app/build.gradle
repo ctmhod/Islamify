@@ -16,7 +16,7 @@ android {
 
     sourceSets {
         main {
-            res.srcDirs = ['src/main/res', '../../shared-res']
+            res.srcDirs = ['src/main/res', '../shared-res']
         }
     }
 
