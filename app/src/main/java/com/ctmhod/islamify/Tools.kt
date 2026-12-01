@@ -40,10 +40,16 @@ class ToolsTab(val a: MainActivity) {
     fun page(titleKey: String, body: () -> View): View = page(titleKey, null, body)
 
     fun page(titleKey: String, sub: String?, body: () -> View): View {
-        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120)) }
+        // the header stays pinned; only the body scrolls (the back arrow is always reachable)
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), 0) }
         root.addView(backHeader(a.s(titleKey), sub), a.lp(bottom = 20))
-        root.addView(body())
-        return wrap(root)
+        val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, a.dp(120)) }
+        inner.addView(body())
+        val sv = ScrollView(a).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
+        sv.addView(inner, FrameLayout.LayoutParams(-1, -2))
+        a.blurOnScroll(sv)
+        root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
     }
 
     /** Title on the start side, round back button on the end side (matches the feature mockups). */
