@@ -145,8 +145,6 @@ object T {
         "sg_wird_after" to ("Don't forget your daily Quran wird" to "لا تنسى الورد اليومي"),
         "sg_quran" to ("Time to read the Quran" to "وقت ورد القرآن"),
         "wird_time" to ("Daily Quran time" to "وقت الورد اليومي"),
-        "quran_source" to ("Source of the Quran text" to "مصدر نص القرآن"),
-        "quran_source_sub" to ("Uthmani text from the Quran Foundation (quran.com). Font: Amiri Quran." to "النص العثماني من مؤسسة القرآن (quran.com). الخط: Amiri Quran."),
         "latest" to ("You are on the latest version" to "أنت على أحدث إصدار")
     )
 
