@@ -285,6 +285,12 @@ object Store {
     fun pmMode(c: Context) = prefs(c).getInt("pm_mode", 0) // 0 silent, 1 vibrate
     fun setPmMode(c: Context, v: Int) = prefs(c).edit().putInt("pm_mode", v).apply()
 
+    // quran listening
+    fun listenReciter(c: Context) = prefs(c).getString("ln_reciter", "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a") ?: "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a"
+    fun setListenReciter(c: Context, v: String) = prefs(c).edit().putString("ln_reciter", v).apply()
+    fun listenSurah(c: Context) = prefs(c).getInt("ln_surah", 1)
+    fun setListenSurah(c: Context, v: Int) = prefs(c).edit().putInt("ln_surah", v).apply()
+
     // screen extras
     fun seKeep(c: Context, k: String) = prefs(c).getBoolean("se_" + k, false)
     fun setSeKeep(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("se_" + k, v).apply()
