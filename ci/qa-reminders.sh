@@ -49,6 +49,14 @@ PY
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
+tap_reminders_row() { for i in 1 2 3 4 5; do
+  dump
+  if grep -q 'Prayer time alerts' /tmp/ui.xml; then
+    adb shell input swipe $((SW/2)) $((SH*5/8)) $((SW/2)) $((SH*3/8)) >/dev/null; sleep 1
+    tap_exact "Prayer time alerts" && return 0
+  fi
+  sc_dn
+done; return 1; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
@@ -86,7 +94,7 @@ skipob
 gms
 
 open_settings
-tapes "Prayer time alerts"; sleep 2
+tap_reminders_row; sleep 2
 dump; if ! grep -q 'text="On"' /tmp/ui.xml; then tap_desc "tgl_master_prayer"; sleep 2; fi
 s sheet-all
 check "R1 sheet opens with master card" xall 'text="On"'
