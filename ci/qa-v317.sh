@@ -135,7 +135,7 @@ tap_text "ناصر القطامي"; sleep 1; s d04-muezzin-picked
 check "D7 muezzin pref saved" pref 'muezzin" value="3"'
 back; sleep 1; back; sleep 1
 navtap 3 en; scroll_find "Adhkar alerts"; tap_text "Adhkar alerts"; sleep 2; s d05-adhkar-sheet
-check "D8 adhkar time rows" bash -c "grep -q 'Morning adhkar time' /tmp/ui.xml && grep -q 'Evening adhkar time' /tmp/ui.xml"
+dump; check "D8 adhkar time rows" bash -c "grep -q 'Morning adhkar time' /tmp/ui.xml && grep -q 'Evening adhkar time' /tmp/ui.xml"
 back; sleep 1
 
 echo "== N. Notification channels and a fired reminder"

@@ -88,11 +88,11 @@ object Quran {
 
 /** The green ayah-end medallion with the verse number. */
 class AyahSpan(private val num: String, private val fill: Int, private val ring: Int, private val ink: Int, private val tf: android.graphics.Typeface) : ReplacementSpan() {
-    override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int = (paint.textSize * 1.3f).toInt()
+    override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int = (paint.textSize * 0.95f).toInt()
     override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
-        val d = paint.textSize * 1.05f
-        val cx = x + paint.textSize * 0.65f
-        val cy = y - paint.textSize * 0.28f
+        val d = paint.textSize * 0.74f
+        val cx = x + paint.textSize * 0.47f
+        val cy = y - paint.textSize * 0.36f
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.style = Paint.Style.FILL; p.color = fill
         canvas.drawCircle(cx, cy, d / 2, p)
@@ -163,7 +163,7 @@ class QuranActivity : BaseActivity() {
         }
         val sb = SpannableStringBuilder()
         for ((i, t) in ay.withIndex()) {
-            sb.append(t).append(' ')
+            sb.append(t).append('\u00A0')
             val st = sb.length
             sb.append('\u00A0')
             sb.setSpan(AyahSpan(Quran.arDigits(i + 1), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -173,11 +173,10 @@ class QuranActivity : BaseActivity() {
             text = sb
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
             setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context)
-            setLineSpacing(0f, 1.4f)
+            setLineSpacing(0f, 1.15f)
             textDirection = View.TEXT_DIRECTION_RTL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.START
-            justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
             setTextIsSelectable(false)
         }
         card.addView(tv, ui.lp())
