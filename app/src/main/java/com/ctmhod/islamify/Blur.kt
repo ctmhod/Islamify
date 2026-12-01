@@ -5,20 +5,23 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
 import android.view.View
+import android.widget.FrameLayout
 
 /**
- * Frosted-glass background for the floating tab bar.
+ * Frosted-glass container for the floating tab bar: the bar's items are its children
+ * and it paints the frosted background beneath them.
  *
  * On Android 12+ (API 31) it snapshots the part of the page content sitting directly
  * behind the bar, downscales and blurs it, then paints it under a translucent scrim,
  * so cards scrolling under the bar show through softly. Below API 31 it paints only
  * the more opaque fallback scrim (translucent fallback, no blur).
  */
-class BlurBehindView(context: Context) : View(context) {
+class BlurBehindView(context: Context) : FrameLayout(context) {
+
+    init { setWillNotDraw(false) }
 
     /** The view whose content appears behind the bar (the page container). */
     var source: View? = null
@@ -33,7 +36,6 @@ class BlurBehindView(context: Context) : View(context) {
     private var pixels: IntArray = IntArray(0)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f }
-    private val path = Path()
     private val rect = RectF()
     private var dirty = true
 
@@ -58,23 +60,24 @@ class BlurBehindView(context: Context) : View(context) {
         refresh()
     }
 
+    // Painted before the children, so the bar's icons and labels sit on the frost.
+    // clipToOutline on this view cuts the paint (and children) to the rounded pill.
     override fun onDraw(canvas: Canvas) {
         if (dirty) {
             snapshot()
             dirty = false
         }
-        path.reset()
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        path.addRoundRect(rect, corner, corner, Path.Direction.CW)
-        canvas.clipPath(path)
         val realBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val b = bmp
         if (realBlur && b != null) canvas.drawBitmap(b, null, rect, paint)
         canvas.drawColor(if (realBlur) scrimBlur else scrimFallback)
         if (strokeColor != 0) {
             strokePaint.color = strokeColor
-            canvas.drawPath(path, strokePaint)
+            rect.inset(1f, 1f)
+            canvas.drawRoundRect(rect, corner, corner, strokePaint)
         }
+        super.onDraw(canvas)
     }
 
     private fun snapshot() {
