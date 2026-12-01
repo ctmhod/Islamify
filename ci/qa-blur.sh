@@ -309,7 +309,10 @@ echo "bar variance api$API light: $BV" | tee -a "$SHOTS/results.txt"
 if [ "$API" -ge 31 ]; then
   check "G1 real blur behind bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=3)}'"
 else
-  check "G1 translucent fallback bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=0 && v<3)}'"
+  # fallback tolerance: a correct 90% scrim still passes ~10% of the content behind it
+  # (text edges -> stddev up to ~5) and the strip can cross the selected-pill edge, so
+  # allow up to 8; a missing bar still prints -1 and a missing scrim stays ~20-40.
+  check "G1 translucent fallback bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=0 && v<8)}'"
 fi
 # dark theme via the app's own setting (works on every API level)
 tap_exact "الإعدادات" || tap_exact "Settings"; sleep 2
@@ -324,7 +327,7 @@ echo "bar variance api$API dark: $BVD" | tee -a "$SHOTS/results.txt"
 if [ "$API" -ge 31 ]; then
   check "G2 real blur behind bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=1.2)}'"
 else
-  check "G2 translucent fallback bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=0 && v<3)}'"
+  check "G2 translucent fallback bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=0 && v<8)}'"
 fi
 tap_exact "الإعدادات" || tap_exact "Settings"; sleep 2
 tap_exact "السمة" || tap_exact "Theme"; sleep 2
