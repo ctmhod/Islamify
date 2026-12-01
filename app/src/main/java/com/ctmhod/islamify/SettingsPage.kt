@@ -267,6 +267,7 @@ class SettingsPage(private val a: MainActivity) {
             pillBox.removeAllViews()
             val p = a.settingsPill(on)
             p.pressable()
+            p.contentDescription = "tgl_master_prayer"
             p.setOnClickListener {
                 pp.setOn(!pp.on())
                 Reminders.scheduleAll(a)
@@ -384,6 +385,7 @@ class SettingsPage(private val a: MainActivity) {
                 tglBox.removeAllViews()
                 val on = if (kind == "approach") pp.apprOn() else pp.iqOn()
                 val p = a.settingsPill(on); p.pressable()
+                p.contentDescription = "tgl_$kind"
                 p.setOnClickListener {
                     val now = if (kind == "approach") pp.apprOn() else pp.iqOn()
                     if (kind == "approach") pp.setApprOn(!now) else pp.setIqOn(!now)
