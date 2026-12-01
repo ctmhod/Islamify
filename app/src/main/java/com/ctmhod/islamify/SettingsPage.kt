@@ -249,8 +249,68 @@ class SettingsPage(private val a: MainActivity) {
                 }
                 mr.addView(a.text(a.s("muezzin"), 16f, R.color.text, 1)); mr.addView(mz, a.lp(top = 4))
                 sheetBox.addView(mr, a.lp(top = 12))
+                // per-prayer customization, directly under the muezzin card (approved v3 mockup)
+                val pp = LinearLayout(a).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = a.rounded(a.col(R.color.surface_soft), 20)
+                    setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
+                }
+                pp.addView(a.text(a.s("per_prayer"), 16f, R.color.text, 1))
+                pp.addView(a.text(listOf("fajr", "dhuhr", "asr", "maghrib", "isha").joinToString("، ") { a.s(it) }, 13f, R.color.text_dim), a.lp(top = 4))
+                // TODO: open the per-prayer overrides sheet (behavior pending product confirmation)
+                sheetBox.addView(pp, a.lp(top = 12))
                 sheetBox.addView(a.text(a.s("adhan_len"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
                 chips(sheetBox, listOf(a.s("adhan_short"), a.s("adhan_full")), if (Store.adhanFull(a)) 1 else 0) { w -> Store.setAdhanFull(a, w == 1) }
+                // extra voice reminders: "prayer approaching" and "iqama" (approved v3 mockup)
+                sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
+                fun extraCard(kind: String) {
+                    val title = a.s(if (kind == "approach") "appr_t" else "iqama_t")
+                    val card = LinearLayout(a).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                        background = a.rounded(a.col(R.color.surface_soft), 20)
+                        setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+                    }
+                    val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+                    txt.addView(a.text(title, 16f, R.color.text, 1))
+                    txt.addView(a.text(a.s(if (kind == "approach") "appr_sub" else "iqama_sub"), 13f, R.color.text_dim), a.lp(top = 4))
+                    card.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
+                    val chip = a.text("", 15f, R.color.on_accent, 2).apply {
+                        background = a.rounded(a.col(R.color.accent), 22)
+                        gravity = android.view.Gravity.CENTER
+                        setPadding(a.dp(12), a.dp(6), a.dp(12), a.dp(6)); pressable()
+                    }
+                    fun minLabel() {
+                        val m = if (kind == "approach") Store.approachMin(a) else Store.iqamaMin(a)
+                        chip.text = a.s("chip_min", a.dg(m))
+                    }
+                    minLabel()
+                    chip.setOnClickListener {
+                        val slots = (1..6).map { it * 5 }
+                        val cur = slots.indexOf(if (kind == "approach") Store.approachMin(a) else Store.iqamaMin(a))
+                        Sheet.choose(a, title, slots.map { a.s("chip_min", a.dg(it)) }, cur, 360) { w ->
+                            if (kind == "approach") Store.setApproachMin(a, slots[w]) else Store.setIqamaMin(a, slots[w])
+                            Reminders.scheduleAll(a); minLabel()
+                        }
+                    }
+                    card.addView(chip)
+                    val pillBox = FrameLayout(a)
+                    fun paintPill() {
+                        pillBox.removeAllViews()
+                        val on = if (kind == "approach") Store.approachOn(a) else Store.iqamaOn(a)
+                        val p = a.settingsPill(on); p.pressable()
+                        p.setOnClickListener {
+                            val now = if (kind == "approach") Store.approachOn(a) else Store.iqamaOn(a)
+                            if (kind == "approach") Store.setApproachOn(a, !now) else Store.setIqamaOn(a, !now)
+                            Reminders.scheduleAll(a); paintPill()
+                        }
+                        pillBox.addView(p)
+                    }
+                    paintPill()
+                    card.addView(pillBox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(10) })
+                    sheetBox.addView(card, a.lp(top = 8))
+                }
+                extraCard("approach")
+                extraCard("iqama")
             }
             if (k == "adhkar") {
                 for (which in listOf("morning", "evening")) {
