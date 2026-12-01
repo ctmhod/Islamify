@@ -90,6 +90,7 @@ tap_text "Settings"; sleep 2
 s settings
 check "L13 appearance section" has_text "Appearance"
 check "L14 times section" has_text "Prayer times"
+adb shell input swipe 160 500 160 150; sleep 1
 check "L15 about section" has_text "About"
 check "L16 no reminders section" xnot "Reminders"
 check "L17 no prayer alerts row" xnot "Prayer time alerts"
