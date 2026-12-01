@@ -302,7 +302,7 @@ class SettingsPage(private val a: MainActivity) {
         }
     }
 
-    private fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (e: Exception) { "?" }
+    private fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
 
     private fun open(url: String) {
         try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) {
