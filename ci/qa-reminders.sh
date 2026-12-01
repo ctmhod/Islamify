@@ -48,6 +48,7 @@ PY
   echo "NOT FOUND desc '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
@@ -84,7 +85,7 @@ fresh
 skipob
 gms
 
-tap_exact "Settings"; sleep 2
+open_settings
 tapes "Prayer time alerts"; sleep 2
 dump; if ! grep -q 'text="On"' /tmp/ui.xml; then tap_desc "tgl_master_prayer"; sleep 2; fi
 s sheet-all
@@ -134,11 +135,11 @@ back; sleep 1
 back; sleep 1
 
 # arabic spot check of the sheet
-tap_exact "Settings"; sleep 1
+open_settings
 tap_exact "Language"; sleep 2; tap_text "العربية"; sleep 3
 dismiss() { for i in 1 2 3; do dump; if grep -q 'السماح بالموقع' /tmp/ui.xml; then back; sleep 1; else break; fi; done; }
 dismiss
-tap_exact "الإعدادات"; sleep 2
+open_settings
 tapes "تنبيهات الصلاة"; sleep 2
 s sheet-ar
 check "R21 arabic sheet renders" xall 'تطبيق التنبيهات على' 'جميع الصلوات' 'مخصص'

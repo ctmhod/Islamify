@@ -10,6 +10,8 @@ import java.util.Locale
 class Dhikr(val id: String, val ar: String, val count: Int, val note: String?)
 
 object Store {
+    val ADHKAR_TYPES = listOf("morning", "evening", "after_prayer", "sleep", "wake_up")
+
     private fun prefs(c: Context) = c.getSharedPreferences("islamify", Context.MODE_PRIVATE)
 
     private var cache: Map<String, List<Dhikr>>? = null
@@ -19,7 +21,7 @@ object Store {
         val text = c.assets.open("adhkar.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val root = JSONObject(text)
         val map = HashMap<String, List<Dhikr>>()
-        for (k in listOf("morning", "evening")) {
+        for (k in ADHKAR_TYPES) {
             val arr = root.getJSONArray(k)
             val list = ArrayList<Dhikr>()
             for (i in 0 until arr.length()) {
@@ -181,4 +183,117 @@ object Store {
     fun setIqamaMinP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("iqama_min_p_$p", v).apply()
     fun obStep(c: Context) = prefs(c).getInt("ob_step", 0)
     fun setObStep(c: Context, v: Int) = prefs(c).edit().putInt("ob_step", v).apply()
+
+    // ---------- tools ----------
+
+    /** True only in the Lite build (display-only, no tools tab). */
+    fun isLite(c: Context) = c.packageName.endsWith(".lite")
+
+    private fun dayKey(off: Int = 0): String = dayStr(off).replace("-", "")
+
+    // prayer tracker: per-day 5-bit mask (fajr..isha), qada counter per month
+    val PRAYERS = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+    fun ptMask(c: Context, dayOff: Int = 0) = prefs(c).getInt("pt_" + dayKey(dayOff), 0)
+    fun ptDone(c: Context, p: Int, dayOff: Int = 0) = ptMask(c, dayOff) and (1 shl p) != 0
+    fun ptToggle(c: Context, p: Int, dayOff: Int = 0) {
+        val k = "pt_" + dayKey(dayOff)
+        prefs(c).edit().putInt(k, ptMask(c, dayOff) xor (1 shl p)).apply()
+    }
+
+    /** Consecutive days ending today (or yesterday if today is still empty) with all five prayers logged. */
+    fun ptStreak(c: Context): Int {
+        var off = if (ptMask(c, 0) == 31) 0 else 1
+        var n = 0
+        while (ptMask(c, off) == 31) { n++; off++ }
+        return n
+    }
+    fun ptBest(c: Context): Int {
+        val best = prefs(c).getInt("pt_best", 0)
+        val cur = ptStreak(c)
+        if (cur > best) { prefs(c).edit().putInt("pt_best", cur).apply(); return cur }
+        return best
+    }
+    fun ptQada(c: Context) = prefs(c).getInt("pt_qada_" + dayKey().substring(0, 6), 0)
+    fun ptLogQada(c: Context) {
+        val k = "pt_qada_" + dayKey().substring(0, 6)
+        prefs(c).edit().putInt(k, ptQada(c) + 1).apply()
+    }
+
+    // quran tracker: read pages / memorized verses / review (0-2 halves) / listening minutes, per day
+    fun qtGet(c: Context, k: String, dayOff: Int = 0) = prefs(c).getInt("qt_" + k + "_" + dayKey(dayOff), 0)
+    fun qtAdd(c: Context, k: String, v: Int, cap: Int, dayOff: Int = 0) {
+        val key = "qt_" + k + "_" + dayKey(dayOff)
+        prefs(c).edit().putInt(key, (qtGet(c, k, dayOff) + v).coerceAtMost(cap)).apply()
+    }
+    fun qtDayDone(c: Context, dayOff: Int = 0) =
+        qtGet(c, "read", dayOff) >= 5 && qtGet(c, "mem", dayOff) >= 15 && qtGet(c, "rev", dayOff) >= 1 && qtGet(c, "lis", dayOff) >= 20
+    fun qtStreak(c: Context): Int {
+        var off = if (qtDayDone(c, 0)) 0 else 1
+        var n = 0
+        while (qtDayDone(c, off)) { n++; off++ }
+        return n
+    }
+    fun qtBest(c: Context): Int {
+        val best = prefs(c).getInt("qt_best", 0)
+        val cur = qtStreak(c)
+        if (cur > best) { prefs(c).edit().putInt("qt_best", cur).apply(); return cur }
+        return best
+    }
+
+    // fasting: one flag per day
+    fun fsFasted(c: Context, dayOff: Int = 0) = prefs(c).getBoolean("fs_" + dayKey(dayOff), false)
+    fun fsToggle(c: Context, dayOff: Int = 0) {
+        val k = "fs_" + dayKey(dayOff)
+        prefs(c).edit().putBoolean(k, !fsFasted(c, dayOff)).apply()
+    }
+
+    // tasbih
+    fun tbDhikr(c: Context) = prefs(c).getInt("tb_dhikr", 0)
+    fun setTbDhikr(c: Context, v: Int) = prefs(c).edit().putInt("tb_dhikr", v).apply()
+    fun tbCount(c: Context) = prefs(c).getInt("tb_count", 0)
+    fun setTbCount(c: Context, v: Int) = prefs(c).edit().putInt("tb_count", v).apply()
+    fun tbTarget(c: Context) = prefs(c).getInt("tb_target", 33)
+    fun setTbTarget(c: Context, v: Int) = prefs(c).edit().putInt("tb_target", v).apply()
+    fun tbVib(c: Context) = prefs(c).getBoolean("tb_vib", true)
+    fun setTbVib(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tb_vib", v).apply()
+    fun tbSound(c: Context) = prefs(c).getBoolean("tb_sound", false)
+    fun setTbSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tb_sound", v).apply()
+    fun tbToday(c: Context) = prefs(c).getInt("tb_day_" + dayKey(), 0)
+    fun tbSession(c: Context) = prefs(c).getInt("tb_session_" + dayKey(), 1)
+
+    /** One count: session and day totals grow together. */
+    fun tbTick(c: Context) {
+        val e = prefs(c).edit()
+        e.putInt("tb_count", tbCount(c) + 1)
+        e.putInt("tb_day_" + dayKey(), tbToday(c) + 1)
+        e.apply()
+    }
+    fun tbReset(c: Context) {
+        val e = prefs(c).edit()
+        e.putInt("tb_count", 0)
+        e.putInt("tb_session_" + dayKey(), tbSession(c) + 1)
+        e.apply()
+    }
+
+    // prayer mode
+    fun pmOn(c: Context) = prefs(c).getBoolean("pm_on", false)
+    fun setPmOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("pm_on", v).apply()
+    fun pmPrayer(c: Context, p: String) = prefs(c).getBoolean("pm_p_" + p, true)
+    fun setPmPrayer(c: Context, p: String, v: Boolean) = prefs(c).edit().putBoolean("pm_p_" + p, v).apply()
+    fun pmMins(c: Context) = prefs(c).getInt("pm_mins", 20)
+    fun setPmMins(c: Context, v: Int) = prefs(c).edit().putInt("pm_mins", v.coerceIn(5, 90)).apply()
+    fun pmMode(c: Context) = prefs(c).getInt("pm_mode", 0) // 0 silent, 1 vibrate
+    fun setPmMode(c: Context, v: Int) = prefs(c).edit().putInt("pm_mode", v).apply()
+    fun pmPrevRinger(c: Context) = prefs(c).getInt("pm_prev_ringer", 2)
+    fun setPmPrevRinger(c: Context, v: Int) = prefs(c).edit().putInt("pm_prev_ringer", v).apply()
+
+    // quran listening
+    fun listenReciter(c: Context) = prefs(c).getString("ln_reciter", "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a") ?: "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a"
+    fun setListenReciter(c: Context, v: String) = prefs(c).edit().putString("ln_reciter", v).apply()
+    fun listenSurah(c: Context) = prefs(c).getInt("ln_surah", 1)
+    fun setListenSurah(c: Context, v: Int) = prefs(c).edit().putInt("ln_surah", v).apply()
+
+    // screen extras
+    fun seKeep(c: Context, k: String) = prefs(c).getBoolean("se_" + k, false)
+    fun setSeKeep(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("se_" + k, v).apply()
 }
