@@ -31,3 +31,5 @@ Requires Android 10 or later.
 - Surah metadata (app/src/main/assets/surahs.json): derived from the Tanzil Project's quran-data.xml (https://tanzil.net/res/text/metadata/), (C) 2007-2021 Tanzil Project, CC BY 3.0.
 - Amiri Quran font (app/src/main/assets/fonts/AmiriQuran-Regular.ttf): Amiri font by Khaled Hosny and the Amiri project (https://github.com/aliftype/amiri), licensed under the SIL Open Font License 1.1.
 - Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset rn0x/Adhkar-json (https://github.com/rn0x/Adhkar-json).
+- Adhan recordings (app/src/main/res/raw/adhan_full_1-15.m4a, adhan_ex_1-15.m4a): recited by the muezzins محمد قصاص، عمر هشام، ناصر القطامي، محمد جازي، عبدالله الزيلعي، مشاري العفاسي، سيد النقشبندي، محمد صديق، نصر الدين، عبد الباسط عبد الصمد، محمد رفعت، إسلام صبحي، علي ملا، رعد الكردي، منصور الزهراني. Recordings supplied by the app author; rights remain with their respective reciters.
+- Reminder voice clips (app/src/main/res/raw/voice_*.ogg): generated with text-to-speech (Charon voice).
