@@ -49,12 +49,15 @@ check "onboarding shows" has_text "Continue"
 skipob
 s 02-home
 check "home shows prayer times" has_text "Fajr"
+adb shell input swipe 160 520 160 180; sleep 1
 check "home shows Isha" has_text "Isha"
 
 tap_desc tab_adhkar; sleep 2
 s 03-adhkar
 check "adhkar tab" has_text "Morning Adhkar"
+adb shell input swipe 160 520 160 180; sleep 1
 check "adhkar five cards" has_text "Wake-up Adhkar"
+adb shell input swipe 160 180 160 520; sleep 1
 tap_text "Morning Adhkar"; sleep 2
 s 04-adhkar-reader
 check "adhkar reader opens" nocrash
@@ -71,7 +74,9 @@ back; sleep 1
 tap_desc tab_tools; sleep 2
 s 07-tools
 check "tools tab" has_text "Tools"
+adb shell input swipe 160 520 160 180; sleep 1
 check "tools grid full" has_text "Screen extras"
+adb shell input swipe 160 180 160 520; sleep 1
 open_settings
 s 08-settings
 check "settings via gear" has_text "Settings"
