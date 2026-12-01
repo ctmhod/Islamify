@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Tools tab QA (runs on API 29 and API 36): the 4th tab grid with its 8 cards,
+# settings via the gear, each feature page opening and a basic interaction,
+# and the 5-card adhkar tab including the new after-prayer reader.
+set -uo pipefail
+SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"; N=0
+PKG=com.ctmhod.islamify
+shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
+dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >>"$SHOTS/dump.log" 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+tap_text() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=(?:"([^"]*)"|\'([^\']*)\')[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in (m.group(1) or m.group(2) or ''):
+        print((int(m.group(3))+int(m.group(5)))//2,(int(m.group(4))+int(m.group(6)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
+  echo "NOT FOUND '$1'"; return 1
+}
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
+s() { N=$((N+1)); shot "t$(printf '%02d' $N)-$1.png"; }
+back() { adb shell input keyevent 4; sleep 1; }
+fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
+skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
+nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
+tool_back() { tap_desc tools_back; sleep 1; }
+
+adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
+fresh
+skipob
+s home
+
+# 1. tools grid
+tap_desc tab_tools; sleep 2
+s tools-grid
+check "tools tab opens" has_text "Tools"
+for t in "Qibla direction" "Prayer tracker" "Quran tracker" "Fasting tracker" "Listen to the Quran" "Digital tasbih" "Prayer mode" "Screen extras"; do
+  check "grid card: $t" has_text "$t"
+done
+
+# 2. settings via gear
+open_settings
+s tools-settings
+check "gear opens settings" has_text "Settings"
+tool_back
+check "back to grid" has_text "Digital tasbih"
+
+# 3. qibla
+tap_text "Qibla direction"; sleep 2
+s tool-qibla
+check "qibla page" has_text "Qibla direction"
+check "qibla no crash" nocrash
+tool_back
+
+# 4. prayer tracker
+tap_text "Prayer tracker"; sleep 2
+s tool-ptrack
+check "ptrack page" has_text "Today&#039;s prayers"
+check "ptrack has prayers" has_text "Fajr"
+tap_desc pt_fajr; sleep 1
+s tool-ptrack-logged
+check "ptrack no crash" nocrash
+tool_back
+
+# 5. quran tracker
+tap_text "Quran tracker"; sleep 2
+s tool-qtrack
+check "qtrack page" has_text "Reading"
+check "qtrack rows" has_text "Listening"
+tap_desc qt_qt_read; sleep 1
+check "qtrack no crash" nocrash
+tool_back
+
+# 6. fasting
+tap_text "Fasting tracker"; sleep 2
+s tool-fasting
+check "fasting page" has_text "This week"
+tap_desc fs_day_0; sleep 1
+s tool-fasting-marked
+check "fasting no crash" nocrash
+tool_back
+
+# 7. listening
+tap_text "Listen to the Quran"; sleep 2
+s tool-listen
+check "listen page" has_text "Reciter"
+check "listen has surahs" has_text "Al-Faatiha"
+tap_desc ln_surah_1; sleep 6
+s tool-listen-playing
+check "listen no crash" nocrash
+tool_back
+
+# 8. tasbih
+tap_text "Digital tasbih"; sleep 2
+s tool-tasbih
+check "tasbih page" has_text "Session"
+tap_desc tgl_tasbih; sleep 1
+s tool-tasbih-ticked
+check "tasbih no crash" nocrash
+tool_back
+
+# 9. prayer mode
+tap_text "Prayer mode"; sleep 2
+s tool-pmode
+check "pmode page" has_text "Prayer mode"
+tap_desc tgl_pmode; sleep 1
+s tool-pmode-on
+check "pmode no crash" nocrash
+tap_desc tgl_pmode; sleep 1
+tool_back
+
+# 10. extras
+tap_text "Screen extras"; sleep 2
+s tool-extras
+check "extras page" has_text "Screen extras"
+tap_desc tgl_se_keep_quran; sleep 1
+check "extras no crash" nocrash
+tool_back
+
+# 11. adhkar tab: 5 cards + after-prayer reader
+tap_desc tab_adhkar; sleep 2
+s adhkar-5
+check "adhkar morning" has_text "Morning Adhkar"
+check "adhkar evening" has_text "Evening Adhkar"
+check "adhkar after prayer" has_text "After-prayer Adhkar"
+check "adhkar sleep" has_text "Sleep Adhkar"
+check "adhkar wake up" has_text "Wake-up Adhkar"
+tap_text "After-prayer Adhkar"; sleep 2
+s adhkar-after-prayer
+check "after prayer reader" nocrash
+back; sleep 1
+
+check "no crash overall" nocrash
+echo "DONE"
