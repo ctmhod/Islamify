@@ -72,7 +72,7 @@ check "T5b An-Naas shows 6 verses" has_text "6"
 
 echo "== T6 Settings credit names Tanzil"
 restart; navtap 3; sleep 2
-scroll_find "Source of the Quran text"; s settings-credit
+scroll_find "Source of the Quran text"; scroll_find "Tanzil Project"; s settings-credit
 check "T6a credit row present" has_text "Source of the Quran text"
 check "T6b Tanzil credited with link and license" has_text "Tanzil Project (tanzil.net), CC BY 3.0"
 
