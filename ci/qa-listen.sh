@@ -32,6 +32,53 @@ for m in re.finditer(r'<node[^>]*?content-desc=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+
   if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
   echo "NOT FOUND desc '$1'"; return 1
 }
+tap_exact() {
+  dump
+  c=$(python3 -c "
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+" "$1")
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped exact '$1'"; return 0; fi
+  echo "NOT FOUND exact '$1'"; return 1
+}
+# tap a row that may sit under the floating tab bar: slow-drag it clear first, never fling
+tap_row() { local lbl="$1"; for i in 1 2 3 4 5; do
+  dump
+  y=$(python3 -c "
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(3))+int(m.group(5)))//2);break
+" "$lbl")
+  if [ -n "$y" ]; then
+    if [ "$y" -gt $((SH*4/5)) ]; then
+      adb shell input swipe $((SW/2)) $((SH/2)) $((SW/2)) $((SH/2 - SH/6)) 500 >/dev/null; sleep 1
+    fi
+    tap_exact "$lbl" && return 0
+  fi
+  sc_dn
+done; return 1; }
+tap_row() { local lbl="$1"; for i in 1 2 3 4 5; do
+  dump
+  y=$(python3 -c "
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(3))+int(m.group(5)))//2);break
+" "$lbl")
+  if [ -n "$y" ]; then
+    if [ "$y" -gt $((SH*4/5)) ]; then
+      adb shell input swipe $((SW/2)) $((SH/2)) $((SW/2)) $((SH/2 - SH/6)) 500 >/dev/null; sleep 1
+    fi
+    tap_exact "$lbl" && return 0
+  fi
+  sc_dn
+done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
@@ -78,22 +125,25 @@ check "L6 playback on USAGE_MEDIA" grep -q 'usage=USAGE_MEDIA' "$SHOTS/dumpsys-a
 check "L7 playback not on USAGE_ALARM" sh -c '! grep -q "usage=USAGE_ALARM" "$SHOTS/dumpsys-audio.txt"'
 s playing
 
-# download surah 3: the file lands on disk and the row icon flips to the done state
+# download surah 112 (a few seconds of audio; early surahs are far too large for CI):
+# the file lands on disk and the row icon flips to the done state
 tap_desc ln_stop_1 >/dev/null 2>&1; sleep 1
-tap_desc ln_dl_3; sleep 3
+for i in $(seq 1 40); do dump; grep -q 'ln_dl_112' /tmp/ui.xml && break; sc_dn; done
+tap_desc ln_dl_112; sleep 3
 ok=0; for i in $(seq 1 30); do
-  if adb shell run-as $PKG sh -c 'ls files/listen/*/003.mp3' 2>/dev/null | grep -q 003; then ok=1; break; fi
+  if adb shell run-as $PKG sh -c 'ls files/listen/*/112.mp3' 2>/dev/null | grep -q 112; then ok=1; break; fi
   sleep 3
 done
 [ $ok -eq 1 ] && echo "PASS L8 download lands on disk" | tee -a "$SHOTS/results.txt" || echo "FAIL L8 download lands on disk" | tee -a "$SHOTS/results.txt"
-back; sleep 1
-tap_desc tab_tools; sleep 1
-for i in 1 2 3 4 5; do tap_text "Listen to the Quran" && break; sc_dn; done; sleep 2
-check "L9 downloaded row shows done icon" has_text 'ln_done_3'
+# hardware back exits the app from a sub-page; use the in-page back arrow
+tap_desc tools_back; sleep 1
+tap_row "Listen to the Quran"; sleep 2
+for i in $(seq 1 40); do dump; grep -q 'ln_done_112' /tmp/ui.xml && break; sc_dn; done
+check "L9 downloaded row shows done icon" has_text 'ln_done_112'
 s downloaded
 
 # play the downloaded surah: source must be the local file
-tap_desc ln_surah_3; sleep 3
+tap_desc ln_surah_112; sleep 3
 check "L10 downloaded surah plays from file" wait_pref 'name="dbg_listen_src">file<'
 
 check "L11 no crash" nocrash
