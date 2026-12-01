@@ -30,7 +30,7 @@ back() { adb shell input keyevent 4; sleep 1; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/com.ctmhod.islamify.MainActivity >/dev/null; sleep 4; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 xnot() { dump; ! grep -q "$1" /tmp/ui.xml; }
-relaunch() { adb shell am start -n $PKG/com.ctmhod.islamify.MainActivity >/dev/null; sleep 2; }
+relaunch() { adb shell am start --activity-clear-top -n $PKG/com.ctmhod.islamify.MainActivity >/dev/null; sleep 2; }
 
 echo "== Islamify Lite QA (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb install -r "$APK" | tee -a "$SHOTS/results.txt"
