@@ -148,7 +148,7 @@ object T {
         "clock_fmt" to ("Clock format" to "نظام الساعة"),
         "fmt_12" to ("12-hour" to "12 ساعة"),
         "fmt_24" to ("24-hour" to "24 ساعة"),
-        "after_dur" to ("in %1$s" to "بعد %1$s"),
+        "after_dur" to ("in %1\$s" to "بعد %1\$s"),
         "latest" to ("You are on the latest version" to "أنت على أحدث إصدار")
     )
 
