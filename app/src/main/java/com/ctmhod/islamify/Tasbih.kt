@@ -180,7 +180,7 @@ class TasbihPage(val a: MainActivity) {
             try {
                 val v = a.getSystemService(Vibrator::class.java)
                 if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE))
-                @Suppress("DEPRECATION") else v.vibrate(18)
+                else { @Suppress("DEPRECATION") v.vibrate(18) }
             } catch (e: Throwable) { ErrorLog.write(a, "tasbih", e) }
         }
         if (Store.tbSound(a)) {
