@@ -63,6 +63,7 @@ PY
 
 SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
 echo "== Dhikr chip (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
 
 fresh
 skipob
@@ -95,3 +96,4 @@ check "D5 chip advances on rotation" bash -c "[ $i4 -ge 0 ] && [ $i4 -eq $(( (i3
 
 check "D6 no crash" nocrash
 echo "done"
+! grep -q '^FAIL' "$SHOTS/results.txt"
