@@ -107,56 +107,72 @@ class AyahSpan(private val num: String, private val fill: Int, private val ring:
 }
 
 class QuranActivity : BaseActivity() {
+    companion object {
+        // Temporary real-theme reading toggle for this screen only; never stored, reset on close.
+        var tempDark: Boolean? = null
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) tempDark = null
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val n = intent.getIntExtra("n", 1).coerceIn(1, 114)
         val sur = Quran.surahs(this)[n - 1]
         Store.markQuranOpened(this)
         if (n == 18) Store.markKahf(this)
-        val dark = Store.readDark(this)
-        val root = LinearLayout(this).apply {
+        val effDark = tempDark ?: nightNow()
+        val ui = if (tempDark == null) this else dayNight(effDark)
+        val root = LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
-            if (dark) setBackgroundColor(col(R.color.accent))
-            else background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(col(R.color.bg_top), col(R.color.bg_bottom)))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(ui.col(R.color.bg_top), ui.col(R.color.bg_bottom)))
             setPadding(0, dp(12), 0, 0)
         }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
-        val back = circleButton(this, R.drawable.ic_back, if (dark) R.color.lime else R.color.surface, if (dark) R.color.on_lime else R.color.accent, 44)
+        val top = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        val back = circleButton(ui, R.drawable.ic_back, R.color.surface, R.color.accent, 44)
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
         top.addView(back)
         val ar = Store.lang(this) == "ar"
-        val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tcol.addView(text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, if (dark) R.color.on_accent else R.color.accent, 2))
-        tcol.addView(text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, if (dark) R.color.on_accent else R.color.text_dim, 1).apply { if (dark) alpha = 0.75f }, lp(top = 2))
+        val tcol = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL }
+        tcol.addView(ui.text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.accent, 2))
+        tcol.addView(ui.text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, R.color.text_dim, 1), ui.lp(top = 2))
         top.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
-        val mode = circleButton(this, if (dark) R.drawable.ic_sun else R.drawable.ic_moon, if (dark) R.color.lime else R.color.surface, if (dark) R.color.on_lime else R.color.accent, 44)
-        mode.setOnClickListener { Store.setReadDark(this, !dark); recreate() }
+        val mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface, R.color.accent, 44)
+        mode.setOnClickListener { tempDark = !effDark; recreate() }
         top.addView(mode)
         root.addView(top)
 
-        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(40)) }
+        val body = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(40)) }
         val ay = Quran.ayahs(this, n)
         val sp = Store.arabicSp(this) + 3f
+        // one rounded card holds the bismillah and the whole verse flow
+        val card = LinearLayout(ui).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ui.rounded(ui.col(R.color.surface), 22)
+            setPadding(dp(20), dp(18), dp(20), dp(20))
+        }
         if (sur.bismillah) {
-            body.addView(TextView(this).apply {
+            card.addView(TextView(ui).apply {
                 text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-                setTextColor(col(if (dark) R.color.on_accent else R.color.text)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
-            }, lp(bottom = 10))
+                setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
+            }, ui.lp(bottom = 10))
         }
         val sb = SpannableStringBuilder()
         for ((i, t) in ay.withIndex()) {
             sb.append(t).append(' ')
             val st = sb.length
             sb.append('\u00A0')
-            sb.setSpan(AyahSpan(Quran.arDigits(i + 1), col(R.color.lime), col(R.color.accent), col(R.color.on_lime), Fonts.medium(this)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(AyahSpan(Quran.arDigits(i + 1), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             sb.append(' ')
         }
-        val tv = TextView(this).apply {
+        val tv = TextView(ui).apply {
             text = sb
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-            setTextColor(col(if (dark) R.color.on_accent else R.color.text)); typeface = Fonts.quran(context)
+            setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context)
             setLineSpacing(0f, 1.4f)
             textDirection = View.TEXT_DIRECTION_RTL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -164,8 +180,9 @@ class QuranActivity : BaseActivity() {
             justificationMode = Layout.JUSTIFICATION_MODE_INTER_WORD
             setTextIsSelectable(false)
         }
-        body.addView(tv, lp())
-        val sv = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
+        card.addView(tv, ui.lp())
+        body.addView(card, ui.lp())
+        val sv = ScrollView(ui).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
         sv.addView(body, FrameLayout.LayoutParams(-1, -2))
         root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)

@@ -86,13 +86,28 @@ object Store {
     fun tashkeel(c: Context) = prefs(c).getBoolean("tashkeel", true)
     fun setTashkeel(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tashkeel", v).apply()
 
-    // clock: true = 24-hour, false = 12-hour
-    fun hour24(c: Context) = prefs(c).getBoolean("hour24", false)
+    // clock: true = 24-hour, false = 12-hour. An explicit Settings choice always wins; without one the
+    // default follows the region: the saved prayer location's country (via its timezone), else the device.
+    private val H12 = setOf("AG","AL","AR","AS","AU","BB","BD","BH","BM","BN","BO","BS","BT","CA","CL","CO","CR","CU","CY","DJ","DM","DO","DZ","EC","EG","EH","ER","ET","FJ","FM","GD","GH","GM","GR","GT","GU","GY","HK","HN","IN","IQ","JM","JO","KH","KI","KN","KP","KR","KW","KY","LB","LC","LR","LS","LY","MH","MO","MP","MR","MW","MX","MY","NA","NI","NZ","OM","PA","PE","PG","PH","PK","PR","PS","PW","QA","SA","SB","SD","SG","SL","SO","SS","SV","SY","SZ","TC","TD","TN","TO","TT","TW","UM","US","UY","VC","VE","VG","VI","VU","WS","YE","ZM","AE")
+    fun hour24(c: Context): Boolean {
+        val p = prefs(c)
+        if (p.contains("hour24")) return p.getBoolean("hour24", false)
+        if (hasCity(c)) return try { android.icu.util.TimeZone.getRegion(cityTz(c)) !in H12 } catch (e: Throwable) { android.text.format.DateFormat.is24HourFormat(c) }
+        return android.text.format.DateFormat.is24HourFormat(c)
+    }
     fun setHour24(c: Context, v: Boolean) = prefs(c).edit().putBoolean("hour24", v).apply()
 
-    // comfortable reading: dark cards in the dhikr and Quran readers
-    fun readDark(c: Context) = prefs(c).getBoolean("read_dark", false)
-    fun setReadDark(c: Context, v: Boolean) = prefs(c).edit().putBoolean("read_dark", v).apply()
+    // reminder sound per ui kind: adhkar/quran 0 silent, 1 voice; prayer 0 silent, 1 voice, 2 adhan
+    fun remType(c: Context, k: String) = prefs(c).getInt("remtype_$k", 0)
+    fun setRemType(c: Context, k: String, v: Int) = prefs(c).edit().putInt("remtype_$k", v).apply()
+    // chosen muezzin 1..15 and adhan length (false = short excerpt, true = full)
+    fun muezzin(c: Context) = prefs(c).getInt("muezzin", 1).coerceIn(1, 15)
+    fun setMuezzin(c: Context, v: Int) = prefs(c).edit().putInt("muezzin", v).apply()
+    fun adhanFull(c: Context) = prefs(c).getBoolean("adhan_full", false)
+    fun setAdhanFull(c: Context, v: Boolean) = prefs(c).edit().putBoolean("adhan_full", v).apply()
+    // adhkar reminder times (minutes of day); -1 = automatic (Fajr+20 / Asr+10)
+    fun adhkarMin(c: Context, k: String) = prefs(c).getInt("adhkar_min_$k", -1)
+    fun setAdhkarMin(c: Context, k: String, v: Int) = prefs(c).edit().putInt("adhkar_min_$k", v).apply()
 
     // location
     fun hasCity(c: Context) = prefs(c).contains("city_lat")
