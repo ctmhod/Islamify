@@ -22,6 +22,8 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // debug-only QA hook: --es fs_debug_hijri 1448-1-12 renders/schedules as if today were that date
+        if (BuildConfig.DEBUG) intent.getStringExtra("fs_debug_hijri")?.let { Store.setFsDebugHijri(this, if (it == "off") "" else it) }
         tab = savedInstanceState?.getInt("tab", 0) ?: 0
         if (!Store.onboarded(this)) showWelcome() else showShell()
     }

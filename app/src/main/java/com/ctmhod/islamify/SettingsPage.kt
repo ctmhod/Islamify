@@ -448,9 +448,38 @@ class SettingsPage(private val a: MainActivity) {
             rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
             rowL.addView(pillBox)
             sheetBox.addView(rowL, a.lp(bottom = 8))
-            // reminder sound type chips: adhkar/quran silent|voice
-            sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
-            chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
+            if (k == "fast") {
+                // evening-before toggles for the two recommended-fast categories
+                for (which in listOf("monthu", "white")) {
+                    val pb = FrameLayout(a)
+                    fun refresh() {
+                        val on = if (which == "monthu") Store.fastMonThu(a) else Store.fastWhite(a)
+                        pb.removeAllViews()
+                        val p = a.settingsPill(on)
+                        p.pressable()
+                        p.contentDescription = "tgl_fast_$which"
+                        p.setOnClickListener {
+                            if (which == "monthu") Store.setFastMonThu(a, !Store.fastMonThu(a)) else Store.setFastWhite(a, !Store.fastWhite(a))
+                            Reminders.scheduleAll(a)
+                            refresh()
+                        }
+                        pb.addView(p)
+                    }
+                    refresh()
+                    val rl = LinearLayout(a).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                        background = a.rounded(a.col(R.color.surface_soft), 20)
+                        setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+                    }
+                    rl.addView(a.text(a.s(if (which == "monthu") "fs_mon_thu" else "fs_white"), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+                    rl.addView(pb)
+                    sheetBox.addView(rl, a.lp(top = 12))
+                }
+            } else {
+                // reminder sound type chips: adhkar/quran silent|voice
+                sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+                chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
+            }
             if (k == "adhkar") {
                 for (which in listOf("morning", "evening")) {
                     val tv = a.text("", 13f, R.color.text_dim)
