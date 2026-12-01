@@ -79,25 +79,24 @@ sug() { dump; grep -qE "Get ready|It is time|on.t forget|Read the|Time for your|
 
 # stddev of a thin strip across the top of the tab bar (above icons/pill): with real
 # blur the content edges behind the bar show through softened; a flat bar is ~0.
-bar_variance() { # $1 screenshot, $2 density
+bar_variance() { # $1 screenshot
   dump
-  python3 - "$1" "$2" <<'PY'
+  python3 - "$1" <<'PY'
 import re, sys, math
 from PIL import Image
 x = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
 m = None
-for mm in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
-    if mm.group(1) in ("Home", "الرئيسية"): m = mm; break
+for mm in re.finditer(r'<node[^>]*?class="com\.ctmhod\.islamify\.BlurBehindView"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+    m = mm; break
 if m is None:
     print('-1'); sys.exit()
-y1 = int(m.group(3))
+l, t, r, b = map(int, m.group(1, 2, 3, 4))
 img = Image.open(sys.argv[1]).convert('RGB')
 W, H = img.size
-dp = float(sys.argv[2]) / 160.0
-bar_top = y1 - 35 * dp
-xa = int(16 * dp + 36 * dp); xb = W - xa
-ya = int(bar_top + 2 * dp); yb = int(bar_top + 7 * dp)
-if ya < 0 or yb > H or xa >= xb:
+h = b - t; w = r - l
+ya = t + int(h * 0.04); yb = t + int(h * 0.12)   # thin strip above the icons
+xa = l + int(w * 0.12); xb = r - int(w * 0.12)   # clear of the rounded corners
+if ya < 0 or yb > H or xa >= xb or ya >= yb:
     print('-1'); sys.exit()
 vals = []
 for y in range(ya, yb):
@@ -158,7 +157,6 @@ echo "API $API" | tee -a "$SHOTS/results.txt"
 adb install -r new.apk
 adb logcat -c
 SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); SW=${SZ%x*}; SH=${SZ#*x}
-DENS=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
 navtap() { local i=$1; [ "$2" = "ar" ] && i=$((3-i)); adb shell input tap $(( SW*(2*i+1)/8 )) $(( SH*94/100 )); sleep 2; }
 
 echo "== A. English: home header + tabs"
@@ -176,13 +174,13 @@ navtap 2 en; sleep 1; s a03-quran
 check "A9 quran list" has_text "Faatiha"
 
 echo "== B. Quran reader: wide fixed card, inner scroll, soft fade"
-tap_text "Al-Baqarah"; sleep 3; s b01-reader-top; cap reader
-check "B1 reader title" has_text "Al-Baqarah"
+tap_text "Al-Baqara"; sleep 3; s b01-reader-top; cap reader
+check "B1 reader title" has_text "Al-Baqara"
 check "B2 bismillah at top" bash -c "grep -q 'بِسْمِ' /tmp/ui.xml"
 adb shell input swipe $(( SW/2 )) $(( SH*60/100 )) $(( SW/2 )) $(( SH*30/100 )) 300; sleep 1
 adb shell input swipe $(( SW/2 )) $(( SH*60/100 )) $(( SW/2 )) $(( SH*30/100 )) 300; sleep 2
 s b02-reader-scrolled
-check "B3 header fixed while text scrolls" has_text "Al-Baqarah"
+check "B3 header fixed while text scrolls" has_text "Al-Baqara"
 check "B4 bismillah scrolled away inside card" bash -c "! grep -q 'بِسْمِ' /tmp/ui.xml"
 RV=$(reader_metrics "$SHOTS/$(ls $SHOTS | grep b02-reader-scrolled)")
 echo "reader metrics (top mid bottom corners): $RV" | tee -a "$SHOTS/results.txt"
@@ -269,32 +267,41 @@ tap_exact "الرئيسية" || tap_exact "Home"; sleep 2
 adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*35/100 )) 300; sleep 1
 adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*35/100 )) 300; sleep 2
 s g01-bar-light
-BV=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g01-bar-light)" "$DENS")
-tries=0
-while [ "$(awk -v v=$BV 'BEGIN{print (v>=0 && v<3) ? 1 : 0}')" = "1" ] && [ $tries -lt 2 ]; do
-  adb shell input swipe $(( SW/2 )) $(( SH*55/100 )) $(( SW/2 )) $(( SH*40/100 )) 300; sleep 2
-  s g01b-bar-light
-  BV=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g01b-bar-light)" "$DENS")
-  tries=$((tries+1))
-done
+BV=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g01-bar-light)")
+if [ "$API" -ge 31 ]; then
+  tries=0
+  while [ "$(awk -v v=$BV 'BEGIN{print (v>=0 && v<3) ? 1 : 0}')" = "1" ] && [ $tries -lt 2 ]; do
+    adb shell input swipe $(( SW/2 )) $(( SH*55/100 )) $(( SW/2 )) $(( SH*40/100 )) 300; sleep 2
+    s g01b-bar-light
+    BV=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g01b-bar-light)")
+    tries=$((tries+1))
+  done
+fi
 echo "bar variance api$API light: $BV" | tee -a "$SHOTS/results.txt"
 if [ "$API" -ge 31 ]; then
   check "G1 real blur behind bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=3)}'"
 else
   check "G1 translucent fallback bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=0 && v<3)}'"
 fi
-adb shell cmd uimode night yes
-adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+# dark theme via the app's own setting (works on every API level)
+tap_exact "الإعدادات" || tap_exact "Settings"; sleep 2
+tap_exact "السمة" || tap_exact "Theme"; sleep 2
+tap_text "داكن" || tap_text "Dark"; sleep 3
+tap_exact "الرئيسية" || tap_exact "Home"; sleep 2
 adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*35/100 )) 300; sleep 1
 adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*35/100 )) 300; sleep 2
 s g02-bar-dark
-BVD=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g02-bar-dark)" "$DENS")
+BVD=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g02-bar-dark)")
 echo "bar variance api$API dark: $BVD" | tee -a "$SHOTS/results.txt"
 if [ "$API" -ge 31 ]; then
   check "G2 real blur behind bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=1.2)}'"
+else
+  check "G2 translucent fallback bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=0 && v<3)}'"
 fi
-adb shell cmd uimode night no
-s g03-quran-tab
+tap_exact "الإعدادات" || tap_exact "Settings"; sleep 2
+tap_exact "السمة" || tap_exact "Theme"; sleep 2
+tap_text "تلقائي" || tap_text "Auto"; sleep 3
+s g03-restored
 check "G3 no crash in blur section" nocrash
 
 echo "== U. upgrade from 0.3.19"
