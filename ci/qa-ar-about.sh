@@ -20,6 +20,20 @@ PY
 }
 scroll_find() { for i in 1 2 3 4 5 6; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; return 1; }
 has_text() { dump; grep -qF "$1" /tmp/ui.xml; }
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 no_text() { ! has_text "$1"; }
 
@@ -37,7 +51,7 @@ adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
 
 # --- Arabic UI ---
 seed ar
-tap_text "الإعدادات"; sleep 2
+open_settings
 check "arabic settings opens" has_text "اللغة"
 check "About heading found after scroll" scroll_find "حول"
 shot ar-01-about.png
@@ -53,7 +67,7 @@ check "no English Contact developer left" no_text "Contact developer"
 
 # --- English UI regression ---
 seed en
-tap_text "Settings"; sleep 2
+open_settings
 check "english settings opens" has_text "Language"
 check "English About heading found" scroll_find "About"
 shot en-01-about.png

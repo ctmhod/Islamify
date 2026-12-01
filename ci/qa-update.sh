@@ -19,6 +19,21 @@ PY
   echo "NOT FOUND '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
+
 r() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/update-results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/update-results.txt"; fi; }
 adb shell am force-stop $PKG
 adb shell pm clear $PKG
@@ -27,7 +42,7 @@ tap_text "Continue"; sleep 1
 tap_text "Skip"; sleep 1
 tap_text "Skip"; sleep 1
 tap_text "Start"; sleep 2
-tap_text "Settings"; sleep 2
+open_settings
 for i in 1 2 3 4 5 6; do has_text "Check updates" && break; adb shell input swipe 540 1500 540 500 250; sleep 1; done
 tap_text "Check updates"; sleep 6
 shot 20-update-available.png

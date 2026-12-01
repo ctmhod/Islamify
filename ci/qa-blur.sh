@@ -57,6 +57,20 @@ PY
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe $(( SW/2 )) $(( SH*75/100 )) $(( SW/2 )) $(( SH*25/100 )) 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe $(( SW/2 )) $(( SH*25/100 )) $(( SW/2 )) $(( SH*75/100 )) 250; sleep 1; done; return 1; }
 scroll_top() { for i in 1 2 3 4 5 6; do adb shell input swipe $(( SW/2 )) $(( SH*25/100 )) $(( SW/2 )) $(( SH*75/100 )) 250; sleep 0.5; done; sleep 1; }
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
@@ -315,7 +329,7 @@ else
   check "G1 translucent fallback bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=0 && v<8)}'"
 fi
 # dark theme via the app's own setting (works on every API level)
-tap_exact "الإعدادات" || tap_exact "Settings"; sleep 2
+open_settings
 tap_exact "السمة" || tap_exact "Theme"; sleep 2
 tap_text "داكن" || tap_text "Dark"; sleep 3
 tap_exact "الرئيسية" || tap_exact "Home"; sleep 2
@@ -329,7 +343,7 @@ if [ "$API" -ge 31 ]; then
 else
   check "G2 translucent fallback bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=0 && v<8)}'"
 fi
-tap_exact "الإعدادات" || tap_exact "Settings"; sleep 2
+open_settings
 tap_exact "السمة" || tap_exact "Theme"; sleep 2
 tap_text "تلقائي" || tap_text "Auto"; sleep 3
 s g03-restored
