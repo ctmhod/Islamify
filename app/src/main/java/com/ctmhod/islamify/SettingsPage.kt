@@ -113,9 +113,6 @@ class SettingsPage(private val a: MainActivity) {
                 Store.setHindi(a, which == 1); a.recreate()
             }
         }
-        row(a.s("tashkeel"), a.s(if (Store.tashkeel(a)) "shown" else "hidden")) {
-            Store.setTashkeel(a, !Store.tashkeel(a)); build()
-        }
         row(a.s("text_size"), sizes[Store.sizeChoice(a)]) {
             Sheet.choose(a, a.s("text_size"), sizes.toList(), Store.sizeChoice(a)) { which ->
                 Store.setSizeChoice(a, which); build()
