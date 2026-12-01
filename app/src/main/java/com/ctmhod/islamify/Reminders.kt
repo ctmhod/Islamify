@@ -7,7 +7,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
 import java.util.Calendar
 
@@ -25,7 +27,9 @@ object Reminders {
         when (kind) {
             "morning", "evening" -> for (off in 0..2) {
                 val d = Prayer.day(c, off, now)
-                val t = if (kind == "morning") d.fajr + 20 * 60000L else d.asr + 10 * 60000L
+                val cm = Store.adhkarMin(c, kind)
+                val t = if (cm >= 0) Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, off); set(Calendar.HOUR_OF_DAY, cm / 60); set(Calendar.MINUTE, cm % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+                    else if (kind == "morning") d.fajr + 20 * 60000L else d.asr + 10 * 60000L
                 if (t > now) return t to ""
             }
             "quran" -> {
@@ -39,11 +43,46 @@ object Reminders {
         return null
     }
 
-    fun channel(c: Context) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nm = c.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CH, c.s("reminders"), NotificationManager.IMPORTANCE_DEFAULT))
+    val MUEZZINS = listOf("محمد قصاص", "عمر هشام", "ناصر القطامي", "محمد جازي", "عبدالله الزيلعي", "مشاري العفاسي",
+        "سيد النقشبندي", "محمد صديق", "نصر الدين", "عبد الباسط عبد الصمد", "محمد رفعت", "إسلام صبحي",
+        "علي ملا", "رعد الكردي", "منصور الزهراني")
+    private fun raw(c: Context, name: String) = c.resources.getIdentifier(name, "raw", c.packageName)
+    fun adhanFullRes(c: Context, i: Int) = raw(c, "adhan_full_$i")
+    fun adhanExRes(c: Context, i: Int) = raw(c, "adhan_ex_$i")
+    private fun uri(c: Context, res: Int) = android.net.Uri.parse("android.resource://${c.packageName}/$res")
+
+    /** Channel id for a reminder kind under the current type choice. */
+    fun channelId(c: Context, kind: String, extra: String = ""): String = when (kind) {
+        "prayer" -> when (Store.remType(c, "prayer")) {
+            1 -> "rm_prayer_voice_$extra"
+            2 -> if (Store.adhanFull(c)) "rm_prayer_silent" else "rm_prayer_adhan_${Store.muezzin(c)}"
+            else -> "rm_prayer_silent"
         }
+        "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rm_${kind}_voice" else "rm_adhkar_silent"
+        else -> if (Store.remType(c, "quran") == 1) "rm_quran_voice" else "rm_quran_silent"
+    }
+
+    fun channel(c: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = c.getSystemService(NotificationManager::class.java)
+        val aa = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+        fun mk(id: String, name: String, imp: Int, res: Int = 0) {
+            if (nm.getNotificationChannel(id) != null) return
+            val ch = NotificationChannel(id, name, imp)
+            if (res != 0) ch.setSound(uri(c, res), aa) else ch.setSound(null, null)
+            nm.createNotificationChannel(ch)
+        }
+        val low = NotificationManager.IMPORTANCE_LOW; val def = NotificationManager.IMPORTANCE_DEFAULT
+        mk("rm_prayer_silent", c.s("prayer"), low)
+        for (p in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) mk("rm_prayer_voice_$p", c.s("prayer") + " - " + c.s(p), def, raw(c, "voice_$p"))
+        for (i in 1..15) mk("rm_prayer_adhan_$i", c.s("prayer") + " - " + MUEZZINS[i - 1], NotificationManager.IMPORTANCE_HIGH, adhanExRes(c, i))
+        mk("rm_adhkar_silent", c.s("adhkar"), low)
+        mk("rm_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
+        mk("rm_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
+        mk("rm_quran_silent", c.s("quran"), low)
+        mk("rm_quran_voice", c.s("quran"), def, raw(c, "voice_wird"))
+        mk("adhan_fgs", c.s("adhan_playing"), low)
+        // the old shared "reminders" channel is left alone on upgrade; it just stops being used
     }
 
     fun scheduleAll(c: Context) {
@@ -65,9 +104,13 @@ object Reminders {
             "quran" -> c.s("n_quran_t") to c.s("n_quran_b")
             else -> c.s("n_prayer_t", c.s(extra)) to c.s("n_prayer_b")
         }
+        val ui = if (kind == "prayer") "prayer" else if (kind == "quran") "quran" else "adhkar"
+        if (kind == "prayer" && Store.remType(c, "prayer") == 2 && Store.adhanFull(c)) {
+            try { ContextCompat.startForegroundService(c, Intent(c, AdhanService::class.java).putExtra("muezzin", Store.muezzin(c)).putExtra("title", title)) } catch (e: Throwable) { ErrorLog.write(c, "adhan", e) }
+        }
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = NotificationCompat.Builder(c, CH)
-            .setSmallIcon(R.drawable.ic_prayer).setContentTitle(title).setContentText(body)
+        val n = NotificationCompat.Builder(c, channelId(c, kind, extra))
+            .setSmallIcon(R.drawable.ic_prayer).setPriority(NotificationCompat.PRIORITY_DEFAULT).setContentTitle(title).setContentText(body)
             .setContentIntent(open).setAutoCancel(true).build()
         try { c.getSystemService(NotificationManager::class.java).notify(200 + kinds.indexOf(kind), n) } catch (e: Throwable) { ErrorLog.write(c, "notify", e) }
     }

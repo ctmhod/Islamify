@@ -71,7 +71,7 @@ object T {
         "quran_soon" to ("The Quran reader with recitation, translation and tafsir is next." to "قارئ القرآن مع التلاوة والترجمة والتفسير هو التالي."),
         "prayer_soon" to ("Prayer times, adhan and reminders are next." to "مواقيت الصلاة والأذان والتذكيرات هي التالية."),
         "welcome" to ("Welcome" to "أهلًا بك"),
-        "welcome_text" to ("Islamify is your calm daily companion for adhkar, the Quran and prayer. Free and without ads." to "إسلاميفاي رفيقك الهادئ كل يوم للأذكار والقرآن والصلاة. مجاني وبلا إعلانات."),
+        "welcome_text" to ("Your daily companion for adhkar, the Quran and prayer. Calm, free, and without ads." to "رفيقك اليومي للأذكار والقرآن والصلاة. هادئ، مجاني، وبلا إعلانات."),
         "get_started" to ("Get Started" to "ابدأ الآن"),
         "language" to ("Language" to "اللغة"),
         "arabic" to ("العربية" to "العربية"),
@@ -149,7 +149,21 @@ object T {
         "fmt_12" to ("12-hour" to "12 ساعة"),
         "fmt_24" to ("24-hour" to "24 ساعة"),
         "after_dur" to ("in %1\$s" to "بعد %1\$s"),
-        "latest" to ("You are on the latest version" to "أنت على أحدث إصدار")
+        "latest" to ("You are on the latest version" to "أنت على أحدث إصدار"),
+        "home" to ("Home" to "الرئيسية"),
+        "rem_type" to ("Reminder sound" to "نوع التذكير"),
+        "rt_silent" to ("Silent" to "صامت"),
+        "rt_voice" to ("Voice" to "صوت"),
+        "rt_adhan" to ("Adhan" to "أذان"),
+        "muezzin" to ("Muezzin" to "المؤذن"),
+        "muezzin_pick" to ("Choose the muezzin" to "اختر المؤذن"),
+        "adhan_len" to ("Adhan length" to "طول الأذان"),
+        "adhan_short" to ("Short excerpt" to "مقطع قصير"),
+        "adhan_full" to ("Full adhan" to "الأذان كامل"),
+        "morning_time" to ("Morning adhkar time" to "وقت أذكار الصباح"),
+        "evening_time" to ("Evening adhkar time" to "وقت أذكار المساء"),
+        "adhan_playing" to ("Adhan" to "الأذان"),
+        "stop" to ("Stop" to "إيقاف")
     )
 
     fun get(key: String, lang: String): String {

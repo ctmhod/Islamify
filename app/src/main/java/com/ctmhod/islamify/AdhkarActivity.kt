@@ -25,6 +25,12 @@ import android.view.animation.PathInterpolator
 import kotlin.math.abs
 
 class AdhkarActivity : BaseActivity() {
+    companion object {
+        // Temporary real-theme reading toggle for this screen only; never stored, reset on close.
+        var tempDark: Boolean? = null
+    }
+    private var effDark = false
+    private lateinit var ui: android.content.Context
     private lateinit var type: String
     private lateinit var list: List<Dhikr>
     private lateinit var pager: ViewPager2
@@ -35,18 +41,20 @@ class AdhkarActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         type = intent.getStringExtra("type") ?: "morning"
         list = Store.load(this)[type]!!
+        effDark = tempDark ?: nightNow()
+        ui = if (tempDark == null) this else dayNight(effDark)
 
-        val root = LinearLayout(this).apply {
+        val root = LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(col(R.color.bg_top), col(R.color.bg_bottom)))
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(ui.col(R.color.bg_top), ui.col(R.color.bg_bottom)))
             setPadding(0, dp(12), 0, dp(12))
         }
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(4)) }
-        val back = circleButton(this, R.drawable.ic_back, R.color.surface, R.color.accent, 44)
+        val top = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(4)) }
+        val back = circleButton(ui, R.drawable.ic_back, R.color.surface, R.color.accent, 44)
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
         top.addView(back)
-        top.addView(text(s(type), 24f, R.color.accent, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        top.addView(ui.text(s(type), 24f, R.color.accent, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
         root.addView(top)
 
         pager = ViewPager2(this)
@@ -88,7 +96,11 @@ class AdhkarActivity : BaseActivity() {
         outState.putInt("page", pager.currentItem)
     }
 
-    override fun onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        if (isFinishing) tempDark = null
+        super.onDestroy()
+    }
 
     private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
     private fun shown(t: String) = if (Store.tashkeel(this)) t else plain(t)
@@ -138,46 +150,44 @@ class AdhkarActivity : BaseActivity() {
         override fun getItemViewType(position: Int) = if (position < list.size) 0 else 1
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val dark = Store.readDark(this@AdhkarActivity)
-            val cardCol = if (dark) R.color.card_b else R.color.surface
-            val page = FrameLayout(this@AdhkarActivity).apply {
+            val page = FrameLayout(ui).apply {
                 layoutParams = ViewGroup.LayoutParams(-1, -1)
                 setPadding(dp(20), dp(8), dp(20), 0)
             }
             fun layer(startEnd: Int, top: Int, bottom: Int, alpha: Float) {
-                val v = View(this@AdhkarActivity).apply { background = rounded(col(cardCol), 32); this.alpha = alpha }
+                val v = View(ui).apply { background = rounded(ui.col(R.color.surface), 32); this.alpha = alpha }
                 page.addView(v, FrameLayout.LayoutParams(-1, -1).apply { setMargins(dp(startEnd), dp(top), dp(startEnd), dp(bottom)) })
             }
             layer(14, 14, 14, 0.6f)
             layer(28, 28, 0, 0.35f)
-            val card = LinearLayout(this@AdhkarActivity).apply {
+            val card = LinearLayout(ui).apply {
                 orientation = LinearLayout.VERTICAL
-                background = rounded(col(cardCol), 32)
+                background = rounded(ui.col(R.color.surface), 32)
                 elevation = dp(4).toFloat()
                 setPadding(dp(20), dp(20), dp(20), dp(16))
             }
             page.addView(card, FrameLayout.LayoutParams(-1, -1).apply { bottomMargin = dp(28) })
             val h = VH(page)
             if (viewType == 0) {
-                h.indexPill = text("", 18f, R.color.on_lime, 2).apply {
+                h.indexPill = ui.text("", 18f, R.color.on_lime, 2).apply {
                     gravity = Gravity.CENTER
-                    background = rounded(col(R.color.lime), 24)
+                    background = rounded(ui.col(R.color.lime), 24)
                     setPadding(dp(24), dp(10), dp(24), dp(10))
                 }
                 card.addView(h.indexPill, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
-                h.basm = TextView(this@AdhkarActivity).apply {
+                h.basm = TextView(ui).apply {
                     typeface = Fonts.quran(context)
-                    setTextColor(col(if (dark) R.color.lime else R.color.accent))
+                    setTextColor(ui.col(R.color.accent))
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
                     gravity = Gravity.CENTER
                     textDirection = View.TEXT_DIRECTION_RTL
                     visibility = View.GONE
                 }
                 card.addView(h.basm, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
-                val box = FrameLayout(this@AdhkarActivity)
-                h.ar = TextView(this@AdhkarActivity).apply {
+                val box = FrameLayout(ui)
+                h.ar = TextView(ui).apply {
                     typeface = Fonts.quran(context)
-                    setTextColor(col(if (dark) R.color.on_accent else R.color.text))
+                    setTextColor(ui.col(R.color.text))
                     gravity = Gravity.CENTER
                     setLineSpacing(0f, 1.2f)
                     textDirection = View.TEXT_DIRECTION_RTL
@@ -185,39 +195,39 @@ class AdhkarActivity : BaseActivity() {
                 }
                 box.addView(h.ar, FrameLayout.LayoutParams(-1, -1))
                 card.addView(box, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(14); bottomMargin = dp(10) })
-                h.note = text("", 12f, if (dark) R.color.on_accent else R.color.text_dim).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL; if (dark) alpha = 0.75f }
+                h.note = ui.text("", 12f, R.color.text_dim).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL }
                 card.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2); bottomMargin = dp(6) })
-                h.div = View(this@AdhkarActivity).apply { setBackgroundColor(if (dark) 0x33FFFFFF else col(R.color.track)) }
+                h.div = View(ui).apply { setBackgroundColor(ui.col(R.color.track)) }
                 card.addView(h.div, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(6) })
-                h.counter = text("", 17f, if (dark) R.color.lime else R.color.accent, 2).apply { gravity = Gravity.CENTER }
+                h.counter = ui.text("", 17f, R.color.accent, 2).apply { gravity = Gravity.CENTER }
                 card.addView(h.counter, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
-                h.bar = ProgressBar(this@AdhkarActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    progressTintList = ColorStateList.valueOf(col(if (dark) R.color.lime else R.color.accent))
-                    progressBackgroundTintList = ColorStateList.valueOf(if (dark) 0x33FFFFFF else col(R.color.track))
+                h.bar = ProgressBar(ui, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    progressTintList = ColorStateList.valueOf(ui.col(R.color.accent))
+                    progressBackgroundTintList = ColorStateList.valueOf(ui.col(R.color.track))
                 }
                 card.addView(h.bar, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(12) })
-                val row = LinearLayout(this@AdhkarActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                h.share = circleButton(this@AdhkarActivity, R.drawable.ic_share, if (dark) R.color.lime else R.color.surface_soft, if (dark) R.color.on_lime else R.color.accent, 44)
+                val row = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                h.share = circleButton(ui, R.drawable.ic_share, R.color.surface_soft, R.color.accent, 44)
                 row.addView(h.share)
-                row.addView(text(s("tap_hint"), 13f, if (dark) R.color.on_accent else R.color.text_dim).apply { gravity = Gravity.CENTER; if (dark) alpha = 0.75f }, LinearLayout.LayoutParams(0, -2, 1f))
-                h.mode = circleButton(this@AdhkarActivity, if (dark) R.drawable.ic_sun else R.drawable.ic_moon, if (dark) R.color.lime else R.color.surface_soft, if (dark) R.color.on_lime else R.color.accent, 44)
-                h.mode!!.setOnClickListener { Store.setReadDark(this@AdhkarActivity, !Store.readDark(this@AdhkarActivity)); recreate() }
+                row.addView(ui.text(s("tap_hint"), 13f, R.color.text_dim).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
+                h.mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface_soft, R.color.accent, 44)
+                h.mode!!.setOnClickListener { tempDark = !effDark; recreate() }
                 row.addView(h.mode, LinearLayout.LayoutParams(dp(44), dp(44)))
                 card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             } else {
                 card.gravity = Gravity.CENTER
-                val circle = FrameLayout(this@AdhkarActivity).apply {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(R.color.lime)) }
+                val circle = FrameLayout(ui).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.col(R.color.lime)) }
                 }
-                circle.addView(icon(R.drawable.ic_check, R.color.on_lime, 56), FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+                circle.addView(ui.icon(R.drawable.ic_check, R.color.on_lime, 56), FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
                 card.addView(circle, LinearLayout.LayoutParams(dp(120), dp(120)))
-                h.doneTitle = text("", 28f, if (dark) R.color.lime else R.color.accent, 2).apply { gravity = Gravity.CENTER }
+                h.doneTitle = ui.text("", 28f, R.color.accent, 2).apply { gravity = Gravity.CENTER }
                 card.addView(h.doneTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
-                h.doneSub = text("", 16f, if (dark) R.color.on_accent else R.color.text_dim).apply { gravity = Gravity.CENTER; if (dark) alpha = 0.75f }
+                h.doneSub = ui.text("", 16f, R.color.text_dim).apply { gravity = Gravity.CENTER }
                 card.addView(h.doneSub, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-                h.again = text("", 17f, if (dark) R.color.on_lime else R.color.on_accent, 2).apply {
+                h.again = ui.text("", 17f, R.color.on_accent, 2).apply {
                     gravity = Gravity.CENTER
-                    background = rounded(col(if (dark) R.color.lime else R.color.accent), 28)
+                    background = rounded(ui.col(R.color.accent), 28)
                     setPadding(dp(28), dp(14), dp(28), dp(14))
                     pressable()
                 }

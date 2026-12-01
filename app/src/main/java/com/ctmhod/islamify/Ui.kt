@@ -76,6 +76,18 @@ fun Context.fmtClock(ms: Long, tz: TimeZone? = null): String {
     return dg(f.format(Date(ms)))
 }
 
+/** True when the app is currently in night mode. */
+fun Context.nightNow(): Boolean =
+    resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+/** A copy of this context forced into day or night, so theme colors resolve to that mode (temporary reading-screen toggle). */
+fun Context.dayNight(night: Boolean): Context {
+    val cfg = Configuration(resources.configuration)
+    cfg.uiMode = (cfg.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+        (if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
+    return createConfigurationContext(cfg)
+}
+
 open class BaseActivity : AppCompatActivity() {
     /** The phone CALL key has no meaning here; consuming it avoids an Android framework crash. */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
