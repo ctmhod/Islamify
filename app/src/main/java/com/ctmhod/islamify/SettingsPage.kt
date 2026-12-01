@@ -145,7 +145,6 @@ class SettingsPage(private val a: MainActivity) {
         }
         header(a.s("about"))
         row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
-        row(a.s("quran_source"), a.s("quran_source_sub")) {}
         row(a.s("source_code"), "github.com/ctmhod/Islamify") { open("https://github.com/ctmhod/Islamify") }
         row(a.s("report_issue"), "github.com/ctmhod/Islamify/issues") { open("https://github.com/ctmhod/Islamify/issues/new") }
         row(a.s("developer"), a.s("dev_sub")) { open("https://t.me/ctmhod") }

@@ -70,11 +70,14 @@ tap_text "An-Naas"; sleep 2; s naas
 check "T5a An-Naas opened via search" has_text "An-Naas"
 check "T5b An-Naas shows 6 verses" has_text "6"
 
-echo "== T6 Settings credit names Tanzil"
+echo "== T6 credits live in the repo, not in the app"
 restart; navtap 3; sleep 2
-scroll_find "Source of the Quran text"; scroll_find "Tanzil Project"; s settings-credit
-check "T6a credit row present" has_text "Source of the Quran text"
-check "T6b Tanzil credited with link and license" has_text "Tanzil Project (tanzil.net), CC BY 3.0"
+scroll_find "Source code"; s settings-about
+check "T6a no credit row in Settings" bash -c "! grep -q 'Source of the Quran text' /tmp/ui.xml"
+check "T6b no Tanzil credit in Settings" bash -c "! grep -q 'Tanzil' /tmp/ui.xml"
+check "T6c repo credit present" bash -c "grep -q 'Tanzil Project' README.md && grep -q 'CC BY 3.0\|Creative Commons Attribution 3.0' README.md"
+check "T6d notice kept inside quran.txt" bash -c "grep -q 'Tanzil' app/src/main/assets/quran.txt"
+check "T6e Amiri font credit in repo" bash -c "grep -q 'Amiri' README.md"
 
 check "T7 no crash" nocrash
 echo "== done" | tee -a "$SHOTS/results.txt"
