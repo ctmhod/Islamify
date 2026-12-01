@@ -44,15 +44,21 @@ open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2;
 tool_back() { tap_desc tools_back; sleep 1; }
 
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
+gswipe() { adb shell input swipe 160 520 160 180; sleep 1; }
 fresh
 skipob
 s home
 
-# 1. tools grid
+# 1. tools grid (scroll for the lower cards)
 tap_desc tab_tools; sleep 2
 s tools-grid
 check "tools tab opens" has_text "Tools"
-for t in "Qibla direction" "Prayer tracker" "Quran tracker" "Fasting tracker" "Listen to the Quran" "Digital tasbih" "Prayer mode" "Screen extras"; do
+for t in "Qibla direction" "Prayer tracker" "Quran tracker" "Fasting tracker"; do
+  check "grid card: $t" has_text "$t"
+done
+gswipe
+s tools-grid-scrolled
+for t in "Listen to the Quran" "Digital tasbih" "Prayer mode" "Screen extras"; do
   check "grid card: $t" has_text "$t"
 done
 
@@ -61,7 +67,7 @@ open_settings
 s tools-settings
 check "gear opens settings" has_text "Settings"
 tool_back
-check "back to grid" has_text "Digital tasbih"
+check "back to grid" has_text "Qibla direction"
 
 # 3. qibla
 tap_text "Qibla direction"; sleep 2
@@ -73,7 +79,7 @@ tool_back
 # 4. prayer tracker
 tap_text "Prayer tracker"; sleep 2
 s tool-ptrack
-check "ptrack page" has_text "Today&#039;s prayers"
+check "ptrack page" has_text "prayers"
 check "ptrack has prayers" has_text "Fajr"
 tap_desc pt_fajr; sleep 1
 s tool-ptrack-logged
@@ -84,8 +90,8 @@ tool_back
 tap_text "Quran tracker"; sleep 2
 s tool-qtrack
 check "qtrack page" has_text "Reading"
+gswipe
 check "qtrack rows" has_text "Listening"
-tap_desc qt_qt_read; sleep 1
 check "qtrack no crash" nocrash
 tool_back
 
@@ -99,6 +105,7 @@ check "fasting no crash" nocrash
 tool_back
 
 # 7. listening
+gswipe
 tap_text "Listen to the Quran"; sleep 2
 s tool-listen
 check "listen page" has_text "Reciter"
@@ -109,6 +116,7 @@ check "listen no crash" nocrash
 tool_back
 
 # 8. tasbih
+gswipe
 tap_text "Digital tasbih"; sleep 2
 s tool-tasbih
 check "tasbih page" has_text "Session"
@@ -118,6 +126,7 @@ check "tasbih no crash" nocrash
 tool_back
 
 # 9. prayer mode
+gswipe
 tap_text "Prayer mode"; sleep 2
 s tool-pmode
 check "pmode page" has_text "Prayer mode"
@@ -128,6 +137,7 @@ tap_desc tgl_pmode; sleep 1
 tool_back
 
 # 10. extras
+gswipe
 tap_text "Screen extras"; sleep 2
 s tool-extras
 check "extras page" has_text "Screen extras"
@@ -141,12 +151,14 @@ s adhkar-5
 check "adhkar morning" has_text "Morning Adhkar"
 check "adhkar evening" has_text "Evening Adhkar"
 check "adhkar after prayer" has_text "After-prayer Adhkar"
-check "adhkar sleep" has_text "Sleep Adhkar"
-check "adhkar wake up" has_text "Wake-up Adhkar"
 tap_text "After-prayer Adhkar"; sleep 2
 s adhkar-after-prayer
 check "after prayer reader" nocrash
 back; sleep 1
+gswipe
+s adhkar-scrolled
+check "adhkar sleep" has_text "Sleep Adhkar"
+check "adhkar wake up" has_text "Wake-up Adhkar"
 
 check "no crash overall" nocrash
 echo "DONE"

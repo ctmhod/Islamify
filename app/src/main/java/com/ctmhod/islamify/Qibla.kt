@@ -28,7 +28,7 @@ class QiblaPage(val a: MainActivity) {
     private val KAABA_LAT = 21.4225
     private val KAABA_LON = 39.8262
 
-    fun view(): View = ToolsTab(a).page("qibla") { body() }
+    fun view(): View = ToolsTab(a).page("tool_qibla") { body() }
 
     private fun body(): View {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
