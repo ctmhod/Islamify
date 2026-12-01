@@ -113,19 +113,19 @@ object Reminders {
     /** Channel id for a reminder kind under the current type choice. */
     fun channelId(c: Context, kind: String, extra: String = ""): String = when (kind) {
         "prayer" -> when (effType(c, extra)) {
-            1 -> "rm_prayer_voice_$extra"
-            2 -> if (effAdhanFull(c, extra)) "rm_prayer_silent" else "rm_prayer_adhan_${effMuezzin(c, extra)}"
-            else -> "rm_prayer_silent"
+            1 -> "rma_prayer_voice_$extra"
+            2 -> if (effAdhanFull(c, extra)) "rma_prayer_silent" else "rma_prayer_adhan_${effMuezzin(c, extra)}"
+            else -> "rma_prayer_silent"
         }
-        "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rm_${kind}_voice" else "rm_adhkar_silent"
-        "approach", "iqama" -> "rm_${kind}_voice_$extra"
-        else -> if (Store.remType(c, "quran") == 1) "rm_quran_voice" else "rm_quran_silent"
+        "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_silent"
+        "approach", "iqama" -> "rma_${kind}_voice_$extra"
+        else -> if (Store.remType(c, "quran") == 1) "rma_quran_voice" else "rma_quran_silent"
     }
 
     fun channel(c: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = c.getSystemService(NotificationManager::class.java)
-        val aa = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+        val aa = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
         fun mk(id: String, name: String, imp: Int, res: Int = 0) {
             if (nm.getNotificationChannel(id) != null) return
             val ch = NotificationChannel(id, name, imp)
@@ -133,18 +133,18 @@ object Reminders {
             nm.createNotificationChannel(ch)
         }
         val low = NotificationManager.IMPORTANCE_LOW; val def = NotificationManager.IMPORTANCE_DEFAULT
-        mk("rm_prayer_silent", c.s("prayer"), low)
+        mk("rma_prayer_silent", c.s("prayer"), low)
         for (p in prayers) {
-            mk("rm_prayer_voice_$p", c.s("prayer") + " - " + c.s(p), def, raw(c, "voice_$p"))
-            mk("rm_approach_voice_$p", c.s("approach") + " - " + c.s(p), def, raw(c, "approach_$p"))
-            mk("rm_iqama_voice_$p", c.s("iqama") + " - " + c.s(p), def, raw(c, "iqama_$p"))
+            mk("rma_prayer_voice_$p", c.s("prayer") + " - " + c.s(p), def, raw(c, "voice_$p"))
+            mk("rma_approach_voice_$p", c.s("approach") + " - " + c.s(p), def, raw(c, "approach_$p"))
+            mk("rma_iqama_voice_$p", c.s("iqama") + " - " + c.s(p), def, raw(c, "iqama_$p"))
         }
-        for (i in 1..15) mk("rm_prayer_adhan_$i", c.s("prayer") + " - " + MUEZZINS[i - 1], NotificationManager.IMPORTANCE_HIGH, adhanExRes(c, i))
-        mk("rm_adhkar_silent", c.s("adhkar"), low)
-        mk("rm_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
-        mk("rm_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
-        mk("rm_quran_silent", c.s("quran"), low)
-        mk("rm_quran_voice", c.s("quran"), def, raw(c, "voice_wird"))
+        for (i in 1..15) mk("rma_prayer_adhan_$i", c.s("prayer") + " - " + MUEZZINS[i - 1], NotificationManager.IMPORTANCE_HIGH, adhanExRes(c, i))
+        mk("rma_adhkar_silent", c.s("adhkar"), low)
+        mk("rma_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
+        mk("rma_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
+        mk("rma_quran_silent", c.s("quran"), low)
+        mk("rma_quran_voice", c.s("quran"), def, raw(c, "voice_wird"))
         mk("adhan_fgs", c.s("adhan_playing"), low)
         // the old shared "reminders" channel is left alone on upgrade; it just stops being used
     }
