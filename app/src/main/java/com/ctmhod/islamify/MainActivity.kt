@@ -43,9 +43,14 @@ class MainActivity : BaseActivity() {
     }
 
     fun openTab(i: Int) { tab = i; render() }
+
+    /** Set while the home page is on screen, so a re-render of the same open (onResume after
+     *  the shell's first render, the 30s tick) doesn't advance the dhikr chip again. Cleared in
+     *  onPause so returning to the app (from the reader, the drawer, the lock screen) rotates it. */
+    private var dhikrShown = false
     fun openSurah(n: Int) { startActivity(Intent(this, QuranActivity::class.java).putExtra("n", n)) }
 
-    override fun onPause() { ob?.paused(); tick.removeCallbacks(refresh); super.onPause() }
+    override fun onPause() { dhikrShown = false; ob?.paused(); tick.removeCallbacks(refresh); super.onPause() }
 
     override fun onResume() {
         super.onResume()
@@ -108,6 +113,8 @@ class MainActivity : BaseActivity() {
     private fun render() {
         buildNav()
         content.removeAllViews()
+        if (tab == 0 && !dhikrShown) Store.setDhikrIdx(this, (Store.dhikrIdx(this) + 1) % DHIKR.size)
+        dhikrShown = tab == 0
         val page: View = when (tab) {
             0 -> prayerPage()
             1 -> adhkarPage()
@@ -200,8 +207,8 @@ class MainActivity : BaseActivity() {
     private val DHIKR = listOf("سبحان الله", "الحمد لله", "الله أكبر", "أستغفر الله", "ما شاء الله", "حسبي الله", "بسم الله")
 
     /** Home header: centered greeting and Hijri date, the suggestion strip, and a two-word dhikr chip on its end edge.
-     *  The chip rotates sequentially through DHIKR every time the home page is shown (tab switch to home,
-     *  app reopen, rotation, return from the reader) and never repeats the previous entry. */
+     *  The chip shows the current DHIKR entry; the index advances once per home open (tab switch to home,
+     *  app reopen, return from the reader) in render(), so recompositions never repeat or skip entries. */
     private fun homeHeader(): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         box.addView(text(s("peace"), if (Store.lang(this) == "ar") 36f else 28f, R.color.accent, 2).apply { gravity = Gravity.CENTER })
@@ -212,8 +219,7 @@ class MainActivity : BaseActivity() {
         holder.addView(Suggest.strip(this, Suggest.compute(this)))
         val wrap = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         wrap.addView(holder, FrameLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
-        val dhikr = (Store.dhikrIdx(this) + 1) % DHIKR.size
-        Store.setDhikrIdx(this, dhikr)
+        val dhikr = Store.dhikrIdx(this)
         val chip = text(DHIKR[dhikr], 14f, R.color.on_lime, 2).apply {
             background = rounded(col(R.color.lime), 16); setPadding(dp(14), dp(6), dp(14), dp(6)); setSingleLine(true)
             textDirection = View.TEXT_DIRECTION_RTL
