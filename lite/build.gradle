@@ -24,7 +24,7 @@ android {
             java.exclude 'com/ctmhod/islamify/Onboarding.kt'
             java.exclude 'com/ctmhod/islamify/SettingsPage.kt'
             java.exclude 'com/ctmhod/islamify/Hooks.kt'
-            res.srcDirs = ['src/main/res', '../../shared-res']
+            res.srcDirs = ['src/main/res', '../shared-res']
             assets.srcDirs = ['../app/src/main/assets']
         }
     }
