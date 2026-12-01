@@ -1,0 +1,7 @@
+- New home header: greeting, date, suggestion strip and a daily dhikr.
+- Choose how reminders sound: silent, a short spoken note, or the adhan with 15 muezzins (short excerpt or full).
+- Set your own times for morning and evening adhkar.
+- The reading screens' light/dark button now flips the real theme for that session.
+- The Quran reading page sits in one card.
+- Clock format follows your region by default.
+- New tab icons and a refreshed tagline.
