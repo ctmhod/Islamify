@@ -252,6 +252,22 @@ class QuranTab(private val a: MainActivity) {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
         })
-        for (s in Quran.surahs(a)) root.addView(row(s, true), a.lp(bottom = 8))
+        // build the first screenful now and the rest in small chunks, so opening the tab
+        // doesn't lay out all 114 rows on the main thread at once. The chunks stop on their
+        // own when this page has been replaced (its root is detached by render()).
+        val surahs = Quran.surahs(a)
+        var idx = 0
+        while (idx < surahs.size && idx < 14) { root.addView(row(surahs[idx], true), a.lp(bottom = 8)); idx++ }
+        if (idx < surahs.size) {
+            val h = android.os.Handler(android.os.Looper.getMainLooper())
+            h.post(object : Runnable {
+                override fun run() {
+                    if (!root.isAttachedToWindow) return
+                    var n = 0
+                    while (idx < surahs.size && n < 10) { root.addView(row(surahs[idx], true), a.lp(bottom = 8)); idx++; n++ }
+                    if (idx < surahs.size) h.post(this)
+                }
+            })
+        }
     }
 }
