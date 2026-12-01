@@ -141,7 +141,7 @@ object Store {
 
     // reminders: morning, evening, quran, prayer
     /** The reminder switches shown to the user: one for adhkar (morning and evening together), Quran, prayer. */
-    val uiKinds = listOf("adhkar", "quran", "prayer")
+    val uiKinds = listOf("adhkar", "quran", "prayer", "fast")
     fun remindUi(c: Context, k: String) = if (k == "adhkar") remind(c, "morning") || remind(c, "evening") else remind(c, k)
     fun setRemindUi(c: Context, k: String, v: Boolean) {
         if (k == "adhkar") { setRemind(c, "morning", v); setRemind(c, "evening", v) } else setRemind(c, k, v)
@@ -239,6 +239,27 @@ object Store {
         if (cur > best) { prefs(c).edit().putInt("qt_best", cur).apply(); return cur }
         return best
     }
+
+    // fasting reminders: an evening-before notice for Mon/Thu and the white days
+    fun fastMonThu(c: Context) = prefs(c).getBoolean("fast_monthu", true)
+    fun setFastMonThu(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fast_monthu", v).apply()
+    fun fastWhite(c: Context) = prefs(c).getBoolean("fast_white", true)
+    fun setFastWhite(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fast_white", v).apply()
+
+    // debug-only deterministic QA hook: render and schedule as if today were this Hijri date ("1448-1-12")
+    fun fsDebugHijri(c: Context) = prefs(c).getString("fs_debug_hijri", "") ?: ""
+    fun setFsDebugHijri(c: Context, v: String) = prefs(c).edit().putString("fs_debug_hijri", v).apply()
+    fun debugNow(c: Context): Long? {
+        if (!BuildConfig.DEBUG) return null
+        val s = fsDebugHijri(c); if (s.isEmpty()) return null
+        val p = s.split("-"); if (p.size != 3) return null
+        return try { Hijri.millisOf(p[0].toInt(), p[1].toInt(), p[2].toInt()) } catch (e: Throwable) { null }
+    }
+
+    /** Debug QA bookkeeping for the fasting reminder scheduling decision. */
+    fun dbgFast(c: Context, day: String, cat: String, eve: String, ok: String) = prefs(c).edit()
+        .putString("dbg_fast_day", day).putString("dbg_fast_cat", cat)
+        .putString("dbg_fast_eve", eve).putString("dbg_fast_eve_ok", ok).apply()
 
     // fasting: one flag per day
     fun fsFasted(c: Context, dayOff: Int = 0) = prefs(c).getBoolean("fs_" + dayKey(dayOff), false)

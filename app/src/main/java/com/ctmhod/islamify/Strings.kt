@@ -172,6 +172,11 @@ object T {
         "fs_white_sub" to ("The 13th, 14th and 15th of every Hijri month" to "١٣ و١٤ و١٥ من كل شهر هجري"),
         "fs_ramadan" to ("Ramadan" to "شهر رمضان"),
         "fs_ramadan_left" to ("%1\$s days left" to "متبقي %1\$s يومًا"),
+        "fs_ramadan_day" to ("Day %1\$s of Ramadan" to "اليوم %1\$s من رمضان"),
+        "fs_white_today" to ("The white days today" to "الأيام البيض اليوم"),
+        "rem_fast" to ("Fasting alerts" to "تنبيهات الصيام"),
+        "n_fast_t" to ("Recommended fast tomorrow" to "صيام مستحب غدًا"),
+        "n_fast_b" to ("Tomorrow is a recommended fasting day." to "غدًا يوم صيام مستحب."),
         // listen
         "ln_reciter" to ("Reciter" to "القارئ"),
         "ln_makki" to ("Meccan" to "مكية"),
