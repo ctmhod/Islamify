@@ -63,7 +63,7 @@ check "L1 listen page opens" has_text "Reciter"
 
 # reciter sheet loads real reciters from mp3quran (proves the fetch is not stuck on a cached failure)
 tap_desc ln_reciter_pick; sleep 2
-for i in $(seq 1 15); do dump; grep -q 'العفاسي' /tmp/ui.xml && break; sleep 2; done
+for i in $(seq 1 20); do dump; grep -q 'العفاسي' /tmp/ui.xml && break; sc_dn; sleep 2; done
 s reciters
 check "L2 reciter list loads" has_text 'العفاسي'
 tap_text 'العفاسي'; sleep 2
