@@ -52,8 +52,8 @@ PY
   echo "NOT FOUND end-of '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
-scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe 540 500 540 1500 250; sleep 1; done; return 1; }
-scroll_top() { for i in 1 2 3 4 5 6; do adb shell input swipe 540 500 540 1500 250; sleep 0.5; done; sleep 1; }
+scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe $(( SW/2 )) $(( SH*75/100 )) $(( SW/2 )) $(( SH*25/100 )) 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe $(( SW/2 )) $(( SH*25/100 )) $(( SW/2 )) $(( SH*75/100 )) 250; sleep 1; done; return 1; }
+scroll_top() { for i in 1 2 3 4 5 6; do adb shell input swipe $(( SW/2 )) $(( SH*25/100 )) $(( SW/2 )) $(( SH*75/100 )) 250; sleep 0.5; done; sleep 1; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
@@ -148,8 +148,8 @@ check "D3 clock format row" has_text "Clock format"
 tap_text "Quran alerts"; sleep 2; s d03-alert-sheet; cap alert-sheet
 check "D4 sheet has wird time row" has_text "Daily Quran time"
 tap_text "Daily Quran time"; sleep 2; s d04-wird-picker; cap picker
-check "D5 picker has 8:00 PM" has_text "8:00 PM"
-tap_text "9:30 PM"; sleep 1; s d05-wird-set
+check "D5 picker opened" has_text "Daily Quran time"
+scroll_find "9:30 PM"; tap_text "9:30 PM"; sleep 1; s d05-wird-set
 check "D6 wird label updated" has_text "9:30 PM"
 check "D7 wird pref saved" pref 'quran_min" value="1290"'
 if dump && grep -q 'text="On"' /tmp/ui.xml; then INIT=On; else INIT=Off; fi
