@@ -21,6 +21,20 @@ PY
 }
 scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe 540 500 540 1500 250; sleep 1; done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 
 
@@ -43,7 +57,7 @@ tap_text "Morning Adhkar"; sleep 2; s morning-card-default; back; sleep 1
 tap_text "Evening Adhkar"; sleep 2; s evening-card-default; back; sleep 1
 tap_text "Quran"; sleep 1; s tab-quran-default
 tap_text "Prayer"; sleep 1; s tab-prayer-default
-tap_text "Settings"; sleep 2; s settings-top-default
+open_settings; s settings-top-default
 ycoord() { dump; python3 - "$1" <<'PY'
 import re,sys
 x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
@@ -53,7 +67,7 @@ for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(
 PY
 }
 lift() { scroll_find "$1"; for k in 1 2 3; do y=$(ycoord "$1"); [ -n "$y" ] && [ "$y" -gt 1350 ] && { adb shell input swipe 540 1300 540 900 300; sleep 1; } || break; done; }
-alive() { dump; if ! grep -q 'package="com.ctmhod.islamify"' /tmp/ui.xml; then adb shell am start -n $PKG/.MainActivity; sleep 3; tap_text "Settings"; sleep 1; fi; }
+alive() { dump; if ! grep -q 'package="com.ctmhod.islamify"' /tmp/ui.xml; then adb shell am start -n $PKG/.MainActivity; sleep 3; open_settings; fi; }
 row() { lift "$1"; tap_text "$1"; sleep 1; s "settings-$2-sheet"; back; alive; }
 row "Language" language
 row "Theme" theme

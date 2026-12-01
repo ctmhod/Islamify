@@ -21,6 +21,20 @@ PY
 }
 scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe 540 500 540 1500 250; sleep 1; done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 
 
@@ -75,7 +89,7 @@ rot 0
 check "B3 card keeps position after rotating back" has_text "/ 23"
 s portrait-after-rotation
 back; sleep 1
-rot 1; tap_text "Settings"; sleep 2; s landscape-settings
+rot 1; open_settings; s landscape-settings
 check "B4 settings in landscape" has_text "Language"
 rot 0
 check "B5 no crash after rotations" nocrash
@@ -109,13 +123,13 @@ check "C6 launch after process death" infg
 check "C7 no crash after process death" nocrash
 
 echo "== D. settings persistence"
-reset_app; tap_text "Settings" ; sleep 1
+reset_app; open_settings
 tap_text "Theme"; sleep 1; tap_text "Dark"; sleep 2
 tap_text "Number format"; sleep 1; tap_text "Hindi"; sleep 2
 check "D1 dark theme + hindi digits applied without crash" nocrash
 s settings-dark-hindi
 adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-tap_text "Settings"; sleep 1
+open_settings
 check "D2 theme persists after restart" has_text "Dark"
 s settings-after-restart
 tap_text "Theme"; sleep 1; tap_text "Auto"; sleep 2
@@ -142,7 +156,7 @@ for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(
 PY
 }
 lift() { scroll_find "$1"; for k in 1 2 3; do y=$(ycoord "$1"); [ -n "$y" ] && [ "$y" -gt 1350 ] && { adb shell input swipe 540 1300 540 900 300; sleep 1; } || break; done; }
-sset() { reset_app; tap_text "Settings"; sleep 1; }
+sset() { reset_app; open_settings; }
 tapl() { lift "$1"; tap_text "$1"; sleep 1; }
 CNT() { adb shell dumpsys alarm | grep -c com.ctmhod.islamify; }
 
@@ -258,7 +272,7 @@ tap_text "أذكار الصباح"; sleep 2
 s arabic-card
 check "H2 Arabic card opens" has_text "/"
 back; sleep 1
-tap_text "الإعدادات"; sleep 1; tap_text "اللغة"; sleep 1; tap_text "English"; sleep 3
+open_settings; tap_text "اللغة"; sleep 1; tap_text "English"; sleep 3
 check "H3 back to English" has_text "Language"
 
 echo "== I. font and display scale"
@@ -267,7 +281,7 @@ adb shell settings put system font_scale 1.5; sleep 2
 tap_text "Adhkar"; sleep 2; s font-scale-home
 tap_text "Morning Adhkar"; sleep 2; s font-scale-card
 back
-tap_text "Settings"; sleep 1; s font-scale-settings
+open_settings; s font-scale-settings
 check "I1 large system font does not crash" nocrash
 adb shell settings put system font_scale 1.0
 adb shell wm density 640; sleep 2; s large-display-size; adb shell wm density reset

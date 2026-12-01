@@ -44,6 +44,10 @@ class MainActivity : BaseActivity() {
 
     fun openTab(i: Int) { tab = i; render() }
 
+    /** Which tools-tab screen is showing: null = the grid, "settings", or a feature id. */
+    var toolScreen: String? = null
+    fun openTool(id: String?) { toolScreen = id; render() }
+
     /** Set while the home page is on screen, so a re-render of the same open (onResume after
      *  the shell's first render, the 30s tick) doesn't advance the dhikr chip again. Cleared in
      *  onPause so returning to the app (from the reader, the drawer, the lock screen) rotates it. */
@@ -118,7 +122,7 @@ class MainActivity : BaseActivity() {
             0 -> prayerPage()
             1 -> adhkarPage()
             2 -> quranPage()
-            else -> SettingsPage(this).view()
+            else -> if (Store.isLite(this)) SettingsPage(this).view() else ToolsTab(this).view()
         }
         content.addView(page, FrameLayout.LayoutParams(-1, -1))
         blurView?.refresh()
@@ -131,7 +135,10 @@ class MainActivity : BaseActivity() {
 
     private fun buildNav() {
         nav.removeAllViews()
-        val items = listOf(R.drawable.ic_prayer to "home", R.drawable.ic_adhkar to "adhkar", R.drawable.ic_quran to "quran", R.drawable.ic_settings to "settings")
+        val items = if (Store.isLite(this))
+            listOf(R.drawable.ic_prayer to "home", R.drawable.ic_adhkar to "adhkar", R.drawable.ic_quran to "quran", R.drawable.ic_settings to "settings")
+        else
+            listOf(R.drawable.ic_prayer to "home", R.drawable.ic_adhkar to "adhkar", R.drawable.ic_quran to "quran", R.drawable.ic_tools to "tools")
         for ((i, p) in items.withIndex()) {
             val sel = i == tab
             val item = LinearLayout(this).apply {
@@ -140,6 +147,7 @@ class MainActivity : BaseActivity() {
                 background = if (sel) rounded(col(R.color.nav_sel), 24) else null
                 setPadding(dp(4), dp(8), dp(4), dp(8))
                 pressable()
+                contentDescription = "tab_" + p.second
                 setOnClickListener { tab = i; render() }
             }
             item.addView(icon(p.first, if (sel) R.color.accent else R.color.text_dim))
@@ -287,6 +295,11 @@ class MainActivity : BaseActivity() {
         val evening = now >= d.asr || now < d.fajr
         root.addView(sectionCard("morning", morning), lp(bottom = 16))
         root.addView(sectionCard("evening", evening), lp(bottom = 16))
+        if (!Store.isLite(this)) {
+            root.addView(sectionCard("after_prayer", false), lp(bottom = 16))
+            root.addView(sectionCard("sleep", false), lp(bottom = 16))
+            root.addView(sectionCard("wake_up", false), lp(bottom = 16))
+        }
         return scrollRoot(root)
     }
 
@@ -308,7 +321,14 @@ class MainActivity : BaseActivity() {
         }
         val finished = done == total
         if (finished) badge.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(R.color.lime)) }
-        badge.addView(icon(if (finished) R.drawable.ic_check else if (type == "morning") R.drawable.ic_sun else R.drawable.ic_moon_stars, if (finished || highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        val cardIcon = when (type) {
+            "morning" -> R.drawable.ic_sun
+            "evening" -> R.drawable.ic_moon
+            "after_prayer" -> R.drawable.ic_adhkar
+            "sleep" -> R.drawable.ic_moon_stars
+            else -> R.drawable.ic_sunrise
+        }
+        badge.addView(icon(if (finished) R.drawable.ic_check else cardIcon, if (finished || highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
         top.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(text(s(type), 20f, fg, 2))

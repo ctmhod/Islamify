@@ -21,6 +21,20 @@ PY
 }
 scroll_find() { for i in 1 2 3 4 5; do has_text "$1" && return 0; adb shell input swipe 540 1500 540 500 250; sleep 1; done; for i in 1 2 3 4 5 6 7 8 9 10; do has_text "$1" && return 0; adb shell input swipe 540 500 540 1500 250; sleep 1; done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 
 
@@ -76,7 +90,7 @@ tap_text "Start"; sleep 3; s f10-home; cap home
 check "F2 no crash" nocrash
 tap_text "Adhkar"; sleep 2; s f11-adhkar-tab; cap adhkar-tab
 tap_text "Prayer"; sleep 2; s f12-prayer-tab; cap prayer-tab
-tap_text "Settings"; sleep 2; s f13-settings; cap settings
+open_settings; s f13-settings; cap settings
 check "F3 settings has Reminders header" has_text "Reminders"
 adb shell input swipe 160 450 160 100 600; sleep 1; s f14-settings-2; cap settings-2
 adb shell input swipe 160 450 160 100 600; sleep 1; s f14b-settings-3; cap settings-3
@@ -97,7 +111,7 @@ check "H1 no crash" nocrash
 echo "== I. Arabic"
 fresh; tap_text "العربية"; sleep 2; s i01-ar-lang; tap_text "متابعة"; sleep 2; s i02-ar-city; tap_text "متابعة"; sleep 2; s i03-ar-reminders; cap ar-reminders
 tap_text "تخطي"; sleep 2; tap_text "تخطي"; sleep 2; tap_text "ابدأ"; sleep 3; s i04-ar-home
-tap_text "الإعدادات"; sleep 2; s i05-ar-settings; adb shell input swipe 160 450 160 100 600; sleep 1; s i06-ar-settings-2; adb shell input swipe 160 450 160 100 600; sleep 1; s i07-ar-settings-3; adb shell input swipe 160 450 160 100 600; sleep 1; s i08-ar-settings-4; adb shell input swipe 160 450 160 100 600; sleep 1; s i09-ar-settings-5; cap ar-settings
+open_settings; s i05-ar-settings; adb shell input swipe 160 450 160 100 600; sleep 1; s i06-ar-settings-2; adb shell input swipe 160 450 160 100 600; sleep 1; s i07-ar-settings-3; adb shell input swipe 160 450 160 100 600; sleep 1; s i08-ar-settings-4; adb shell input swipe 160 450 160 100 600; sleep 1; s i09-ar-settings-5; cap ar-settings
 check "I1 no crash" nocrash
 
 echo "== U. upgrade from 0.3.12"
@@ -110,6 +124,6 @@ adb install -r new.apk | tee -a "$SHOTS/results.txt"
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 s u02-upgraded-home; cap upgraded-home
 check "U1 upgraded app alive" bash -c "adb shell pidof $PKG | grep -q ."
-tap_text "Settings"; sleep 2; s u03-upgraded-settings; cap upgraded-settings
+open_settings; s u03-upgraded-settings; cap upgraded-settings
 check "U2 no crash after upgrade" nocrash
 adb logcat -d > "$SHOTS/logcat.txt"
