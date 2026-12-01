@@ -166,13 +166,14 @@ class SettingsPage(private val a: MainActivity) {
     private var preview: android.media.MediaPlayer? = null
     private fun stopPreview() { try { preview?.stop() } catch (e: Throwable) {}; try { preview?.release() } catch (e: Throwable) {}; preview = null }
 
-    /** The 15-muezzin chooser: tap a row to choose, tap its play button to preview the excerpt. */
-    private fun muezzinSheet(done: () -> Unit) {
+    /** The 15-muezzin chooser: tap a row to choose, tap its play button to preview the excerpt.
+     *  [cur]/[setM] read and write the backing choice (the global setting or one prayer's override). */
+    private fun muezzinSheet(cur: () -> Int, setM: (Int) -> Unit, done: () -> Unit) {
         Sheet.open(a, a.s("muezzin_pick")) { box, close ->
             var playing = -1
             val rows = ArrayList<Pair<LinearLayout, ImageView>>()
             fun paint() = rows.forEachIndexed { i, r ->
-                r.first.background = a.rounded(a.col(if (Store.muezzin(a) == i + 1) R.color.nav_sel else R.color.surface_soft), 20)
+                r.first.background = a.rounded(a.col(if (cur() == i + 1) R.color.nav_sel else R.color.surface_soft), 20)
                 r.second.setImageResource(if (playing == i) R.drawable.ic_pause else R.drawable.ic_play)
             }
             val sv = ScrollView(a).apply { isVerticalScrollBarEnabled = false }
@@ -183,7 +184,7 @@ class SettingsPage(private val a: MainActivity) {
                 val play = a.icon(R.drawable.ic_play, R.color.accent, 24).apply { setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10)) }
                 r.addView(play, LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
                 rows.add(r to play)
-                r.setOnClickListener { Store.setMuezzin(a, i + 1); stopPreview(); playing = -1; paint(); done() }
+                r.setOnClickListener { setM(i + 1); stopPreview(); playing = -1; paint(); done() }
                 play.setOnClickListener {
                     val was = playing
                     stopPreview(); playing = -1
@@ -204,8 +205,204 @@ class SettingsPage(private val a: MainActivity) {
         }.setOnDismissListener { stopPreview() }
     }
 
-    /** One alert card's sheet: the on/off switch, plus the daily time for the Quran alert. */
+    /** Backing settings for a prayer sheet: the global prayer reminder settings, or one prayer's
+     *  overrides (which display the effective values and write explicit overrides when touched). */
+    private interface PP {
+        fun on(): Boolean; fun setOn(v: Boolean)
+        fun type(): Int; fun setType(v: Int)
+        fun muezzin(): Int; fun setMuezzin(v: Int)
+        fun full(): Boolean; fun setFull(v: Boolean)
+        fun apprOn(): Boolean; fun setApprOn(v: Boolean)
+        fun apprMin(): Int; fun setApprMin(v: Int)
+        fun iqOn(): Boolean; fun setIqOn(v: Boolean)
+        fun iqMin(): Int; fun setIqMin(v: Int)
+    }
+
+    private fun globalPP() = object : PP {
+        override fun on() = Store.remindUi(a, "prayer")
+        override fun setOn(v: Boolean) = Store.setRemindUi(a, "prayer", v)
+        override fun type() = Store.remType(a, "prayer")
+        override fun setType(v: Int) = Store.setRemType(a, "prayer", v)
+        override fun muezzin() = Store.muezzin(a)
+        override fun setMuezzin(v: Int) = Store.setMuezzin(a, v)
+        override fun full() = Store.adhanFull(a)
+        override fun setFull(v: Boolean) = Store.setAdhanFull(a, v)
+        override fun apprOn() = Store.approachOn(a)
+        override fun setApprOn(v: Boolean) = Store.setApproachOn(a, v)
+        override fun apprMin() = Store.approachMin(a)
+        override fun setApprMin(v: Int) = Store.setApproachMin(a, v)
+        override fun iqOn() = Store.iqamaOn(a)
+        override fun setIqOn(v: Boolean) = Store.setIqamaOn(a, v)
+        override fun iqMin() = Store.iqamaMin(a)
+        override fun setIqMin(v: Int) = Store.setIqamaMin(a, v)
+    }
+
+    /** One prayer's overrides; each read falls back to the global value until that control is touched. */
+    private fun perPP(p: String) = object : PP {
+        override fun on() = Reminders.effOn(a, p)
+        override fun setOn(v: Boolean) = Store.setRemOnP(a, p, if (v) 1 else 0)
+        override fun type() = Reminders.effType(a, p)
+        override fun setType(v: Int) = Store.setRemTypeP(a, p, v)
+        override fun muezzin() = Reminders.effMuezzin(a, p)
+        override fun setMuezzin(v: Int) = Store.setMuezzinP(a, p, v)
+        override fun full() = Reminders.effAdhanFull(a, p)
+        override fun setFull(v: Boolean) = Store.setAdhanFullP(a, p, if (v) 1 else 0)
+        override fun apprOn() = Reminders.effApprOn(a, p)
+        override fun setApprOn(v: Boolean) = Store.setApproachOnP(a, p, if (v) 1 else 0)
+        override fun apprMin() = Reminders.effApprMin(a, p)
+        override fun setApprMin(v: Int) = Store.setApproachMinP(a, p, v)
+        override fun iqOn() = Reminders.effIqamaOn(a, p)
+        override fun setIqOn(v: Boolean) = Store.setIqamaOnP(a, p, if (v) 1 else 0)
+        override fun iqMin() = Reminders.effIqamaMin(a, p)
+        override fun setIqMin(v: Int) = Store.setIqamaMinP(a, p, v)
+    }
+
+    /** The on/off card at the top of a prayer sheet. */
+    private fun masterCard(sheetBox: LinearLayout, pp: PP, onToggle: () -> Unit) {
+        val state = a.text("", 16f, R.color.text, 1)
+        val pillBox = FrameLayout(a)
+        fun refreshPill() {
+            val on = pp.on()
+            state.text = a.s(if (on) "on" else "off")
+            pillBox.removeAllViews()
+            val p = a.settingsPill(on)
+            p.pressable()
+            p.setOnClickListener {
+                pp.setOn(!pp.on())
+                Reminders.scheduleAll(a)
+                refreshPill()
+                onToggle()
+            }
+            pillBox.addView(p)
+        }
+        refreshPill()
+        val rowL = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            background = a.rounded(a.col(R.color.surface_soft), 20)
+            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+        }
+        rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
+        rowL.addView(pillBox)
+        sheetBox.addView(rowL, a.lp(bottom = 8))
+    }
+
+    /** The prayer reminders sheet: the master switch, then "apply reminders to": all prayers (the
+     *  global controls) or custom (a compact per-prayer list, name + chevron, whose rows open the
+     *  same controls for that prayer). Approved design (voices 45633576, 45640823). */
+    private fun prayerSheet() {
+        Sheet.open(a, a.s("rem_prayer")) { sheetBox, _ ->
+            val pp = globalPP()
+            masterCard(sheetBox, pp) { build() }
+            sheetBox.addView(a.text(a.s("pp_apply"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+            val content = FrameLayout(a)
+            fun fill() {
+                content.removeAllViews()
+                val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+                if (Store.prayerSheetMode(a) == 0) {
+                    prayerControls(inner, pp, withMaster = false) { build() }
+                } else {
+                    for (p in Reminders.prayers) {
+                        val r = LinearLayout(a).apply {
+                            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                            background = a.rounded(a.col(R.color.surface_soft), 20)
+                            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
+                            setOnClickListener { prayerOneSheet(p) }
+                        }
+                        r.addView(a.text(a.s(p), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+                        r.addView(a.text("‹", 20f, R.color.text_dim))
+                        inner.addView(r, a.lp(bottom = 8))
+                    }
+                }
+                content.addView(inner)
+            }
+            chips(sheetBox, listOf(a.s("pp_all"), a.s("pp_custom")), Store.prayerSheetMode(a)) { w -> Store.setPrayerSheetMode(a, w); fill() }
+            fill()
+            sheetBox.addView(content, a.lp(top = 12))
+        }
+    }
+
+    /** One prayer's sheet (تنبيه الفجر …): the same controls as the all-prayers sheet, backed by
+     *  that prayer's overrides. */
+    private fun prayerOneSheet(p: String) {
+        Sheet.open(a, a.s("rem_one", a.s(p))) { box, _ -> prayerControls(box, perPP(p), withMaster = true) { } }
+    }
+
+    /** The prayer reminder controls: sound type, muezzin, adhan length and the two extra voice
+     *  reminders (plus the master switch when [withMaster]). Shared by the all-prayers sheet
+     *  (global settings) and each per-prayer sheet, per the approved mockups. */
+    private fun prayerControls(sheetBox: LinearLayout, pp: PP, withMaster: Boolean, onMaster: () -> Unit) {
+        if (withMaster) masterCard(sheetBox, pp, onMaster)
+        sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+        chips(sheetBox, listOf("rt_silent", "rt_voice", "rt_adhan").map { a.s(it) }, pp.type()) { w -> pp.setType(w); Reminders.scheduleAll(a) }
+        val mz = a.text("", 13f, R.color.text_dim)
+        fun mzLabel() { mz.text = Reminders.MUEZZINS[pp.muezzin() - 1] }
+        mzLabel()
+        val mr = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = a.rounded(a.col(R.color.surface_soft), 20)
+            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
+            setOnClickListener { muezzinSheet({ pp.muezzin() }, { pp.setMuezzin(it) }) { mzLabel() } }
+        }
+        mr.addView(a.text(a.s("muezzin"), 16f, R.color.text, 1)); mr.addView(mz, a.lp(top = 4))
+        sheetBox.addView(mr, a.lp(top = 12))
+        sheetBox.addView(a.text(a.s("adhan_len"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
+        chips(sheetBox, listOf(a.s("adhan_short"), a.s("adhan_full")), if (pp.full()) 1 else 0) { w -> pp.setFull(w == 1) }
+        // extra voice reminders: "prayer approaching" and "iqama" (approved mockups)
+        sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
+        fun extraCard(kind: String) {
+            val title = a.s(if (kind == "approach") "appr_t" else "iqama_t")
+            val card = LinearLayout(a).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                background = a.rounded(a.col(R.color.surface_soft), 20)
+                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+            }
+            val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            txt.addView(a.text(title, 16f, R.color.text, 1))
+            txt.addView(a.text(a.s(if (kind == "approach") "appr_sub" else "iqama_sub"), 13f, R.color.text_dim), a.lp(top = 4))
+            card.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
+            val chip = a.text("", 15f, R.color.on_accent, 2).apply {
+                background = a.rounded(a.col(R.color.accent), 22)
+                gravity = android.view.Gravity.CENTER
+                setPadding(a.dp(12), a.dp(6), a.dp(12), a.dp(6)); pressable()
+            }
+            fun minLabel() {
+                val m = if (kind == "approach") pp.apprMin() else pp.iqMin()
+                chip.text = a.s("chip_min", a.dg(m))
+            }
+            minLabel()
+            chip.setOnClickListener {
+                val slots = (1..6).map { it * 5 }
+                val cur = slots.indexOf(if (kind == "approach") pp.apprMin() else pp.iqMin())
+                Sheet.choose(a, title, slots.map { a.s("chip_min", a.dg(it)) }, cur, 360) { w ->
+                    if (kind == "approach") pp.setApprMin(slots[w]) else pp.setIqMin(slots[w])
+                    Reminders.scheduleAll(a); minLabel()
+                }
+            }
+            card.addView(chip)
+            val tglBox = FrameLayout(a)
+            fun paintPill() {
+                tglBox.removeAllViews()
+                val on = if (kind == "approach") pp.apprOn() else pp.iqOn()
+                val p = a.settingsPill(on); p.pressable()
+                p.setOnClickListener {
+                    val now = if (kind == "approach") pp.apprOn() else pp.iqOn()
+                    if (kind == "approach") pp.setApprOn(!now) else pp.setIqOn(!now)
+                    Reminders.scheduleAll(a); paintPill()
+                }
+                tglBox.addView(p)
+            }
+            paintPill()
+            card.addView(tglBox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(10) })
+            sheetBox.addView(card, a.lp(top = 8))
+        }
+        extraCard("approach")
+        extraCard("iqama")
+    }
+
+    /** One alert card's sheet: the on/off switch, plus the daily time for the Quran alert.
+     *  The prayer alert has its own sheet with the all-prayers/custom selector ([prayerSheet]). */
     private fun alertSheet(k: String) {
+        if (k == "prayer") { prayerSheet(); return }
         Sheet.open(a, a.s("rem_$k")) { sheetBox, _ ->
             val state = a.text("", 16f, R.color.text, 1)
             val pillBox = FrameLayout(a)
@@ -232,86 +429,9 @@ class SettingsPage(private val a: MainActivity) {
             rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
             rowL.addView(pillBox)
             sheetBox.addView(rowL, a.lp(bottom = 8))
-            // reminder sound type chips: adhkar/quran silent|voice, prayer silent|voice|adhan
-            val tkind = k
-            val labels = if (tkind == "prayer") listOf("rt_silent", "rt_voice", "rt_adhan") else listOf("rt_silent", "rt_voice")
+            // reminder sound type chips: adhkar/quran silent|voice
             sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
-            chips(sheetBox, labels.map { a.s(it) }, Store.remType(a, tkind)) { w -> Store.setRemType(a, tkind, w); Reminders.scheduleAll(a) }
-            if (k == "prayer") {
-                val mz = a.text("", 13f, R.color.text_dim)
-                fun mzLabel() { mz.text = Reminders.MUEZZINS[Store.muezzin(a) - 1] }
-                mzLabel()
-                val mr = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = a.rounded(a.col(R.color.surface_soft), 20)
-                    setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
-                    setOnClickListener { muezzinSheet { mzLabel() } }
-                }
-                mr.addView(a.text(a.s("muezzin"), 16f, R.color.text, 1)); mr.addView(mz, a.lp(top = 4))
-                sheetBox.addView(mr, a.lp(top = 12))
-                // per-prayer customization, directly under the muezzin card (approved v3 mockup)
-                val pp = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = a.rounded(a.col(R.color.surface_soft), 20)
-                    setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
-                }
-                pp.addView(a.text(a.s("per_prayer"), 16f, R.color.text, 1))
-                pp.addView(a.text(listOf("fajr", "dhuhr", "asr", "maghrib", "isha").joinToString("، ") { a.s(it) }, 13f, R.color.text_dim), a.lp(top = 4))
-                // TODO: open the per-prayer overrides sheet (behavior pending product confirmation)
-                sheetBox.addView(pp, a.lp(top = 12))
-                sheetBox.addView(a.text(a.s("adhan_len"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
-                chips(sheetBox, listOf(a.s("adhan_short"), a.s("adhan_full")), if (Store.adhanFull(a)) 1 else 0) { w -> Store.setAdhanFull(a, w == 1) }
-                // extra voice reminders: "prayer approaching" and "iqama" (approved v3 mockup)
-                sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
-                fun extraCard(kind: String) {
-                    val title = a.s(if (kind == "approach") "appr_t" else "iqama_t")
-                    val card = LinearLayout(a).apply {
-                        orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                        background = a.rounded(a.col(R.color.surface_soft), 20)
-                        setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
-                    }
-                    val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-                    txt.addView(a.text(title, 16f, R.color.text, 1))
-                    txt.addView(a.text(a.s(if (kind == "approach") "appr_sub" else "iqama_sub"), 13f, R.color.text_dim), a.lp(top = 4))
-                    card.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
-                    val chip = a.text("", 15f, R.color.on_accent, 2).apply {
-                        background = a.rounded(a.col(R.color.accent), 22)
-                        gravity = android.view.Gravity.CENTER
-                        setPadding(a.dp(12), a.dp(6), a.dp(12), a.dp(6)); pressable()
-                    }
-                    fun minLabel() {
-                        val m = if (kind == "approach") Store.approachMin(a) else Store.iqamaMin(a)
-                        chip.text = a.s("chip_min", a.dg(m))
-                    }
-                    minLabel()
-                    chip.setOnClickListener {
-                        val slots = (1..6).map { it * 5 }
-                        val cur = slots.indexOf(if (kind == "approach") Store.approachMin(a) else Store.iqamaMin(a))
-                        Sheet.choose(a, title, slots.map { a.s("chip_min", a.dg(it)) }, cur, 360) { w ->
-                            if (kind == "approach") Store.setApproachMin(a, slots[w]) else Store.setIqamaMin(a, slots[w])
-                            Reminders.scheduleAll(a); minLabel()
-                        }
-                    }
-                    card.addView(chip)
-                    val pillBox = FrameLayout(a)
-                    fun paintPill() {
-                        pillBox.removeAllViews()
-                        val on = if (kind == "approach") Store.approachOn(a) else Store.iqamaOn(a)
-                        val p = a.settingsPill(on); p.pressable()
-                        p.setOnClickListener {
-                            val now = if (kind == "approach") Store.approachOn(a) else Store.iqamaOn(a)
-                            if (kind == "approach") Store.setApproachOn(a, !now) else Store.setIqamaOn(a, !now)
-                            Reminders.scheduleAll(a); paintPill()
-                        }
-                        pillBox.addView(p)
-                    }
-                    paintPill()
-                    card.addView(pillBox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(10) })
-                    sheetBox.addView(card, a.lp(top = 8))
-                }
-                extraCard("approach")
-                extraCard("iqama")
-            }
+            chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
             if (k == "adhkar") {
                 for (which in listOf("morning", "evening")) {
                     val tv = a.text("", 13f, R.color.text_dim)
