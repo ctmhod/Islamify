@@ -1,2 +1,3 @@
 include ':app'
+include ':lite'
 rootProject.name='Islamify'
