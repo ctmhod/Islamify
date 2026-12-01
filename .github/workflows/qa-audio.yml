@@ -35,6 +35,8 @@ jobs:
           grep -q 'USAGE_ALARM' app/src/main/java/com/ctmhod/islamify/SettingsPage.kt
           ! grep -q '"rm_' app/src/main/java/com/ctmhod/islamify/Reminders.kt
           grep -q '"rma_' app/src/main/java/com/ctmhod/islamify/Reminders.kt
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Loudness measurement of all raw audio
         run: |
           fail=0
@@ -42,7 +44,14 @@ jobs:
             m=$(ffmpeg -nostats -i "$f" -filter_complex loudnorm=I=-20:TP=-1.0:LRA=11:print_format=json -f null - 2>&1 | tr '\n' ' ')
             I=$(echo "$m" | sed -n 's/.*"input_i" : "\([^"]*\)".*/\1/p')
             TP=$(echo "$m" | sed -n 's/.*"input_tp" : "\([^"]*\)".*/\1/p')
-            ok=$(python3 -c "i=float('$I');tp=float('$TP');print(1 if (-21.0<=i<=-19.0 and tp<=-1.0) else 0)")
+            ok=$(python3 -c "
+          import sys
+          try:
+              i=float('$I'); tp=float('$TP')
+              print(1 if (-21.0<=i<=-19.0 and tp<=-1.0) else 0)
+          except ValueError:
+              print(-1)
+          " || echo -1)
             echo "$f I=$I TP=$TP ok=$ok"
             [ "$ok" = 1 ] || fail=1
           done
