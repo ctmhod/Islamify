@@ -58,7 +58,9 @@ class MainActivity : BaseActivity() {
         CityPicker.resumed(this)
         ob?.resumed()
         Updater.resumed(this)
-        if (Store.onboarded(this)) try { Reminders.scheduleAll(this) } catch (e: Throwable) {}
+        // reschedule off the main thread: six AlarmManager binder calls plus prayer-time math
+        // were part of the resume jank
+        if (Store.onboarded(this)) Thread { try { Reminders.scheduleAll(this) } catch (e: Throwable) {} }.start()
         if (Store.onboarded(this) && ::content.isInitialized) try { render() } catch (e: Throwable) { ErrorLog.write(this, "render", e) }
         tick.removeCallbacks(refresh); tick.postDelayed(refresh, 30000)
     }
