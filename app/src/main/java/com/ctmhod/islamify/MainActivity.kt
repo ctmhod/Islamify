@@ -178,7 +178,7 @@ class MainActivity : BaseActivity() {
     /** Home header: centered greeting and Hijri date, the suggestion strip, and a daily two-word dhikr chip on its end edge. */
     private fun homeHeader(): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(text(s("peace"), 34f, R.color.accent, 2).apply { gravity = Gravity.CENTER; setSingleLine(true); androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 20, 34, 1, android.util.TypedValue.COMPLEX_UNIT_SP) })
+        box.addView(text(s("peace"), if (Store.lang(this) == "ar") 36f else 28f, R.color.accent, 2).apply { gravity = Gravity.CENTER })
         val h = hijriLine()
         if (h.isNotEmpty()) box.addView(text(h, 15f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }, lp(top = 6))
         val holder = FrameLayout(this)
