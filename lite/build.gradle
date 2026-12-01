@@ -18,12 +18,7 @@ android {
 
     sourceSets {
         main {
-            java.srcDirs = ['src/main/java', '../app/src/main/java']
-            java.exclude 'com/ctmhod/islamify/Reminders.kt'
-            java.exclude 'com/ctmhod/islamify/AdhanService.kt'
-            java.exclude 'com/ctmhod/islamify/Onboarding.kt'
-            java.exclude 'com/ctmhod/islamify/SettingsPage.kt'
-            java.exclude 'com/ctmhod/islamify/Hooks.kt'
+            java.srcDirs = ['src/main/java', "$buildDir/shared-src"]
             res.srcDirs = ['src/main/res', '../shared-res']
             assets.srcDirs = ['../app/src/main/assets']
         }
@@ -62,3 +57,15 @@ dependencies {
     implementation "androidx.recyclerview:recyclerview:1.2.1"
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
 }
+
+// Lite shares the full app's sources except the reminder/service/onboarding/settings
+// files it overrides. Source-set excludes do not reach the Kotlin compile, so the
+// shared set is materialized explicitly.
+def sharedSrc = tasks.register('copySharedSrc', Copy) {
+    from('../app/src/main/java')
+    include 'com/ctmhod/islamify/*.kt'
+    exclude '**/Reminders.kt', '**/AdhanService.kt', '**/Onboarding.kt', '**/SettingsPage.kt', '**/Hooks.kt'
+    into "$buildDir/shared-src"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+preBuild.dependsOn sharedSrc
