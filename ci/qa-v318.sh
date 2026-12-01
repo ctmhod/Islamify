@@ -165,13 +165,15 @@ echo "== F. Arabic regression"
 gms
 navtap 3 en; scroll_top; s f00-settings-top
 tap_exact "Language"; sleep 2; tap_text "العربية"; sleep 3
-navtap 0 ar; s f01-ar-prayer; cap ar-prayer
+dismiss_loc() { for i in 1 2 3; do dump; if grep -q "السماح بالموقع" /tmp/ui.xml; then back; sleep 1; else break; fi; done; }
+dismiss_loc
+tap_exact "الرئيسية" || navtap 0 ar; sleep 2; dismiss_loc; s f01-ar-prayer; cap ar-prayer
 check "F1 arabic greeting" has_text "السلام عليكم"
 check "F2 arabic prayer page" has_text "الفجر"
 check "F3 arabic suggestion card" bash -c "grep -qE 'تجهز|حان|لا تنسى|قم بقراءة|الكهف|ورد' /tmp/ui.xml"
-navtap 1 ar; s f02-ar-adhkar
+tap_exact "الأذكار" || navtap 1 ar; sleep 2; s f02-ar-adhkar
 check "F4 arabic adhkar" has_text "أذكار الصباح"
-navtap 2 ar; s f03-ar-quran
+tap_exact "القرآن" || navtap 2 ar; sleep 2; s f03-ar-quran
 check "F5 arabic quran list" has_text "الفاتحة"
 tap_text "الفاتحة"; sleep 3; s f04-ar-reader; cap ar-reader
 check "F6 arabic reader title" has_text "الفاتحة"
