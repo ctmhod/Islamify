@@ -83,8 +83,6 @@ object Store {
     fun setHindi(c: Context, v: Boolean) = prefs(c).edit().putBoolean("hindi", v).apply()
     fun onboarded(c: Context) = prefs(c).getBoolean("onboarded", false)
     fun setOnboarded(c: Context) = prefs(c).edit().putBoolean("onboarded", true).apply()
-    fun tashkeel(c: Context) = prefs(c).getBoolean("tashkeel", true)
-    fun setTashkeel(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tashkeel", v).apply()
 
     // clock: true = 24-hour, false = 12-hour. An explicit Settings choice always wins; without one the
     // default follows the region: the saved prayer location's country (via its timezone), else the device.

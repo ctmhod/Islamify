@@ -103,7 +103,7 @@ class AdhkarActivity : BaseActivity() {
     }
 
     private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
-    private fun shown(t: String) = if (Store.tashkeel(this)) t else plain(t)
+    private fun shown(t: String) = t
 
     private var stepping = false
     private fun step(dir: Int) {
@@ -257,7 +257,7 @@ class AdhkarActivity : BaseActivity() {
             val pl = plain(d.ar)
             if (pl.startsWith(bs) && pl.length > bs.length + 3) {
                 var n = 0; var cut = 0
-                val src = if (Store.tashkeel(this@AdhkarActivity)) d.ar else pl
+                val src = d.ar
                 while (cut < src.length && n < bs.length) { if (plain(src[cut].toString()).isNotEmpty()) n++; cut++ }
                 h.basm!!.text = src.substring(0, cut).trim()
                 h.basm!!.visibility = View.VISIBLE

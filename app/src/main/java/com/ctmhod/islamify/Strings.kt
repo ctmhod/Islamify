@@ -5,7 +5,7 @@ import android.content.Context
 object T {
     private val m: Map<String, Pair<String, String>> = mapOf(
         "on" to ("On" to "مفعّل"), "off" to ("Off" to "معطّل"),
-        "tashkeel" to ("Tashkeel (diacritics)" to "التشكيل"), "shown" to ("Shown" to "ظاهر"), "hidden" to ("Hidden" to "مخفي"),
+        
         "rem_quran" to ("Quran alerts" to "تنبيهات القرآن"),
         "rem_adhkar" to ("Adhkar alerts" to "تنبيهات الأذكار"),
         "times_hdr" to ("Prayer times" to "المواقيت"),
@@ -60,8 +60,6 @@ object T {
         "done_of" to ("%1\$s of %2\$s done" to "تم %1\$s من %2\$s"),
         "tap_count" to ("%1\$s of %2\$s" to "%1\$s من %2\$s"),
         "tap_hint" to ("Tap the card to count" to "اضغط على البطاقة للعد"),
-        "tashkeel_on" to ("Tashkeel: shown" to "التشكيل: ظاهر"),
-        "tashkeel_off" to ("Tashkeel: hidden" to "التشكيل: مخفي"),
         "finished" to ("Well done" to "أحسنت"),
         "finished_sub" to ("You finished %1\$s." to "أتممت %1\$s."),
         "again" to ("Start again" to "ابدأ من جديد"),
