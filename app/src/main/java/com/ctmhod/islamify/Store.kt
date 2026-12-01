@@ -86,6 +86,14 @@ object Store {
     fun tashkeel(c: Context) = prefs(c).getBoolean("tashkeel", true)
     fun setTashkeel(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tashkeel", v).apply()
 
+    // clock: true = 24-hour, false = 12-hour
+    fun hour24(c: Context) = prefs(c).getBoolean("hour24", false)
+    fun setHour24(c: Context, v: Boolean) = prefs(c).edit().putBoolean("hour24", v).apply()
+
+    // comfortable reading: dark cards in the dhikr and Quran readers
+    fun readDark(c: Context) = prefs(c).getBoolean("read_dark", false)
+    fun setReadDark(c: Context, v: Boolean) = prefs(c).edit().putBoolean("read_dark", v).apply()
+
     // location
     fun hasCity(c: Context) = prefs(c).contains("city_lat")
     fun cityName(c: Context) = prefs(c).getString("city_name", "") ?: ""

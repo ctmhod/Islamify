@@ -56,7 +56,7 @@ class SettingsPage(private val a: MainActivity) {
 
     fun view(): View {
         build()
-        val sv = ScrollView(a).apply { clipToPadding = false }
+        val sv = ScrollView(a).apply { clipToPadding = false; isVerticalScrollBarEnabled = false }
         sv.addView(box, FrameLayout.LayoutParams(-1, -2))
         return sv
     }
@@ -127,21 +127,15 @@ class SettingsPage(private val a: MainActivity) {
                 else CityPicker.detect(a) { build() }
             }
         }
+        row(a.s("clock_fmt"), a.s(if (Store.hour24(a)) "fmt_24" else "fmt_12")) {
+            Sheet.choose(a, a.s("clock_fmt"), listOf(a.s("fmt_12"), a.s("fmt_24")), if (Store.hour24(a)) 1 else 0) { w ->
+                Store.setHour24(a, w == 1); build()
+            }
+        }
         header(a.s("reminders"))
         for (k in Store.uiKinds) {
             val on = Store.remindUi(a, k)
-            row(a.s("rem_$k"), a.s(if (on) "on" else "off"), pill = on) {
-                Store.setRemindUi(a, k, !on); Reminders.scheduleAll(a); build()
-            }
-        }
-        if (Store.remind(a, "quran")) {
-            val m = Store.quranMin(a)
-            row(a.s("wird_time"), a.dg((m / 60).toString().padStart(2, '0') + ":" + (m % 60).toString().padStart(2, '0'))) {
-                val slots = (0 until 48).map { it * 30 }
-                val labels = slots.map { a.dg((it / 60).toString().padStart(2, '0') + ":" + (it % 60).toString().padStart(2, '0')) }
-                val cur = slots.indexOfFirst { it == m }
-                Sheet.choose(a, a.s("wird_time"), labels, cur, 360) { w -> Store.setQuranMin(a, slots[w]); Reminders.scheduleAll(a); build() }
-            }
+            row(a.s("rem_$k"), a.s(if (on) "on" else "off"), pill = on) { alertSheet(k) }
         }
         header(a.s("about"))
         row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
@@ -150,6 +144,60 @@ class SettingsPage(private val a: MainActivity) {
         row(a.s("developer"), a.s("dev_sub")) { open("https://t.me/ctmhod") }
         val devOptions = try { android.provider.Settings.Global.getInt(a.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (e: Exception) { false }
         if (devOptions) row(a.s("error_log"), a.s("error_log_sub")) { showLog() }
+    }
+
+    /** One alert card's sheet: the on/off switch, plus the daily time for the Quran alert. */
+    private fun alertSheet(k: String) {
+        Sheet.open(a, a.s("rem_$k")) { sheetBox, _ ->
+            val state = a.text("", 16f, R.color.text, 1)
+            val pillBox = FrameLayout(a)
+            fun refreshPill() {
+                val on = Store.remindUi(a, k)
+                state.text = a.s(if (on) "on" else "off")
+                pillBox.removeAllViews()
+                val p = a.settingsPill(on)
+                p.pressable()
+                p.setOnClickListener {
+                    Store.setRemindUi(a, k, !Store.remindUi(a, k))
+                    Reminders.scheduleAll(a)
+                    refreshPill()
+                    build()
+                }
+                pillBox.addView(p)
+            }
+            refreshPill()
+            val rowL = LinearLayout(a).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                background = a.rounded(a.col(R.color.surface_soft), 20)
+                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+            }
+            rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
+            rowL.addView(pillBox)
+            sheetBox.addView(rowL, a.lp(bottom = 8))
+            if (k == "quran") {
+                val tv = a.text("", 13f, R.color.text_dim)
+                fun label() { tv.text = a.fmtClock(Store.quranMin(a) * 60000L, java.util.TimeZone.getTimeZone("UTC")) }
+                label()
+                val tr = LinearLayout(a).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = a.rounded(a.col(R.color.surface_soft), 20)
+                    setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+                    pressable()
+                }
+                tr.addView(a.text(a.s("wird_time"), 16f, R.color.text, 1))
+                tr.addView(tv, a.lp(top = 4))
+                tr.setOnClickListener {
+                    val slots = (0 until 48).map { it * 30 }
+                    val utc = java.util.TimeZone.getTimeZone("UTC")
+                    val labels = slots.map { a.fmtClock(it * 60000L, utc) }
+                    val cur = slots.indexOfFirst { it == Store.quranMin(a) }
+                    Sheet.choose(a, a.s("wird_time"), labels, cur, 360) { w ->
+                        Store.setQuranMin(a, slots[w]); Reminders.scheduleAll(a); label(); build()
+                    }
+                }
+                sheetBox.addView(tr, a.lp(bottom = 8))
+            }
+        }
     }
 
     private fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (e: Exception) { "?" }

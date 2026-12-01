@@ -113,46 +113,36 @@ class QuranActivity : BaseActivity() {
         val sur = Quran.surahs(this)[n - 1]
         Store.markQuranOpened(this)
         if (n == 18) Store.markKahf(this)
+        val dark = Store.readDark(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(col(R.color.bg_top), col(R.color.bg_bottom)))
+            if (dark) setBackgroundColor(col(R.color.accent))
+            else background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(col(R.color.bg_top), col(R.color.bg_bottom)))
             setPadding(0, dp(12), 0, 0)
         }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
-        val back = circleButton(this, R.drawable.ic_back, R.color.surface, R.color.accent, 44)
+        val back = circleButton(this, R.drawable.ic_back, if (dark) R.color.lime else R.color.surface, if (dark) R.color.on_lime else R.color.accent, 44)
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
         top.addView(back)
         val ar = Store.lang(this) == "ar"
         val tcol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tcol.addView(text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.accent, 2))
-        tcol.addView(text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, R.color.text_dim, 1), lp(top = 2))
+        tcol.addView(text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, if (dark) R.color.on_accent else R.color.accent, 2))
+        tcol.addView(text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, if (dark) R.color.on_accent else R.color.text_dim, 1).apply { if (dark) alpha = 0.75f }, lp(top = 2))
         top.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        val mode = circleButton(this, if (dark) R.drawable.ic_sun else R.drawable.ic_moon, if (dark) R.color.lime else R.color.surface, if (dark) R.color.on_lime else R.color.accent, 44)
+        mode.setOnClickListener { Store.setReadDark(this, !dark); recreate() }
+        top.addView(mode)
         root.addView(top)
 
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(40)) }
-        // banner
-        val banner = FrameLayout(this).apply {
-            background = GradientDrawable().apply {
-                setColor(col(R.color.nav_sel)); cornerRadius = dp(16).toFloat(); setStroke(dp(3), col(R.color.accent))
-            }
-            setPadding(dp(10), dp(12), dp(10), dp(12))
-        }
-        val bt = TextView(this).apply {
-            text = "سورة " + sur.ar
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 30f)
-            setTextColor(col(R.color.accent)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
-            includeFontPadding = false
-        }
-        banner.addView(bt, FrameLayout.LayoutParams(-1, -2))
-        body.addView(banner, lp(bottom = 18))
         val ay = Quran.ayahs(this, n)
         val sp = Store.arabicSp(this) + 3f
         if (sur.bismillah) {
             body.addView(TextView(this).apply {
                 text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-                setTextColor(col(R.color.text)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
+                setTextColor(col(if (dark) R.color.on_accent else R.color.text)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
             }, lp(bottom = 10))
         }
         val sb = SpannableStringBuilder()
@@ -166,7 +156,7 @@ class QuranActivity : BaseActivity() {
         val tv = TextView(this).apply {
             text = sb
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-            setTextColor(col(R.color.text)); typeface = Fonts.quran(context)
+            setTextColor(col(if (dark) R.color.on_accent else R.color.text)); typeface = Fonts.quran(context)
             setLineSpacing(0f, 1.4f)
             textDirection = View.TEXT_DIRECTION_RTL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
