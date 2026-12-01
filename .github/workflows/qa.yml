@@ -68,6 +68,8 @@ jobs:
           bash ci/qa-emulator.sh || true
 
       - name: Build 0.0.1 QA APK for update flow
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
         run: |
           cp app/build/outputs/apk/debug/app-universal-debug.apk /tmp/current-debug.apk
           sed -i "s/versionName '[0-9.]*'/versionName '0.0.1'/" app/build.gradle
