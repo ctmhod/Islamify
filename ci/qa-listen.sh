@@ -57,7 +57,7 @@ gms
 
 # open the listen page
 tap_desc tab_tools; sleep 1
-for i in 1 2 3 4 5; do tap_text "Listen to Quran" && break; sc_dn; done; sleep 2
+for i in 1 2 3 4 5; do tap_text "Listen to the Quran" && break; sc_dn; done; sleep 2
 s listen-page
 check "L1 listen page opens" has_text "Reciter"
 
@@ -88,7 +88,7 @@ done
 [ $ok -eq 1 ] && echo "PASS L8 download lands on disk" | tee -a "$SHOTS/results.txt" || echo "FAIL L8 download lands on disk" | tee -a "$SHOTS/results.txt"
 back; sleep 1
 tap_desc tab_tools; sleep 1
-for i in 1 2 3 4 5; do tap_text "Listen to Quran" && break; sc_dn; done; sleep 2
+for i in 1 2 3 4 5; do tap_text "Listen to the Quran" && break; sc_dn; done; sleep 2
 check "L9 downloaded row shows done icon" has_text 'ln_done_3'
 s downloaded
 
