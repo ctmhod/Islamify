@@ -49,11 +49,11 @@ PY
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
-tap_reminders_row() { for i in 1 2 3 4 5; do
+tap_reminders_row() { local lbl=''${1:-Prayer time alerts}; for i in 1 2 3 4 5; do
   dump
-  if grep -q 'Prayer time alerts' /tmp/ui.xml; then
+  if grep -q "$lbl" /tmp/ui.xml; then
     adb shell input swipe $((SW/2)) $((SH*5/8)) $((SW/2)) $((SH*3/8)) >/dev/null; sleep 1
-    tap_exact "Prayer time alerts" && return 0
+    tap_exact "$lbl" && return 0
   fi
   sc_dn
 done; return 1; }
@@ -148,7 +148,7 @@ tap_exact "Language"; sleep 2; tap_text "العربية"; sleep 3
 dismiss() { for i in 1 2 3; do dump; if grep -q 'السماح بالموقع' /tmp/ui.xml; then back; sleep 1; else break; fi; done; }
 dismiss
 open_settings
-tapes "تنبيهات الصلاة"; sleep 2
+tap_reminders_row "تنبيهات الصلاة"; sleep 2
 s sheet-ar
 check "R21 arabic sheet renders" xall 'تطبيق التنبيهات على' 'جميع الصلوات' 'مخصص'
 tap_exact "جميع الصلوات"; sleep 2
