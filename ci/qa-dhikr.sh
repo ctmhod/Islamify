@@ -85,15 +85,22 @@ s chip-reopen
 check "D3 chip advances on app reopen (persisted)" bash -c "[ $i3 -ge 0 ] && [ $i3 -eq $(( (i2+1) % 7 )) ]"
 check "D4 chip index persisted in prefs" pref 'dhikr_idx'
 
-# rotation rebuilds home too: the chip must advance exactly once
+# rotation keeps the same home open (no rebuild): the chip must NOT advance
 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
 adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
 adb shell wm user-rotation lock 1 >/dev/null 2>&1; sleep 3
 i4=$(chip); echo "chip after rotation: $i4" | tee -a "$SHOTS/results.txt"
 adb shell wm user-rotation lock 0 >/dev/null 2>&1; sleep 3
 i5=$(chip); echo "chip after rotation back: $i5" | tee -a "$SHOTS/results.txt"
-check "D5 chip advances on rotation" bash -c "[ $i4 -ge 0 ] && [ $i4 -eq $(( (i3+1) % 7 )) ] && [ $i5 -eq $(( (i4+1) % 7 )) ]"
+check "D5 chip stable across rotation" bash -c "[ $i4 -eq $i3 ] && [ $i5 -eq $i3 ]"
 
-check "D6 no crash" nocrash
+# warm reopen (leave with the home button, come back): advances exactly once
+adb shell input keyevent KEYCODE_HOME >/dev/null; sleep 1
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+i6=$(chip); echo "chip after warm reopen: $i6" | tee -a "$SHOTS/results.txt"
+s chip-warm-reopen
+check "D6 chip advances once on warm reopen" bash -c "[ $i6 -eq $(( (i5+1) % 7 )) ]"
+
+check "D7 no crash" nocrash
 echo "done"
 ! grep -q '^FAIL' "$SHOTS/results.txt"
