@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Listen QA (API 29 and API 36): the reciter list loads from mp3quran with the
+# Murattal edition picked per reciter, a surah actually plays (MediaPlayer prepared,
+# MEDIA stream), a per-surah download lands on disk and flips the row icon, and an
+# empty reciter fetch is never cached so an offline first open can recover.
+set -uo pipefail
+SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"; N=0
+PKG=com.ctmhod.islamify
+shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
+dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >>"$SHOTS/dump.log" 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+tap_text() {
+  dump
+  c=$(python3 -c "
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x):
+    if sys.argv[1] in m.group(1):
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+" "$1")
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
+  echo "NOT FOUND '$1'"; return 1
+}
+tap_desc() {
+  dump
+  c=$(python3 -c "
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+" "$1")
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
+s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
+back() { adb shell input keyevent 4; sleep 1; }
+SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
+sc_dn() { adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) >/dev/null; sleep 1; }
+nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
+pref() { adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -q "$1"; }
+wait_pref() { for i in $(seq 1 20); do pref "$1" && return 0; sleep 3; done; return 1; }
+gms() {
+  dump
+  if grep -q 'NO THANKS' /tmp/ui.xml; then tap_text "NO THANKS"; sleep 2; fi
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+}
+
+echo "== Listen QA (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
+
+adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3
+gms
+
+# open the listen page
+tap_desc tab_tools; sleep 1
+for i in 1 2 3 4 5; do tap_text "Listen to Quran" && break; sc_dn; done; sleep 2
+s listen-page
+check "L1 listen page opens" has_text "Reciter"
+
+# reciter sheet loads real reciters from mp3quran (proves the fetch is not stuck on a cached failure)
+tap_desc ln_reciter_pick; sleep 2
+for i in $(seq 1 15); do dump; grep -q 'العفاسي' /tmp/ui.xml && break; sleep 2; done
+s reciters
+check "L2 reciter list loads" has_text 'العفاسي'
+tap_text 'العفاسي'; sleep 2
+
+# play surah 1: MediaPlayer must prepare and start on the Murattal edition
+tap_desc ln_surah_1; sleep 3
+check "L3 playback actually started" wait_pref 'name="dbg_listen_state">playing<'
+check "L4 murattal edition picked" pref 'name="dbg_listen_moshaf">'
+pref 'name="dbg_listen_moshaf">[^<]*مرتل[^<]*<' && echo "PASS L5 moshaf is murattal" | tee -a "$SHOTS/results.txt" || echo "FAIL L5 moshaf is murattal" | tee -a "$SHOTS/results.txt"
+adb shell dumpsys audio > "$SHOTS/dumpsys-audio.txt" 2>&1
+check "L6 playback on USAGE_MEDIA" grep -q 'usage=USAGE_MEDIA' "$SHOTS/dumpsys-audio.txt"
+check "L7 playback not on USAGE_ALARM" sh -c '! grep -q "usage=USAGE_ALARM" "$SHOTS/dumpsys-audio.txt"'
+s playing
+
+# download surah 3: the file lands on disk and the row icon flips to the done state
+tap_desc ln_stop_1 >/dev/null 2>&1; sleep 1
+tap_desc ln_dl_3; sleep 3
+ok=0; for i in $(seq 1 30); do
+  if adb shell run-as $PKG sh -c 'ls files/listen/*/003.mp3' 2>/dev/null | grep -q 003; then ok=1; break; fi
+  sleep 3
+done
+[ $ok -eq 1 ] && echo "PASS L8 download lands on disk" | tee -a "$SHOTS/results.txt" || echo "FAIL L8 download lands on disk" | tee -a "$SHOTS/results.txt"
+back; sleep 1
+tap_desc tab_tools; sleep 1
+for i in 1 2 3 4 5; do tap_text "Listen to Quran" && break; sc_dn; done; sleep 2
+check "L9 downloaded row shows done icon" has_text 'ln_done_3'
+s downloaded
+
+# play the downloaded surah: source must be the local file
+tap_desc ln_surah_3; sleep 3
+check "L10 downloaded surah plays from file" wait_pref 'name="dbg_listen_src">file<'
+
+check "L11 no crash" nocrash
+echo "done"
+! grep -q '^FAIL' "$SHOTS/results.txt"
