@@ -2,12 +2,13 @@ apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
 android {
-    compileSdkVersion 32
+    namespace 'com.ctmhod.islamify'
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.ctmhod.islamify'
         minSdkVersion 29
-        targetSdkVersion 32
+        targetSdk 36
         versionCode 28
         versionName '0.3.18'
         resConfigs "en", "ar"
@@ -48,10 +49,10 @@ android {
 }
 
 dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.6.21"
-    implementation 'com.google.android.material:material:1.6.0'
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24"
+    implementation 'com.google.android.material:material:1.12.0'
     implementation "androidx.appcompat:appcompat:1.4.1"
     implementation "androidx.core:core-ktx:1.7.0"
     implementation "androidx.recyclerview:recyclerview:1.2.1"
-    implementation 'androidx.viewpager2:viewpager2:1.0.0'
+    implementation 'androidx.viewpager2:viewpager2:1.1.0'
 }

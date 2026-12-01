@@ -84,6 +84,7 @@ class AdhkarActivity : BaseActivity() {
         }
         root.addView(pager, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        edgePad(root)
         setContentView(root)
 
         val first = list.indexOfFirst { Store.remaining(this, type, it) > 0 }

@@ -62,6 +62,7 @@ class MainActivity : BaseActivity() {
 
     private fun showWelcome() {
         ob = Onboarding(this) { ob = null; showShell() }
+        edgePad(ob!!.view())
         setContentView(ob!!.view())
     }
 
@@ -84,6 +85,7 @@ class MainActivity : BaseActivity() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         root.addView(nav, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(14)) })
+        edgePad(root)
         setContentView(root)
         render()
     }
