@@ -88,6 +88,7 @@ class MainActivity : BaseActivity() {
             }
             clipToOutline = true
             elevation = dp(8).toFloat()
+            contentDescription = "tabbar"
         }
         blur.source = content
         blur.configure(corner, col(R.color.nav_blur_scrim), col(R.color.nav_fallback_scrim), col(R.color.nav_stroke), col(R.color.bg))
