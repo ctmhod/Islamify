@@ -147,6 +147,7 @@ class MainActivity : BaseActivity() {
                 background = if (sel) rounded(col(R.color.nav_sel), 24) else null
                 setPadding(dp(4), dp(8), dp(4), dp(8))
                 pressable()
+                contentDescription = "tab_" + p.second
                 setOnClickListener { tab = i; render() }
             }
             item.addView(icon(p.first, if (sel) R.color.accent else R.color.text_dim))
