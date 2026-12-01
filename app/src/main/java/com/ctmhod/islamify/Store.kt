@@ -250,7 +250,7 @@ object Store {
     fun fsDebugHijri(c: Context) = prefs(c).getString("fs_debug_hijri", "") ?: ""
     fun setFsDebugHijri(c: Context, v: String) = prefs(c).edit().putString("fs_debug_hijri", v).apply()
     fun debugNow(c: Context): Long? {
-        if (!BuildConfig.DEBUG) return null
+        if (0 == (c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)) return null
         val s = fsDebugHijri(c); if (s.isEmpty()) return null
         val p = s.split("-"); if (p.size != 3) return null
         return try { Hijri.millisOf(p[0].toInt(), p[1].toInt(), p[2].toInt()) } catch (e: Throwable) { null }

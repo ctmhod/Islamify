@@ -53,7 +53,7 @@ object Reminders {
                         else if (white && Hijri.isWhiteDay(dm)) "white" else continue
                     val eve = Prayer.day(c, off - 1, now).maghrib
                     if (eve <= now) continue
-                    if (BuildConfig.DEBUG) {
+                    if (0 != (c.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)) {
                         val ymd = Hijri.ymd(dm); val ey = Hijri.ymd(eve)
                         val g = Calendar.getInstance().apply { timeInMillis = eve; add(Calendar.DAY_OF_YEAR, 1) }
                         val d2 = Calendar.getInstance().apply { timeInMillis = dm }
