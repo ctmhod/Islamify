@@ -37,9 +37,11 @@ class ToolsTab(val a: MainActivity) {
     }
 
     /** A sub-page: title row with the back arrow on the end edge, then the page body. */
-    fun page(titleKey: String, body: () -> View): View {
+    fun page(titleKey: String, body: () -> View): View = page(titleKey, null, body)
+
+    fun page(titleKey: String, sub: String?, body: () -> View): View {
         val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120)) }
-        root.addView(backHeader(a.s(titleKey)), a.lp(bottom = 20))
+        root.addView(backHeader(a.s(titleKey), sub), a.lp(bottom = 20))
         root.addView(body())
         return wrap(root)
     }
