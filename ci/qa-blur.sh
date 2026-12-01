@@ -9,8 +9,9 @@ SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"; N=0
 PKG=com.ctmhod.islamify
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
 # Never leave a stale dump in place: if the dump or pull fails, /tmp/ui.xml must be
-# absent so callers fail loudly instead of reading an old screen's XML.
-dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+# absent so callers fail loudly instead of reading an old screen's XML. The
+# uiautomator output goes to dump.log so a failing dump is diagnosable afterwards.
+dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >>"$SHOTS/dump.log" 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
 tap_text() {
   dump
   c=$(python3 - "$1" <<'PY'
@@ -93,6 +94,9 @@ bar_variance() { # $1 screenshot
     if [ -s /tmp/ui.xml ] && grep -q 'class="com.ctmhod.islamify.BlurBehindView"' /tmp/ui.xml; then break; fi
     sleep 2
   done
+  if ! [ -s /tmp/ui.xml ] || ! grep -q 'class="com.ctmhod.islamify.BlurBehindView"' /tmp/ui.xml; then
+    echo "BAR-DIAG: ui.xml size=$([ -f /tmp/ui.xml ] && stat -c%s /tmp/ui.xml || echo MISSING) nodes=$(grep -c '<node' /tmp/ui.xml 2>/dev/null || echo 0) barhits=$(grep -c 'BlurBehindView' /tmp/ui.xml 2>/dev/null || echo 0) classes: $(grep -o 'class="[^"]*"' /tmp/ui.xml 2>/dev/null | sort -u | head -14 | tr '\n' ' ')" | tee -a "$SHOTS/results.txt"
+  fi
   python3 - "$1" <<'PY'
 import re, sys, math, os
 from PIL import Image
@@ -154,7 +158,12 @@ def dark(ya, yb):
             tot += 255 - (r + g + b) / 3.0; n += 1
     return tot / max(n, 1)
 td = dark(top + 6, top + 24)
-md = dark((top + bot) // 2 - 10, (top + bot) // 2 + 10)
+# mid = strongest text band across the card body: a single fixed band can land in a
+# gap between verses (measured 0.00 mid with the reader fine), so sample several.
+md = 0.0
+for frac in (0.35, 0.45, 0.55, 0.65, 0.75):
+    y = top + int((bot - top) * frac)
+    md = max(md, dark(y - 10, y + 10))
 bd = dark(bot - 24, bot - 6)
 c1 = not card(px[left + 3, top + 3])
 c2 = not card(px[left + 3, bot - 3])
