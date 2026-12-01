@@ -81,7 +81,7 @@ case_at() {
   adb shell am force-stop $PKG
   adb shell am start -n $PKG/.MainActivity --es fs_debug_hijri "$1" >/dev/null; sleep 4
   tap_desc tab_tools; sleep 1
-  for i in 1 2 3 4 5; do tap_text "Fasting tracker" && break; sc_dn; done; sleep 2
+  tap_row "Fasting tracker"; sleep 2
 }
 gms() {
   dump
@@ -154,6 +154,8 @@ check "F18 white toggle writes pref" pref 'name="fast_white" value="false"'
 tap_desc tgl_fast_white; sleep 2
 check "F19 white toggle back on" pref 'name="fast_white" value="true"'
 
+adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml > "$SHOTS/prefs.xml" 2>/dev/null
+adb shell run-as $PKG cat files/error.log > "$SHOTS/error.log" 2>/dev/null
 # evening-before scheduling: 12 Muharram -> the white day on the 13th is announced the evening before
 check "F20 fires for the 13th" pref 'name="dbg_fast_day">1448-1-13<'
 check "F21 fire is the evening before" pref 'name="dbg_fast_eve_ok">1<'
