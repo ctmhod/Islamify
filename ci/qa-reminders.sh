@@ -59,6 +59,16 @@ xall() { dump; for pat in "$@"; do grep -q "$pat" /tmp/ui.xml || return 1; done;
 xnot() { dump; ! grep -q "$1" /tmp/ui.xml; }
 xprayers() { dump; for p in "$@"; do grep -q "$p" /tmp/ui.xml || return 1; done; }
 extras_off() { ! pref 'name="approach_on"' && ! pref 'name="iqama_on"'; }
+SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
+# the sheet body scrolls on small screens: these variants scroll down until the target shows
+sc_dn() { adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) >/dev/null; sleep 1; }
+sc_top() { for i in 1 2 3 4 5; do adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) >/dev/null; sleep 1; done; }
+xalls() { for i in 1 2 3 4 5; do xall "$@" && return 0; sc_dn; done; return 1; }
+xprayerss() { for i in 1 2 3 4 5; do xprayers "$@" && return 0; sc_dn; done; return 1; }
+xnots() { for i in 1 2 3 4 5; do dump; grep -q "$1" /tmp/ui.xml && return 1; sc_dn; done; return 0; }
+has_texts() { for i in 1 2 3 4 5; do has_text "$1" && return 0; sc_dn; done; return 1; }
+tapes() { for i in 1 2 3 4 5; do tap_exact "$1" && return 0; sc_dn; done; return 1; }
+tapds() { for i in 1 2 3 4 5; do tap_desc "$1" && return 0; sc_dn; done; return 1; }
 gms() {
   dump
   if grep -q 'NO THANKS' /tmp/ui.xml; then tap_text "NO THANKS"; sleep 2; fi
@@ -75,41 +85,44 @@ skipob
 gms
 
 tap_exact "Settings"; sleep 2
-tap_exact "Prayer time alerts"; sleep 2
+tapes "Prayer time alerts"; sleep 2
 s sheet-all
 check "R1 sheet opens with master card" xall 'text="On"'
 check "R2 selector label" has_text "Apply reminders to"
 check "R3 selector options" xall 'All prayers' 'Custom'
 check "R4 sound type options" xall 'Silent' 'Voice' 'Adhan'
-check "R5 muezzin card" has_text "Muezzin"
-check "R6 extra voice section" has_text "Extra voice reminders"
-check "R7 approach card" xall 'Prayer approaching' 'Before the prayer time' '15 min'
-check "R8 iqama card" xall 'Iqama' 'After the adhan' '20 min'
+check "R5 muezzin card" has_texts "Muezzin"
+check "R6 extra voice section" has_texts "Extra voice reminders"
+check "R7 approach card" xalls 'Prayer approaching' 'Before the prayer time' '15 min'
+check "R8 iqama card" xalls 'Iqama' 'After the adhan' '20 min'
 check "R9 extras off by default" extras_off
 
 # approach toggle on, then change its minutes through the chip chooser
-tap_desc "tgl_approach"; sleep 2
+tapds "tgl_approach"; sleep 2
 check "R10 approach toggle writes pref" pref 'name=\"approach_on\" value=\"true\"'
-tap_exact "15 min"; sleep 2
+tapes "15 min"; sleep 2
 s approach-chooser
-tap_exact "25 min"; sleep 2
+tapes "25 min"; sleep 2
 check "R11 approach minutes chip writes pref" pref 'name=\"approach_min\" value=\"25\"'
 s sheet-all-after
 
 # iqama toggle on
-tap_desc "tgl_iqama"; sleep 2
+tapds "tgl_iqama"; sleep 2
 check "R12 iqama toggle writes pref" pref 'name=\"iqama_on\" value=\"true\"'
 
 # custom mode: compact list, then the per-prayer sheet
+sc_top
 tap_exact "Custom"; sleep 2
 s sheet-custom
-check "R13 custom list shows five prayers" xprayers Fajr Dhuhr Asr Maghrib Isha
-check "R14 custom list has no controls" xnot 'Extra voice reminders'
+check "R13 custom list shows five prayers" xprayerss Fajr Dhuhr Asr Maghrib Isha
+check "R14 custom list has no controls" xnots 'Extra voice reminders'
+sc_top
 tap_exact "Fajr"; sleep 2
 s sheet-fajr
 check "R15 per-prayer sheet title" has_text "Fajr reminder"
-check "R16 per-prayer sheet has full controls" xall 'Muezzin' 'Extra voice reminders'
-check "R17 fajr starts on the global values" has_text "25 min"
+check "R16 per-prayer sheet has full controls" xalls 'Muezzin' 'Extra voice reminders'
+check "R17 fajr starts on the global values" has_texts "25 min"
+sc_top
 tap_desc "tgl_master_prayer"; sleep 2
 check "R18 fajr master override writes pref" pref 'name=\"rem_on_p_fajr\" value=\"0\"'
 tap_desc "tgl_master_prayer"; sleep 2
@@ -125,13 +138,15 @@ tap_exact "Language"; sleep 2; tap_text "العربية"; sleep 3
 dismiss() { for i in 1 2 3; do dump; if grep -q 'السماح بالموقع' /tmp/ui.xml; then back; sleep 1; else break; fi; done; }
 dismiss
 tap_exact "الإعدادات"; sleep 2
-tap_exact "تنبيهات الصلاة"; sleep 2
+tapes "تنبيهات الصلاة"; sleep 2
 s sheet-ar
 check "R21 arabic sheet renders" xall 'تطبيق التنبيهات على' 'جميع الصلوات' 'مخصص'
-check "R22 arabic extra cards" xall 'تنبيهات صوتية إضافية' 'اقتربت الصلاة' 'قد قامت الصلاة' 'قبل دخول الوقت' 'بعد الأذان'
+check "R22 arabic extra cards" xalls 'تنبيهات صوتية إضافية' 'اقتربت الصلاة' 'قد قامت الصلاة' 'قبل دخول الوقت' 'بعد الأذان'
+sc_top
 tap_exact "مخصص"; sleep 2
 s sheet-custom-ar
-check "R23 arabic custom list" xprayers الفجر الظهر العصر المغرب العشاء
+check "R23 arabic custom list" xprayerss الفجر الظهر العصر المغرب العشاء
+sc_top
 tap_exact "الفجر"; sleep 2
 s sheet-fajr-ar
 check "R24 arabic per-prayer title" has_text "تنبيه الفجر"
