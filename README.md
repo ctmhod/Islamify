@@ -18,10 +18,16 @@ A calm Android app for the daily adhkar, with prayer times computed on your phon
 - Optional audio: import a zip of recitation clips in Settings (kept on the phone, not shipped with the app); cards with a clip get a play button
 - Tashkeel (diacritics) can be shown or hidden in Settings
 
-Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset [rn0x/Adhkar-json](https://github.com/rn0x/Adhkar-json). Evening wording for a few entries follows the evening forms given in the same source. The "refuge from worry, grief, laziness..." card follows the wording of the Alafasy recitation.
 
 Requires Android 10 or later.
 
 **[Download the APK (universal)](https://github.com/ctmhod/Islamify/releases/latest)**, the universal build works on all phones. Other builds (arm64-v8a, armeabi-v7a, x86, x86_64) are on the [Releases](https://github.com/ctmhod/Islamify/releases) page.
 
  Developer: Telegram @ctmhod.
+
+## Licenses and credits
+
+- Quran text (app/src/main/assets/quran.txt): Uthmani text from the Tanzil Project (https://tanzil.net), (C) 2007-2021 Tanzil Project, licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). The same notice is kept inside the data file itself, as Tanzil requires.
+- Surah metadata (app/src/main/assets/surahs.json): derived from the Tanzil Project's quran-data.xml (https://tanzil.net/res/text/metadata/), (C) 2007-2021 Tanzil Project, CC BY 3.0.
+- Amiri Quran font (app/src/main/assets/fonts/AmiriQuran-Regular.ttf): Amiri font by Khaled Hosny and the Amiri project (https://github.com/aliftype/amiri), licensed under the SIL Open Font License 1.1.
+- Adhkar source: Hisn al-Muslim (Fortress of the Muslim). Text comes from the open dataset rn0x/Adhkar-json (https://github.com/rn0x/Adhkar-json).
