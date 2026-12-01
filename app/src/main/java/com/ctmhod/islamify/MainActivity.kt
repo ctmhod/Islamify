@@ -199,7 +199,9 @@ class MainActivity : BaseActivity() {
 
     private val DHIKR = listOf("سبحان الله", "الحمد لله", "الله أكبر", "أستغفر الله", "ما شاء الله", "حسبي الله", "بسم الله")
 
-    /** Home header: centered greeting and Hijri date, the suggestion strip, and a daily two-word dhikr chip on its end edge. */
+    /** Home header: centered greeting and Hijri date, the suggestion strip, and a two-word dhikr chip on its end edge.
+     *  The chip rotates sequentially through DHIKR every time the home page is shown (tab switch to home,
+     *  app reopen, rotation, return from the reader) and never repeats the previous entry. */
     private fun homeHeader(): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         box.addView(text(s("peace"), if (Store.lang(this) == "ar") 36f else 28f, R.color.accent, 2).apply { gravity = Gravity.CENTER })
@@ -210,8 +212,9 @@ class MainActivity : BaseActivity() {
         holder.addView(Suggest.strip(this, Suggest.compute(this)))
         val wrap = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         wrap.addView(holder, FrameLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
-        val day = (System.currentTimeMillis() + java.util.TimeZone.getDefault().rawOffset) / 86400000L
-        val chip = text(DHIKR[(day % DHIKR.size).toInt()], 14f, R.color.on_lime, 2).apply {
+        val dhikr = (Store.dhikrIdx(this) + 1) % DHIKR.size
+        Store.setDhikrIdx(this, dhikr)
+        val chip = text(DHIKR[dhikr], 14f, R.color.on_lime, 2).apply {
             background = rounded(col(R.color.lime), 16); setPadding(dp(14), dp(6), dp(14), dp(6)); setSingleLine(true)
             textDirection = View.TEXT_DIRECTION_RTL
         }

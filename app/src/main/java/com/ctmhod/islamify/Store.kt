@@ -63,6 +63,8 @@ object Store {
     }
 
     // theme: 0 auto, 1 light, 2 dark
+    fun dhikrIdx(c: Context) = prefs(c).getInt("dhikr_idx", -1)
+    fun setDhikrIdx(c: Context, v: Int) = prefs(c).edit().putInt("dhikr_idx", v).apply()
     fun themeChoice(c: Context) = prefs(c).getInt("theme", 0)
     fun setThemeChoice(c: Context, v: Int) = prefs(c).edit().putInt("theme", v).apply()
     fun nightMode(c: Context) = when (themeChoice(c)) {
