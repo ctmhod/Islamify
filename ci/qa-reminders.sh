@@ -68,7 +68,7 @@ xprayerss() { for i in 1 2 3 4 5; do xprayers "$@" && return 0; sc_dn; done; ret
 xnots() { for i in 1 2 3 4 5; do dump; grep -q "$1" /tmp/ui.xml && return 1; sc_dn; done; return 0; }
 has_texts() { for i in 1 2 3 4 5; do has_text "$1" && return 0; sc_dn; done; return 1; }
 tapes() { for i in 1 2 3 4 5; do tap_exact "$1" && return 0; sc_dn; done; return 1; }
-tapds() { for i in 1 2 3 4 5; do tap_desc "$1" && return 0; sc_dn; done; return 1; }
+tapds() { for i in 1 2 3 4 5; do tap_desc "$1" && return 0; cp /tmp/ui.xml "$SHOTS/tapds-miss.xml" 2>/dev/null; sc_dn; done; return 1; }
 gms() {
   dump
   if grep -q 'NO THANKS' /tmp/ui.xml; then tap_text "NO THANKS"; sleep 2; fi
@@ -86,6 +86,7 @@ gms
 
 tap_exact "Settings"; sleep 2
 tapes "Prayer time alerts"; sleep 2
+dump; if ! grep -q 'text="On"' /tmp/ui.xml; then tap_desc "tgl_master_prayer"; sleep 2; fi
 s sheet-all
 check "R1 sheet opens with master card" xall 'text="On"'
 check "R2 selector label" has_text "Apply reminders to"
@@ -127,7 +128,7 @@ tap_desc "tgl_master_prayer"; sleep 2
 check "R18 fajr master override writes pref" pref 'name=\"rem_on_p_fajr\" value=\"0\"'
 tap_desc "tgl_master_prayer"; sleep 2
 check "R19 fajr master back on writes 1" pref 'name=\"rem_on_p_fajr\" value=\"1\"'
-tap_desc "tgl_iqama"; sleep 2
+tapds "tgl_iqama"; sleep 2
 check "R20 fajr iqama override writes pref" pref 'name=\"iqama_on_p_fajr\" value=\"0\"'
 back; sleep 1
 back; sleep 1
@@ -141,6 +142,7 @@ tap_exact "الإعدادات"; sleep 2
 tapes "تنبيهات الصلاة"; sleep 2
 s sheet-ar
 check "R21 arabic sheet renders" xall 'تطبيق التنبيهات على' 'جميع الصلوات' 'مخصص'
+tap_exact "جميع الصلوات"; sleep 2
 check "R22 arabic extra cards" xalls 'تنبيهات صوتية إضافية' 'اقتربت الصلاة' 'قد قامت الصلاة' 'قبل دخول الوقت' 'بعد الأذان'
 sc_top
 tap_exact "مخصص"; sleep 2
