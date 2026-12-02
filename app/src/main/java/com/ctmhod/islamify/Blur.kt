@@ -16,8 +16,9 @@ import android.widget.FrameLayout
  *
  * On Android 12+ (API 31) it snapshots the part of the page content sitting directly
  * behind the bar, downscales and blurs it, then paints it under a translucent scrim,
- * so cards scrolling under the bar show through softly. Below API 31 it paints only
- * the more opaque fallback scrim (translucent fallback, no blur).
+ * so cards scrolling under the bar show through softly. Below API 31 the full app
+ * paints only the more opaque fallback scrim (translucent fallback, no blur); Lite
+ * uses the same software snapshot there too, so its bar is frosted on every version.
  */
 class BlurBehindView(context: Context) : FrameLayout(context) {
 
@@ -68,7 +69,7 @@ class BlurBehindView(context: Context) : FrameLayout(context) {
             dirty = false
         }
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        val realBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val realBlur = realBlur()
         val b = bmp
         if (realBlur && b != null) canvas.drawBitmap(b, null, rect, paint)
         canvas.drawColor(if (realBlur) scrimBlur else scrimFallback)
@@ -82,7 +83,7 @@ class BlurBehindView(context: Context) : FrameLayout(context) {
 
     private fun snapshot() {
         val src = source ?: return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || width <= 0 || height <= 0) return
+        if (!realBlur() || width <= 0 || height <= 0) return
         val scale = 1f / 8f
         val w = (width * scale).toInt().coerceAtLeast(1)
         val h = (height * scale).toInt().coerceAtLeast(1)
@@ -105,6 +106,9 @@ class BlurBehindView(context: Context) : FrameLayout(context) {
         boxBlur(pixels, w, h, 6)
         b.setPixels(pixels, 0, w, 0, 0, w, h)
     }
+
+    /** The snapshot path is pure software, so Lite can frost on any API level. */
+    private fun realBlur() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || Store.isLite(context)
 
     companion object {
         /** Two sliding-window box blur passes read like a Gaussian at this tiny scale. */
