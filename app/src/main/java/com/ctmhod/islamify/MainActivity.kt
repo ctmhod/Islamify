@@ -88,7 +88,11 @@ class MainActivity : BaseActivity() {
     private fun showShell() {
         val root = FrameLayout(this).apply { setBackgroundColor(col(R.color.bg)) }
         content = FrameLayout(this)
-        root.addView(content, FrameLayout.LayoutParams(-1, -1))
+        root.addView(content, FrameLayout.LayoutParams(-1, -1).apply {
+            // Lite: keep the strip under the floating bar clean, so scrolled content
+            // only ever shows through the frosted glass, never bare below it
+            if (Store.isLite(this@MainActivity)) bottomMargin = dp(14)
+        })
         val corner = dp(32).toFloat()
         val blur = BlurBehindView(this).apply {
             outlineProvider = object : android.view.ViewOutlineProvider() {
