@@ -189,6 +189,15 @@ for T in 1 2; do
   tap_desc tab_adhkar; sleep 2; shot_at "app-$TH-03-adhkar.png" text "أذكار الصباح" $PKG
   tap_text "أذكار الصباح"; sleep 2; shot_at "app-$TH-04-adhkar-reader.png" desc reader_back $PKG
   tap_desc reader_back; sleep 2
+  # sleep session: count through to the two full-surah cards (Sajdah pos 14, Mulk pos 15)
+  tap_row "أذكار النوم"; sleep 2; shot_at "app-$TH-04b-adhkar-sleep.png" desc reader_back $PKG
+  for i in $(seq 1 19); do adb shell input tap $((SW/2)) $((SH/2)); sleep 1; done
+  shot_at "app-$TH-04c-sleep-sajdah.png" text "سورة السجدة" $PKG
+  adb shell input swipe $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 500; sleep 1
+  shot_at "app-$TH-04d-sleep-sajdah-scrolled.png" desc reader_back $PKG
+  adb shell input tap $((SW/2)) $((SH/2)); sleep 2
+  shot_at "app-$TH-04e-sleep-mulk.png" text "سورة الملك" $PKG
+  tap_desc reader_back; sleep 2
   tap_desc tab_quran; sleep 2; shot_at "app-$TH-05-quran-list.png" text "الفاتحة" $PKG
   tap_text "الفاتحة"; sleep 3; shot_at "app-$TH-06-quran-reader.png" desc reader_back $PKG
   sc_dn; shot_at "app-$TH-07-quran-reader-mid.png" desc reader_back $PKG
@@ -197,6 +206,9 @@ for T in 1 2; do
   sc_dn; shot_at "app-$TH-09-tools-scrolled.png" desc tab_tools $PKG
   adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) 500 >/dev/null; sleep 1
   tap_row "اتجاه القبلة"; sleep 3; shot_at "app-$TH-10-qibla.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  # granted state: real compass with GPS/stored-city bearing
+  adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1
+  tap_row "اتجاه القبلة"; sleep 3; shot_at "app-$TH-10b-qibla-granted.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "متتبع الصلاة"; sleep 2; shot_at "app-$TH-11-ptrack.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "متتبع القرآن"; sleep 2; shot_at "app-$TH-12-qtrack.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "متتبع الصيام"; sleep 2; shot_at "app-$TH-13-fasting.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools

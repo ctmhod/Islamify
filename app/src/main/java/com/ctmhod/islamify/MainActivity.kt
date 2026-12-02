@@ -83,6 +83,7 @@ class MainActivity : BaseActivity() {
         val ok = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (requestCode == 12) ob?.onNotifResult()
         else if (requestCode == 20) CityPicker.onPerm(this, grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED })
+        else if (requestCode == 30) QiblaPage.active?.onPerm(grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED })
     }
 
     // ---------- shell ----------

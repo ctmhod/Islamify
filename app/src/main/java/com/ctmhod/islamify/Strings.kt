@@ -134,6 +134,10 @@ object T {
         "qibla_km" to ("%1\$s km" to "%1\$s كم"),
         "qibla_tip" to ("Place the phone on a flat surface, then turn until the Kaaba marker reaches the arrow at the top." to "ضع الهاتف بشكل مسطح على سطح مستوٍ، ثم لف الهاتف حتى تصل علامة الكعبة إلى السهم في الأعلى"),
         "qibla_no_loc" to ("Set your location first from the prayer-time settings." to "حدّد موقعك أولًا من إعدادات المواقيت."),
+        "qibla_perm" to ("The qibla compass needs your location to point in the right direction." to "تحتاج بوصلة القبلة إلى موقعك حتى تشير إلى الاتجاه الصحيح."),
+        "qibla_allow" to ("Allow location" to "السماح بالموقع"),
+        "qibla_denied" to ("Without location the compass cannot find your qibla. Allow it from the phone settings, or choose a city." to "بدون الموقع لا تستطيع البوصلة تحديد قبلة موقعك. اسمح به من إعدادات الهاتف، أو اختر مدينة."),
+        "qibla_open_settings" to ("Open settings" to "فتح الإعدادات"),
         // prayer tracker
         "pt_streak" to ("Current streak" to "التزام متواصل"),
         "pt_days" to ("%1\$s days" to "%1\$s أيام"),

@@ -1,42 +1,188 @@
 package com.ctmhod.islamify
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Qibla compass: a themed dial that rotates with the phone; the Kaaba marker sits at the qibla
- *  bearing from the user's stored location. */
+/** Qibla compass: a themed dial whose needle points at the qibla bearing from the phone's GPS
+ *  (falling back to the saved city). The page asks for location permission before the compass
+ *  starts; denying it shows a clear state with a manual-city fallback. The needle uses true
+ *  north (magnetic heading + local declination) and a low-pass filter against sensor jitter. */
 class QiblaPage(val a: MainActivity) {
+    companion object { var active: QiblaPage? = null }
+
     private var heading = 0f
     private var dial: QiblaDial? = null
     private var headingText: android.widget.TextView? = null
     private val sm = a.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private var listener: SensorEventListener? = null
+    private var grav: FloatArray? = null
+    private var mag: FloatArray? = null
+    private var filt = 0f
+    private var haveFilt = false
+
+    private var holder: FrameLayout? = null
+    private var denied = false
+    private var locDone = false
+    private var lat = 0.0
+    private var lon = 0.0
+    private var hasLoc = false
+    private var decl = 0f
 
     private val KAABA_LAT = 21.4225
     private val KAABA_LON = 39.8262
 
-    fun view(): View = ToolsTab(a).page("tool_qibla") { body() }
+    fun view(): View {
+        active = this
+        val h = FrameLayout(a)
+        holder = h
+        if (granted()) { useStored(); fetchGps() }
+        refresh()
+        return ToolsTab(a).page("tool_qibla") { h }
+    }
 
-    private fun body(): View {
+    private fun refresh() {
+        dial = null
+        headingText = null
+        val h = holder ?: return
+        h.removeAllViews()
+        h.addView(body())
+    }
+
+    private fun body(): View = when {
+        !granted() -> permState()
+        !hasLoc && !locDone -> infoState(a.s("locating"), null)
+        !hasLoc -> infoState(a.s("qibla_no_loc"), a.s("choose_city") to { CityPicker.show(a) { refresh() } })
+        else -> compassView()
+    }
+
+    // ---------- permission ----------
+
+    private fun granted(): Boolean =
+        ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    fun onPerm(ok: Boolean) {
+        denied = !ok
+        if (ok) { useStored(); fetchGps() }
+        refresh()
+    }
+
+    private fun permState(): View {
+        val box = stateBox()
+        box.addView(a.icon(R.drawable.ic_compass, R.color.title_text, 56), LinearLayout.LayoutParams(a.dp(56), a.dp(56)).apply { bottomMargin = a.dp(18) })
+        // Permanently denied (no more system dialog): send the user to the phone settings.
+        val noDialog = denied && !ActivityCompat.shouldShowRequestPermissionRationale(a, Manifest.permission.ACCESS_FINE_LOCATION)
+        box.addView(a.text(a.s(if (denied) "qibla_denied" else "qibla_perm"), 15f, R.color.text).apply {
+            gravity = Gravity.CENTER; setLineSpacing(0f, 1.4f)
+        }, a.lp(bottom = 20))
+        box.addView(pill(a.s(if (noDialog) "qibla_open_settings" else "qibla_allow"), true) {
+            if (noDialog) try {
+                a.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(android.net.Uri.parse("package:" + a.packageName)))
+            } catch (e: Throwable) {}
+            else a.requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 30)
+        }, a.lp(bottom = 12))
+        if (denied) box.addView(pill(a.s("choose_city"), false) { CityPicker.show(a) { refresh() } })
+        return box
+    }
+
+    private fun infoState(msg: String, action: Pair<String, () -> Unit>?): View {
+        val box = stateBox()
+        box.addView(a.icon(R.drawable.ic_compass, R.color.title_text, 56), LinearLayout.LayoutParams(a.dp(56), a.dp(56)).apply { bottomMargin = a.dp(18) })
+        box.addView(a.text(msg, 15f, R.color.text_dim).apply { gravity = Gravity.CENTER }, a.lp(bottom = if (action != null) 20 else 0))
+        if (action != null) box.addView(pill(action.first, true) { action.second() })
+        return box
+    }
+
+    private fun stateBox(): LinearLayout = LinearLayout(a).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(a.dp(28), a.dp(48), a.dp(28), a.dp(28))
+    }
+
+    private fun pill(label: String, primary: Boolean, tap: () -> Unit): View =
+        a.text(label, 15f, if (primary) R.color.on_lime else R.color.text, 1).apply {
+            gravity = Gravity.CENTER
+            background = a.rounded(a.col(if (primary) R.color.lime else R.color.surface), 20)
+            setPadding(a.dp(22), a.dp(14), a.dp(22), a.dp(14)); pressable()
+            setOnClickListener { tap() }
+        }
+
+    // ---------- location ----------
+
+    private fun setLoc(la: Double, lo: Double) {
+        lat = la; lon = lo; hasLoc = true
+        decl = GeomagneticField(la.toFloat(), lo.toFloat(), 0f, System.currentTimeMillis()).declination
+    }
+
+    private fun useStored() { if (!hasLoc && Store.hasCity(a)) setLoc(Store.cityLat(a), Store.cityLon(a)) }
+
+    /** Fresh GPS fix; a recent last-known location applies instantly, the single update refines it. */
+    private fun fetchGps() {
+        try {
+            val lm = a.getSystemService(LocationManager::class.java) ?: return
+            var last: Location? = null
+            for (p in lm.getProviders(true)) { try { val l = lm.getLastKnownLocation(p); if (l != null && (last == null || l.time > last.time)) last = l } catch (e: SecurityException) {} }
+            if (last != null && System.currentTimeMillis() - last!!.time < 15 * 60_000L) setLoc(last!!.latitude, last!!.longitude)
+            if (Build.VERSION.SDK_INT >= 28 && !lm.isLocationEnabled) { locDone = true; return }
+            val fine = ContextCompat.checkSelfPermission(a, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val provs = lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER && (fine || it != LocationManager.GPS_PROVIDER) }
+            if (provs.isEmpty()) { locDone = true; return }
+            var done = false
+            val h = android.os.Handler(android.os.Looper.getMainLooper())
+            val cancel = android.os.CancellationSignal()
+            val listeners = ArrayList<android.location.LocationListener>()
+            fun win(l: Location) {
+                if (done) return
+                done = true; locDone = true; cancel.cancel()
+                for (x in listeners) try { lm.removeUpdates(x) } catch (e: Throwable) {}
+                setLoc(l.latitude, l.longitude)
+                refresh()
+            }
+            for (p in provs) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    lm.getCurrentLocation(p, cancel, a.mainExecutor) { l -> if (l != null) win(l) }
+                } else {
+                    val li = object : android.location.LocationListener {
+                        override fun onLocationChanged(l: Location) { win(l) }
+                        override fun onProviderEnabled(p: String) {}
+                        override fun onProviderDisabled(p: String) {}
+                        @Deprecated("x") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
+                    }
+                    listeners.add(li)
+                    @Suppress("DEPRECATION") lm.requestSingleUpdate(p, li, android.os.Looper.getMainLooper())
+                }
+            }
+            h.postDelayed({ if (!done) { done = true; locDone = true; cancel.cancel(); for (x in listeners) try { lm.removeUpdates(x) } catch (e: Throwable) {}; refresh() } }, 10_000)
+        } catch (e: SecurityException) { locDone = true }
+    }
+
+    // ---------- compass ----------
+
+    private fun compassView(): View {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
 
-        if (!Store.hasCity(a)) {
-            box.addView(a.text(a.s("qibla_no_loc"), 15f, R.color.text_dim), a.lp(bottom = 12))
-        }
-        val lat = Store.cityLat(a); val lon = Store.cityLon(a)
         val bearing = qiblaBearing(lat, lon)
         val distKm = haversine(lat, lon, KAABA_LAT, KAABA_LON)
         if (Store.hasCity(a)) box.addView(a.text(Store.cityDisplay(a), 14f, R.color.text_dim), a.lp(bottom = 12))
@@ -103,35 +249,67 @@ class QiblaPage(val a: MainActivity) {
         return 2 * r * kotlin.math.asin(kotlin.math.sqrt(h))
     }
 
+    // ---------- sensors ----------
+
     private fun startSensors() {
         if (listener != null) return
-        val rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return
+        val rot = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
         val l = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
-                val rm = FloatArray(9)
-                SensorManager.getRotationMatrixFromVector(rm, e.values)
-                val o = FloatArray(3)
-                SensorManager.getOrientation(rm, o)
-                val az = ((Math.toDegrees(o[0].toDouble()) + 360) % 360).toFloat()
-                var d = az - heading
-                if (d > 180) d -= 360
-                if (d < -180) d += 360
-                if (kotlin.math.abs(d) < 1f) return
-                heading = az
-                dial?.heading = az
-                dial?.invalidate()
-                headingText?.text = a.s("qibla_now", a.dg(az.toInt()))
+                when (e.sensor.type) {
+                    Sensor.TYPE_ROTATION_VECTOR, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR -> {
+                        val rm = FloatArray(9)
+                        SensorManager.getRotationMatrixFromVector(rm, e.values)
+                        val o = FloatArray(3)
+                        SensorManager.getOrientation(rm, o)
+                        onAz(((Math.toDegrees(o[0].toDouble()) + 360) % 360).toFloat())
+                    }
+                    Sensor.TYPE_ACCELEROMETER -> { grav = e.values.clone(); onGravMag() }
+                    Sensor.TYPE_MAGNETIC_FIELD -> { mag = e.values.clone(); onGravMag() }
+                }
             }
             override fun onAccuracyChanged(s: Sensor?, acc: Int) {}
         }
         listener = l
-        sm.registerListener(l, rot, SensorManager.SENSOR_DELAY_UI)
+        if (rot != null) sm.registerListener(l, rot, SensorManager.SENSOR_DELAY_UI)
+        else {
+            sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm.registerListener(l, it, SensorManager.SENSOR_DELAY_UI) }
+            sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let { sm.registerListener(l, it, SensorManager.SENSOR_DELAY_UI) }
+        }
+    }
+
+    private fun onGravMag() {
+        val g = grav ?: return; val m = mag ?: return
+        val rm = FloatArray(9); val i = FloatArray(9)
+        if (!SensorManager.getRotationMatrix(rm, i, g, m)) return
+        val o = FloatArray(3)
+        SensorManager.getOrientation(rm, o)
+        onAz(((Math.toDegrees(o[0].toDouble()) + 360) % 360).toFloat())
+    }
+
+    /** Magnetic azimuth in, true heading out: applies the local declination, then a low-pass
+     *  filter so the needle settles instead of twitching with sensor noise. */
+    private fun onAz(magAz: Float) {
+        val az = (magAz + decl + 360) % 360
+        if (!haveFilt) { filt = az; haveFilt = true } else {
+            var d = az - filt
+            if (d > 180) d -= 360; if (d < -180) d += 360
+            if (abs(d) < 0.1f) return
+            filt = (filt + d * 0.18f + 360) % 360
+        }
+        var dh = filt - heading
+        if (dh > 180) dh -= 360; if (dh < -180) dh += 360
+        if (abs(dh) < 0.5f) return
+        heading = filt
+        dial?.heading = filt
+        dial?.invalidate()
+        headingText?.text = a.s("qibla_now", a.dg(filt.toInt()))
     }
 
     private fun stopSensors() { listener?.let { sm.unregisterListener(it) }; listener = null }
 
-    /** Themed dial: tick ring, Arabic cardinal letters (ش ق ج غ), a top arrow, and the Kaaba marker
-     *  pinned at the qibla bearing. The whole card content rotates against the heading. */
+    /** Themed dial: tick ring, Arabic cardinal letters (ش ق ج غ) that track the real directions,
+     *  a top arrow, and the Kaaba marker pinned at the qibla bearing. */
     inner class QiblaDial(c: Context, private val qibla: Float) : View(c) {
         var heading = 0f
 
@@ -148,7 +326,7 @@ class QiblaPage(val a: MainActivity) {
             val r = Math.min(cx, cy) - a.dp(28)
             pTick.color = a.col(R.color.text_dim)
             pTick.strokeWidth = a.dp(1).toFloat()
-            // tick ring (static, card does not rotate; the needle does)
+            // tick ring (static; the letters and needle rotate against the heading)
             for (i in 0 until 72) {
                 val ang = Math.toRadians(i * 5.0)
                 val inner = if (i % 18 == 0) r - a.dp(14) else r - a.dp(8)
@@ -156,14 +334,14 @@ class QiblaPage(val a: MainActivity) {
                     (cx + inner * sin(ang)).toFloat(), (cy - inner * cos(ang)).toFloat(),
                     (cx + r * sin(ang)).toFloat(), (cy - r * cos(ang)).toFloat(), pTick)
             }
-            // cardinal letters at N E S W (static)
+            // cardinal letters, rotated by -heading so they always mark the real directions
             val letters = arrayOf("ش", "ق", "ج", "غ")
             val pText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = a.col(R.color.text_dim); textSize = a.dp(18).toFloat(); textAlign = Paint.Align.CENTER
                 typeface = Fonts.bold(a)
             }
             for (i in 0 until 4) {
-                val ang = Math.toRadians(i * 90.0)
+                val ang = Math.toRadians(i * 90.0 - heading)
                 val rr = r - a.dp(30)
                 val x = (cx + rr * sin(ang)).toFloat()
                 val y = (cy - rr * cos(ang)).toFloat() + a.dp(6)
