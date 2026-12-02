@@ -23,6 +23,7 @@ PY
 adb wait-for-device
 adb shell settings put global device_provisioned 1 || true
 adb shell settings put secure user_setup_complete 1 || true
+adb shell wm density 440; sleep 3
 adb shell wm size | tee "$SHOTS/wmsize.txt"; adb shell wm density | tee -a "$SHOTS/wmsize.txt"
 adb install -r new.apk
 adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
