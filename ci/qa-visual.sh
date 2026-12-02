@@ -240,7 +240,7 @@ for T in 1 2; do
   # tap rules: ONLY the counter card counts (user requirement) - a tap outside the
   # card must leave the count alone, a tap on the card adds exactly one
   # apply() flushes asynchronously - poll instead of racing the disk
-  tbcount() { adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -o 'name="tb_count" value="[0-9]*"' | grep -o '[0-9]*$'; }
+  tbcount() { adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | sed -n 's/.*name="tb_count" value="\([0-9][0-9]*\)".*/\1/p' | head -1; }
   for i in $(seq 1 5); do cnt0=$(tbcount); [ -n "$cnt0" ] && break; sleep 1; done; [ -z "$cnt0" ] && cnt0=0
   adb shell input tap 160 40 >/dev/null; sleep 2
   cntX=$(tbcount); [ -z "$cntX" ] && cntX=0
