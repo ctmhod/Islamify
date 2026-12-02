@@ -164,7 +164,7 @@ class QuranActivity : BaseActivity() {
             sb.append(t).append('\u00A0')
             val st = sb.length
             sb.append('\u00A0')
-            sb.setSpan(if (effDark) AyahSpan(Quran.arDigits(i + 1), 0x00000000, ui.col(R.color.lime), ui.col(R.color.lime), Fonts.medium(ui)) else AyahSpan(Quran.arDigits(i + 1), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(AyahSpan(Quran.arDigits(i + 1), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             sb.append(' ')
         }
         val tv = TextView(ui).apply {

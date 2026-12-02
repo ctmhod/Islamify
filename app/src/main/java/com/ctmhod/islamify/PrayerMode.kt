@@ -24,7 +24,7 @@ class PrayerModePage(val a: MainActivity) {
             setPadding(a.dp(22), a.dp(18), a.dp(22), a.dp(18))
         }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.lime), 16) }
-        badge.addView(a.icon(R.drawable.ic_bell_off, R.color.on_lime, 24), FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
+        badge.addView(a.icon(R.drawable.ic_bell_off, R.color.accent, 24), FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
         master.addView(badge, LinearLayout.LayoutParams(a.dp(48), a.dp(48)))
         val t = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         t.addView(a.text(a.s("pm_title"), 18f, R.color.on_accent, 2))
