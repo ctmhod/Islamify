@@ -44,7 +44,21 @@ tap_text "Skip"; sleep 1
 tap_text "Start"; sleep 2
 open_settings
 SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
-for i in 1 2 3 4 5 6; do has_text "Check updates" && break; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 500; sleep 1; done
+# the row is in the uiautomator tree while still under the floating tab bar, so keep
+# scrolling until its bottom edge is above 3/4 of the screen before tapping it
+for i in 1 2 3 4 5 6 7 8; do
+  dump
+  y=$(python3 - <<'PY'
+import re
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if 'Check updates' in m.group(1):
+        print(m.group(5));break
+PY
+)
+  if [ -n "$y" ] && [ "$y" -lt $((SH*3/4)) ]; then break; fi
+  adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 500; sleep 1
+done
 tap_text "Check updates"; sleep 6
 shot 20-update-available.png
 r "update dialog appears" has_text "A new version is available"
