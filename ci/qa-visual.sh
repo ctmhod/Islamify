@@ -201,6 +201,11 @@ for T in 1 2; do
   adb shell input tap $((SW/2)) $((SH/2)); sleep 2
   shot_at "app-$TH-04e-sleep-mulk.png" text "سورة الملك" $PKG
   tap_desc reader_back; sleep 2
+  # completion card: count through the wake-up set (4 cards, count 1) and shoot the done state
+  tap_row "أذكار الاستيقاظ"; sleep 2
+  for i in 1 2 3 4 5; do adb shell input tap $((SW/2)) $((SH/2)); sleep 1; done
+  shot_at "app-$TH-04f-adhkar-done.png" text "أحسنت" $PKG
+  tap_desc reader_back; sleep 2
   tap_desc tab_quran; sleep 2; shot_at "app-$TH-05-quran-list.png" text "الفاتحة" $PKG
   tap_text "الفاتحة"; sleep 3; shot_at "app-$TH-06-quran-reader.png" desc reader_back $PKG
   sc_dn; shot_at "app-$TH-07-quran-reader-mid.png" desc reader_back $PKG
@@ -253,6 +258,10 @@ for T in 1 2; do
   adb shell monkey -p $PKGL -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 5
   shot_at "lite-$TH-01-home.png" text "السلام" $PKGL
   tap_desc tab_adhkar; sleep 2; shot_at "lite-$TH-02-adhkar.png" text "أذكار الصباح" $PKGL
+  tap_text "أذكار الاستيقاظ"; sleep 2
+  for i in 1 2 3 4 5; do adb shell input tap $((SW/2)) $((SH/2)); sleep 1; done
+  shot_at "lite-$TH-02b-adhkar-done.png" text "أحسنت" $PKGL
+  tap_desc reader_back; sleep 2
   tap_desc tab_quran; sleep 2; shot_at "lite-$TH-03-quran-list.png" text "الفاتحة" $PKGL
   tap_text "الفاتحة"; sleep 3; shot_at "lite-$TH-04-quran-reader.png" desc reader_back $PKGL
   tap_desc reader_back; sleep 2
