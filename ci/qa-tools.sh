@@ -7,6 +7,28 @@ SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"; N=0
 PKG=com.ctmhod.islamify
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
 dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >>"$SHOTS/dump.log" 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
+# tap a text row that may sit under the floating tab bar: slow-drag it clear first.
+# (a card half-covered by the bar is in the hierarchy but the tap lands on a tab)
+tap_row() { local lbl="$1"; for i in 1 2 3 4 5; do
+  dump
+  y=$(python3 - "$lbl" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=(?:"([^"]*)"|\'([^\']*)\')[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in (m.group(1) or m.group(2) or ''):
+        print((int(m.group(4))+int(m.group(6)))//2);break
+PY
+)
+  if [ -n "$y" ]; then
+    if [ "$y" -gt $((SH*72/100)) ]; then
+      adb shell input swipe $((SW/2)) $((SH/2)) $((SW/2)) $((SH/2 - SH/6)) 500 >/dev/null; sleep 1
+    fi
+    tap_text "$lbl" && return 0
+  fi
+  adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) >/dev/null; sleep 1
+done; return 1; }
+
 tap_text() {
   # double-dump: only tap when the target sits at the same spot in two consecutive
   # hierarchies, so a page that is still settling cannot send the tap to a stale spot
@@ -102,14 +124,14 @@ tool_back
 check "back to grid" has_text "Qibla direction"
 
 # 3. qibla
-tap_text "Qibla direction"; sleep 2
+tap_row "Qibla direction"; sleep 2
 s tool-qibla
 check "qibla page" has_text "Qibla direction"
 check "qibla no crash" nocrash
 tool_back
 
 # 4. prayer tracker
-tap_text "Prayer tracker"; sleep 2
+tap_row "Prayer tracker"; sleep 2
 s tool-ptrack
 check "ptrack page" has_text "prayers"
 check "ptrack has prayers" has_text "Fajr"
@@ -119,7 +141,7 @@ check "ptrack no crash" nocrash
 tool_back
 
 # 5. quran tracker
-tap_text "Quran tracker"; sleep 2
+tap_row "Quran tracker"; sleep 2
 s tool-qtrack
 check "qtrack page" has_text "Reading"
 gswipe
@@ -128,7 +150,7 @@ check "qtrack no crash" nocrash
 tool_back
 
 # 6. fasting
-tap_text "Fasting tracker"; sleep 2
+tap_row "Fasting tracker"; sleep 2
 s tool-fasting
 check "fasting page" has_text "This week"
 tap_desc fs_day_0; sleep 1
@@ -138,7 +160,7 @@ tool_back
 
 # 7. listening
 gswipe
-tap_text "Listen to the Quran"; sleep 2
+tap_row "Listen to the Quran"; sleep 2
 s tool-listen
 check "listen page" has_text "Reciter"
 check "listen has surahs" has_text "Al-Faatiha"
@@ -149,7 +171,7 @@ tool_back
 
 # 8. tasbih
 gswipe
-tap_text "Digital tasbih"; sleep 2
+tap_row "Digital tasbih"; sleep 2
 s tool-tasbih
 check "tasbih page" has_text "Session"
 tap_desc tgl_tasbih; sleep 1
@@ -159,7 +181,7 @@ tool_back
 
 # 9. prayer mode
 gswipe
-tap_text "Prayer mode"; sleep 2
+tap_row "Prayer mode"; sleep 2
 s tool-pmode
 check "pmode page" has_text "Prayer mode"
 tap_desc tgl_pmode; sleep 1
@@ -170,7 +192,7 @@ tool_back
 
 # 10. extras
 gswipe
-tap_text "Screen extras"; sleep 2
+tap_row "Screen extras"; sleep 2
 s tool-extras
 check "extras page" has_text "Screen extras"
 tap_desc tgl_se_keep_quran; sleep 1
@@ -183,7 +205,7 @@ s adhkar-5
 check "adhkar morning" has_text "Morning Adhkar"
 check "adhkar evening" has_text "Evening Adhkar"
 check "adhkar after prayer" has_text "After-prayer Adhkar"
-tap_text "After-prayer Adhkar"; sleep 2
+tap_row "After-prayer Adhkar"; sleep 2
 s adhkar-after-prayer
 check "after prayer reader" nocrash
 back; sleep 1
@@ -194,3 +216,4 @@ check "adhkar wake up" has_text "Wake-up Adhkar"
 
 check "no crash overall" nocrash
 echo "DONE"
+! grep -q '^FAIL' "$SHOTS/results.txt"
