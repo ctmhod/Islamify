@@ -1,4 +1,6 @@
 - Islamify Lite polish from your feedback: the frosted tab bar now blurs on every phone (not just Android 12+), the Quran reader card sits clear of the gesture bar, and the reader's back and moon buttons are full-size on the title row like the adhkar screen.
+- The Quran reader in the full app gets the same treatment: full-size header buttons dropped below the status bar, and the card clears the gesture bar.
 - The tab bar floats a touch higher above the gesture bar in both apps, and pages stop at the bar's bottom edge so the strip underneath stays clean background.
 - Adhkar tab order: wake-up, morning, evening, sleep, after-prayer.
+- Sleep adhkar: the combined Ikhlas/Falaq/Nas card is now three separate cards, each read three times (the session is 15 cards now).
 - Setup screens keep their side margins and normal sizes again - picking a city (or any dialog) no longer stretches the layout edge to edge. Fixed in both the app and Lite, with a QA gate so it can't come back.

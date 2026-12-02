@@ -47,6 +47,7 @@ nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
+check "adhkar data counts" python3 ci/validate-adhkar.py
 fresh
 s 01-onboarding
 check "onboarding shows" has_text "Continue"
