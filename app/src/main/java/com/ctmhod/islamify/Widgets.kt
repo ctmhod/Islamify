@@ -75,7 +75,10 @@ object Widgets {
                 v.draw(Canvas(b))
                 java.io.File(dir, name + ".png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 n++
-            } catch (e: Throwable) { ErrorLog.write(c, "widget render " + name, e) }
+            } catch (e: Throwable) {
+                ErrorLog.write(c, "widget render " + name, e)
+                try { java.io.File(dir, name + ".err").writeText(android.util.Log.getStackTraceString(e)) } catch (_: Throwable) {}
+            }
         }
         return n
     }
