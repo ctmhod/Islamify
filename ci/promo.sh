@@ -140,6 +140,28 @@ rec 06-quran
 sleep 2
 sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 1200; sleep 2
 stop_rec 06-quran
+adb shell input keyevent 4 >/dev/null; sleep 1
+
+# ---- 7. qibla compass: needle turning (virtual sensor sweep; best-effort on the emulator)
+tap_desc tab_tools; sleep 2
+tap_text "اتجاه القبلة"; sleep 3
+adb emu geo fix 31.2 30.0 >/dev/null 2>&1 || true
+rec 07-qibla
+for az in 0 30 60 90 120 150 180 210 240 270 300 330; do
+  adb emu sensor set orientation $az:0:0 >/dev/null 2>&1 || true
+  adb emu sensor set magnetic-field 0:$((20 + az % 40)):-40 >/dev/null 2>&1 || true
+  sleep 1
+done
+stop_rec 07-qibla
+tap_desc tools_back; sleep 1
+
+# ---- 8. reminders: the settings reminders section, slow scroll
+tap_desc tools_settings; sleep 3
+rec 08-reminders
+sleep 1
+sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/2)) 1000; sleep 1
+sw $((SW/2)) $((SH/2)) $((SW/2)) $((SH/3)) 1000; sleep 2
+stop_rec 08-reminders
 
 echo "== promo clips =="
 ls -l "$OUT"
