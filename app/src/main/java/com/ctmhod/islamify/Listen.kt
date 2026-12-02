@@ -104,8 +104,10 @@ class ListenPage(val a: MainActivity) {
         card.addView(ctr, a.lp(bottom = 8))
         // seek row
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val elapsed = a.text(fmt(ListenCtl.position()), 12f, R.color.on_accent)
-        val total = a.text(fmt(ListenCtl.duration()), 12f, R.color.on_accent)
+        // live-updated once a second: invisible to accessibility so the ticker neither
+        // announces every second nor keeps the accessibility tree busy
+        val elapsed = a.text(fmt(ListenCtl.position()), 12f, R.color.on_accent).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        val total = a.text(fmt(ListenCtl.duration()), 12f, R.color.on_accent).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         var dragging = false
         val seek = android.widget.SeekBar(a).apply {
             max = ListenCtl.duration().coerceAtLeast(1)
@@ -113,7 +115,7 @@ class ListenPage(val a: MainActivity) {
             progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.lime))
             thumbTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.lime))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.surface_soft))
-            contentDescription = "ln_seek"
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: android.widget.SeekBar, prog: Int, fromUser: Boolean) { if (fromUser) elapsed.text = fmt(prog) }
                 override fun onStartTrackingTouch(s: android.widget.SeekBar) { dragging = true }
@@ -228,9 +230,21 @@ object ListenCtl {
         } catch (e: Throwable) { return false }
     }
 
-    private fun serverFor(c: android.content.Context, rec: String): String? {
+    private fun reciterKey(c: android.content.Context, rec: String): String? {
         if (!ensureMap()) return null
-        return urlCache?.get(rec) ?: urlCache?.entries?.firstOrNull { it.key.contains(rec.take(6)) || rec.contains(it.key.take(6)) }?.value
+        if (urlCache?.containsKey(rec) == true) return rec
+        return urlCache?.keys?.firstOrNull { it.contains(rec.take(6)) || rec.contains(it.take(6)) }
+    }
+
+    private fun serverFor(c: android.content.Context, rec: String): String? {
+        val k = reciterKey(c, rec) ?: return null
+        return urlCache?.get(k)
+    }
+
+    /** The moshaf edition picked for a reciter, resolved through the canonical API name. */
+    private fun moshafFor(c: android.content.Context, rec: String): String {
+        val k = reciterKey(c, rec) ?: return ""
+        return moshafPick[k] ?: ""
     }
 
     private fun reciterDir(c: android.content.Context) = "rec" + Store.listenReciter(c).hashCode()
@@ -279,7 +293,7 @@ object ListenCtl {
             mp.setDataSource(src)
             mp.setOnPreparedListener {
                 it.start()
-                dbg(c, "playing", kind, moshafPick[rec] ?: "")
+                dbg(c, "playing", kind, moshafFor(c, rec))
             }
             mp.setOnErrorListener { _, _, _ -> dbg(c, "error", "", ""); true }
             mp.setOnCompletionListener { play(c, if (surah < 114) surah + 1 else 1) }
