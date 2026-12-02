@@ -1,0 +1,4 @@
+- Home-screen widgets fixed on phones in light mode: the dhikr-of-the-hour widget (and the six other light-card widgets) rendered white text on a white card, so they looked blank. All widgets now use the dark card they were designed for, like the next-prayer widget already did.
+- Listen player: the total time could show a wrong tiny value (like 0:06 for a surah that is really 0:52) on some phones, because it trusted the player's estimate for streamed audio. The app now reads the real length from the file itself, and the progress bar and times are correct while streaming.
+- Listen player: the big button now switches to pause as soon as playback actually starts, instead of staying on the play triangle.
+- Tasbih: the "today's total" number no longer sits flush against its label in Arabic.

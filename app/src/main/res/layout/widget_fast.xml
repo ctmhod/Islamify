@@ -3,7 +3,7 @@
     android:id="@+id/wf_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_card">
+    android:background="@drawable/widget_card_dark">
     <LinearLayout
         android:id="@+id/wf_next"
         android:layout_width="match_parent"

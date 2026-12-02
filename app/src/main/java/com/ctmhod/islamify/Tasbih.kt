@@ -55,7 +55,9 @@ class TasbihPage(val a: MainActivity) {
         meta.addView(left, LinearLayout.LayoutParams(0, -2, 1f))
         val right = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
         right.addView(a.text(a.s("tb_today_total"), 15f, R.color.text, 2))
-        right.addView(a.text(a.s("tb_count_w", a.dg(Store.tbToday(a))), 14f, R.color.title_text, 2).apply { setPadding(a.dp(8), 0, 0, 0) })
+        // setPaddingRelative: plain setPadding(left,...) lands on the outer edge in RTL,
+        // so the count sat flush against the label in Arabic
+        right.addView(a.text(a.s("tb_count_w", a.dg(Store.tbToday(a))), 14f, R.color.title_text, 2).apply { setPaddingRelative(a.dp(8), 0, 0, 0) })
         meta.addView(right)
         card.addView(meta, a.lp(bottom = 8))
 

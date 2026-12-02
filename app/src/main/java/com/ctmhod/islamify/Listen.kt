@@ -297,14 +297,61 @@ object ListenCtl {
             mp.setOnPreparedListener {
                 it.start()
                 dbg(c, "playing", kind, moshafFor(c, rec))
+                // the bar was built while prepareAsync was in flight (play icon, no duration);
+                // rebuild it now that playback is actually on
+                onChange?.invoke()
             }
             mp.setOnErrorListener { _, _, _ -> dbg(c, "error", "", ""); true }
             mp.setOnCompletionListener { play(c, if (surah < 114) surah + 1 else 1) }
             mp.prepareAsync()
             player = mp
             cur = rec to surah
+            curSrc = src
+            // MediaPlayer.duration on a remote mp3 is a metadata estimate some devices get badly
+            // wrong (0:06 for a 0:52 Fatiha on a ColorOS phone): compute the real length ourselves
+            // from the file size and the first frame's bitrate
+            if (kind == "stream" && !durCache.containsKey(src)) Thread { resolveDuration(src) }.start()
             onChange?.invoke()
-        } catch (e: Throwable) { player = null; cur = null }
+        } catch (e: Throwable) { player = null; cur = null; curSrc = null }
+    }
+
+    private var curSrc: String? = null
+    private val durCache = mutableMapOf<String, Int>()
+
+    private fun resolveDuration(url: String) {
+        try {
+            val h = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            h.connectTimeout = 8000; h.readTimeout = 8000
+            h.setRequestProperty("Range", "bytes=0-65535")
+            val len = h.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull()
+                ?: h.getHeaderField("Content-Length")?.toLongOrNull() ?: return
+            val head = h.inputStream.use { it.readBytes() }
+            // skip an ID3v2 tag (10-byte header with a syncsafe size) to find the first frame
+            var off = 0
+            if (head.size > 10 && head[0] == 'I'.code.toByte() && head[1] == 'D'.code.toByte() && head[2] == '3'.code.toByte()) {
+                off = 10 + ((head[6].toInt() and 0x7F) shl 21) + ((head[7].toInt() and 0x7F) shl 14) +
+                    ((head[8].toInt() and 0x7F) shl 7) + (head[9].toInt() and 0x7F)
+            }
+            val br1 = intArrayOf(32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320) // MPEG1 Layer III
+            val br2 = intArrayOf(8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)      // MPEG2/2.5 Layer III
+            var i = off
+            while (i + 3 < head.size) {
+                val b0 = head[i].toInt() and 0xFF; val b1 = head[i + 1].toInt() and 0xFF; val b2 = head[i + 2].toInt() and 0xFF
+                if (b0 == 0xFF && (b1 and 0xE0) == 0xE0) {
+                    val ver = (b1 shr 3) and 3; val layer = (b1 shr 1) and 3; val bi = (b2 shr 4) and 0xF
+                    if (layer == 1 && bi in 1..14) {
+                        val kbps = (if (ver == 3) br1 else br2)[bi - 1]
+                        val ms = ((len - off) * 8000 / (kbps * 1000L)).toInt()
+                        if (ms > 1000) {
+                            durCache[url] = ms
+                            android.os.Handler(android.os.Looper.getMainLooper()).post { onChange?.invoke() }
+                        }
+                    }
+                    return
+                }
+                i++
+            }
+        } catch (e: Throwable) {}
     }
 
     private fun dbg(c: android.content.Context, state: String, src: String, moshaf: String) {
@@ -317,12 +364,12 @@ object ListenCtl {
     @Synchronized fun stop() {
         try { player?.stop() } catch (e: Throwable) {}
         try { player?.release() } catch (e: Throwable) {}
-        player = null; cur = null
+        player = null; cur = null; curSrc = null
         onChange?.invoke()
     }
 
     fun playing(): Boolean = try { player?.isPlaying == true } catch (e: Throwable) { false }
     fun position(): Int = try { player?.currentPosition ?: 0 } catch (e: Throwable) { 0 }
-    fun duration(): Int = try { player?.duration ?: 0 } catch (e: Throwable) { 0 }
+    fun duration(): Int = try { durCache[curSrc] ?: (player?.duration ?: 0) } catch (e: Throwable) { 0 }
     @Synchronized fun togglePause() { val mp = player ?: return; try { if (mp.isPlaying) mp.pause() else mp.start() } catch (e: Throwable) {} }
 }
