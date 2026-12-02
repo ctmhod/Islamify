@@ -145,7 +145,6 @@ class AdhkarActivity : BaseActivity() {
         var mode: View? = null
         var doneTitle: TextView? = null
         var doneSub: TextView? = null
-        var again: TextView? = null
     }
 
     private inner class Adapter : RecyclerView.Adapter<VH>() {
@@ -238,13 +237,6 @@ class AdhkarActivity : BaseActivity() {
                 card.addView(h.doneTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
                 h.doneSub = ui.text("", 16f, R.color.text_dim).apply { gravity = Gravity.CENTER }
                 card.addView(h.doneSub, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-                h.again = ui.text("", 17f, R.color.on_cta, 2).apply {
-                    gravity = Gravity.CENTER
-                    background = rounded(ui.col(R.color.cta_bg), 28)
-                    setPadding(dp(28), dp(14), dp(28), dp(14))
-                    pressable()
-                }
-                card.addView(h.again, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(28); gravity = Gravity.CENTER_HORIZONTAL })
             }
             return h
         }
@@ -253,12 +245,6 @@ class AdhkarActivity : BaseActivity() {
             if (position >= list.size) {
                 h.doneTitle!!.text = s("finished")
                 h.doneSub!!.text = s("finished_sub", s(type))
-                h.again!!.text = s("again")
-                h.again!!.setOnClickListener {
-                    Store.reset(this@AdhkarActivity, type)
-                    notifyDataSetChanged()
-                    pager.setCurrentItem(0, false)
-                }
                 return
             }
             val d = list[position]
