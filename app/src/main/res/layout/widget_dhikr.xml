@@ -23,7 +23,7 @@
             android:id="@+id/wd_chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_chip"
+            android:background="@drawable/widget_chip_lime"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:paddingTop="2dp"
