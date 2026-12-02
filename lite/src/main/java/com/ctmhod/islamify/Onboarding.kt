@@ -13,8 +13,23 @@ import androidx.appcompat.app.AppCompatDelegate
 class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
     private var step = Store.obStep(a).coerceIn(0, 2)
     private val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(a.col(R.color.bg)) }
+    /** Last system-bar insets, remembered so re-renders keep the same padding (a fresh
+     *  dispatch is not guaranteed between steps - dialogs and permission prompts are what
+     *  trigger one, and relying on it cost the setup screens their side margins). */
+    private val ins = IntArray(4)
 
-    fun view(): View { render(); return root }
+    fun view(): View {
+        render()
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            ins[0] = i.left; ins[1] = i.top; ins[2] = i.right; ins[3] = i.bottom
+            pad()
+            androidx.core.view.WindowInsetsCompat.CONSUMED
+        }
+        return root
+    }
+
+    private fun pad() { root.setPadding(a.dp(24) + ins[0], a.dp(36) + ins[1], a.dp(24) + ins[2], a.dp(16) + ins[3]) }
 
     private fun go(n: Int) { step = n; Store.setObStep(a, n); render() }
 
@@ -42,7 +57,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
 
     private fun render() {
         root.removeAllViews()
-        root.setPadding(a.dp(24), a.dp(36), a.dp(24), a.dp(16))
+        pad()
         val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         for (i in 0..2) {
             val seg = View(a).apply { background = a.rounded(a.col(if (i <= step) R.color.title_text else R.color.track), 3) }
