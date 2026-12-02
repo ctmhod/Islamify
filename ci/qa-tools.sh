@@ -201,20 +201,21 @@ tap_desc tgl_se_keep_quran; sleep 1
 check "extras no crash" nocrash
 tool_back
 
-# 11. adhkar tab: 5 cards + after-prayer reader
+# 11. adhkar tab: 5 cards + after-prayer reader. The five cards do not all fit on
+# screen, so check the visible top cards first and scroll for the lower ones.
 tap_desc tab_adhkar; sleep 2
 s adhkar-5
+check "adhkar wake up" has_text "Wake-up Adhkar"
 check "adhkar morning" has_text "Morning Adhkar"
 check "adhkar evening" has_text "Evening Adhkar"
-check "adhkar after prayer" has_text "After-prayer Adhkar"
+seek_text() { local lbl="$1"; for i in 1 2 3 4 5 6; do dump; grep -q "$lbl" /tmp/ui.xml && return 0; gswipe; done; return 1; }
+check "adhkar sleep" seek_text "Sleep Adhkar"
+check "adhkar after prayer" seek_text "After-prayer Adhkar"
 tap_row "After-prayer Adhkar"; sleep 2
 s adhkar-after-prayer
 check "after prayer reader" nocrash
 back; sleep 1
-gswipe
 s adhkar-scrolled
-check "adhkar sleep" has_text "Sleep Adhkar"
-check "adhkar wake up" has_text "Wake-up Adhkar"
 
 check "no crash overall" nocrash
 echo "DONE"
