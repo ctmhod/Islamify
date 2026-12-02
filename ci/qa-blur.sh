@@ -71,6 +71,7 @@ PY
   echo "NOT FOUND desc '$1'"; return 1
 }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
+xalls() { for i in 1 2 3 4 5; do dump; ok=1; for pat in "$@"; do grep -q "$pat" /tmp/ui.xml || ok=0; done; [ $ok -eq 1 ] && return 0; adb shell input swipe $(( SW/2 )) $(( SH*75/100 )) $(( SW/2 )) $(( SH*45/100 )) 500; sleep 1; done; return 1; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
@@ -251,7 +252,7 @@ check "D1 prayer alerts row" has_text "Prayer time alerts"
 tap_text "Prayer time alerts"; sleep 2; s d02-prayer-sheet; cap prayer-sheet
 check "D2 type chips" bash -c "grep -q 'Silent' /tmp/ui.xml && grep -q 'Voice' /tmp/ui.xml && grep -q 'Adhan' /tmp/ui.xml"
 check "D3 muezzin card" has_text "Muezzin"
-check "D4 approach + iqama cards" bash -c "grep -q 'Prayer approaching' /tmp/ui.xml && grep -q 'Iqama' /tmp/ui.xml"
+check "D4 approach + iqama cards" xalls 'Prayer approaching' 'Iqama' 
 back; sleep 1
 scroll_find "Adhkar alerts"; tap_text "Adhkar alerts"; sleep 2; s d05-adhkar-sheet
 dump; check "D8 adhkar time rows" bash -c "grep -q 'Morning adhkar time' /tmp/ui.xml && grep -q 'Evening adhkar time' /tmp/ui.xml"
