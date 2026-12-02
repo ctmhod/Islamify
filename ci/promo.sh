@@ -60,12 +60,12 @@ PY
 rec() { # $1 clip name
   # screenrecord sometimes dies within its first second on the CI emulator; verify
   # it actually stayed up and retry, keeping its stderr for diagnosis
-  for try in 1 2 3; do
+  for t in 1 2 3; do
     adb shell "screenrecord --size ${SW}x${SH} --bit-rate 12000000 /sdcard/$1.mp4 2>/sdcard/$1.err" &
     REC_PID=$!
     sleep 2
-    if [ -n "$(adb shell pidof screenrecord | tr -d '\r')" ]; then echo "rec $1 alive (try $try)"; return 0; fi
-    echo "rec $1 died on try $try: $(adb shell cat /sdcard/$1.err 2>/dev/null | tr -d '\r' | head -2)"
+    if [ -n "$(adb shell pidof screenrecord | tr -d '\r')" ]; then echo "rec $1 alive (try $t)"; return 0; fi
+    echo "rec $1 died on try $t: $(adb shell cat /sdcard/$1.err 2>/dev/null | tr -d '\r' | head -2)"
     wait $REC_PID 2>/dev/null; sleep 2
   done
   echo "REC-FAIL $1"
@@ -178,43 +178,61 @@ clip_ok() { # $1 clip
   python3 -c "import sys; sys.exit(0 if float('$d' or 0) >= 3 and int('$n' or 0) >= 5 else 1)"
 }
 
+# burst capture: screenrecord keeps coming back empty on some scenes (VFR with
+# stalled frames), so repairs capture a PNG burst with screencap, which never
+# dies, and assemble the clip with ffmpeg (frame-doubled to 30fps for smooth cuts)
+FR=/tmp/fr
+burst_start() { rm -rf $FR; mkdir -p $FR; touch $FR.run; ( i=0; while [ -f $FR.run ]; do adb exec-out screencap -p > $FR/f$(printf %03d $i).png 2>/dev/null; i=$((i+1)); done ) & }
+burst_stop() { # $1 clip
+  rm -f $FR.run; wait
+  n=$(ls $FR/*.png 2>/dev/null | wc -l)
+  if [ "$n" -ge 4 ]; then
+    ffmpeg -y -v error -framerate 2 -i $FR/f%03d.png -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" -r 30 -pix_fmt yuv420p -c:v libx264 -preset veryfast "$OUT/$1.mp4"
+    echo "burst $1: $n frames"
+  else
+    echo "burst $1: only $n frames"
+  fi
+  rm -rf $FR
+}
+
 scene_04() { # tasbih: tap the counter card, count climbs
   adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool tasbih >/dev/null; sleep 3
-  rec 04-tasbih
+  burst_start
+  sleep 1
   for i in 1 2 3 4 5 6; do adb shell input tap $((SW/2)) $((SH/2)) >/dev/null; sleep 1; done
-  stop_rec 04-tasbih
+  burst_stop 04-tasbih
 }
 scene_06() { # quran reader: Al-Fatihah with a slow scroll
   adb shell am start -n $PKG/.MainActivity --ei tab 2 --ei surah 1 >/dev/null; sleep 4
-  rec 06-quran
+  burst_start
   sleep 2; sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 1200; sleep 2
-  stop_rec 06-quran
+  burst_stop 06-quran
 }
 scene_07() { # qibla compass: needle turning (virtual sensor sweep)
   adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
   adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool qibla >/dev/null; sleep 4
-  rec 07-qibla
+  burst_start
   for az in 0 45 90 135 180 225 270 315; do
     adb emu sensor set orientation $az:0:0 >/dev/null 2>&1 || true
     sleep 1
   done
-  stop_rec 07-qibla
+  burst_stop 07-qibla
 }
 scene_08() { # reminders: the settings reminders section, slow scroll
   adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool settings >/dev/null; sleep 3
-  rec 08-reminders
+  burst_start
   sleep 1
   sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/2)) 1000; sleep 1
   sw $((SW/2)) $((SH/2)) $((SW/2)) $((SH/3)) 1000; sleep 2
-  stop_rec 08-reminders
+  burst_stop 08-reminders
 }
 
 for clip in 04-tasbih 06-quran 07-qibla 08-reminders; do
-  try=1
-  while ! clip_ok "$clip" && [ $try -le 3 ]; do
-    echo "repair $clip (try $try)"
+  rt=1
+  while ! clip_ok "$clip" && [ $rt -le 3 ]; do
+    echo "repair $clip (try $rt)"
     scene_${clip%%-*}
-    try=$((try+1))
+    rt=$((rt+1))
   done
   clip_ok "$clip" && echo "clip $clip ok" || echo "clip $clip STILL BROKEN"
 done
