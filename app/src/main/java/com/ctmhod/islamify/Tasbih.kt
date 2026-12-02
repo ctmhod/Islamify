@@ -50,7 +50,7 @@ class TasbihPage(val a: MainActivity) {
         meta.addView(left, LinearLayout.LayoutParams(0, -2, 1f))
         val right = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
         right.addView(a.text(a.s("tb_today_total"), 15f, R.color.text, 2))
-        right.addView(a.text(a.s("tb_count_w", a.dg(Store.tbToday(a))), 14f, R.color.accent, 2).apply { setPadding(a.dp(8), 0, 0, 0) })
+        right.addView(a.text(a.s("tb_count_w", a.dg(Store.tbToday(a))), 14f, R.color.title_text, 2).apply { setPadding(a.dp(8), 0, 0, 0) })
         meta.addView(right)
         card.addView(meta, a.lp(bottom = 8))
 
@@ -65,7 +65,7 @@ class TasbihPage(val a: MainActivity) {
                 val w = width - 2 * m
                 oval.set(m, m, m + w, m + w)
                 pBg.color = a.col(R.color.track); pBg.strokeWidth = a.dp(10).toFloat()
-                pFg.color = a.col(R.color.accent); pFg.strokeWidth = a.dp(10).toFloat()
+                pFg.color = a.col(R.color.cta_bg); pFg.strokeWidth = a.dp(10).toFloat()
                 c.drawArc(oval, 0f, 360f, false, pBg)
                 if (target > 0) {
                     val frac = (count % target).toFloat() / target
@@ -77,14 +77,14 @@ class TasbihPage(val a: MainActivity) {
         val ringWrap = FrameLayout(a)
         ringWrap.addView(ring, FrameLayout.LayoutParams(-1, -1))
         val center = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        center.addView(a.text(a.dg(count), 52f, R.color.accent, 2).apply { gravity = Gravity.CENTER })
+        center.addView(a.text(a.dg(count), 52f, R.color.title_text, 2).apply { gravity = Gravity.CENTER })
         if (target > 0) center.addView(a.text(a.s("tb_of", a.dg(target)), 15f, R.color.text_dim).apply { gravity = Gravity.CENTER }, a.lp(top = 6))
         ringWrap.addView(center, FrameLayout.LayoutParams(-1, -1))
         card.addView(ringWrap, LinearLayout.LayoutParams(a.dp(230), a.dp(230)).apply { gravity = Gravity.CENTER_HORIZONTAL })
 
-        card.addView(a.text(a.s("tb_tap"), 17f, R.color.on_accent, 2).apply {
+        card.addView(a.text(a.s("tb_tap"), 17f, R.color.on_cta, 2).apply {
             gravity = Gravity.CENTER
-            background = a.rounded(a.col(R.color.accent), 28)
+            background = a.rounded(a.col(R.color.cta_bg), 28)
             setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
             pressable()
             setOnClickListener { tick() }
@@ -124,14 +124,14 @@ class TasbihPage(val a: MainActivity) {
 
         // history + reset
         val btns = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
-        btns.addView(a.text(a.s("tb_log"), 16f, R.color.accent, 2).apply {
+        btns.addView(a.text(a.s("tb_log"), 16f, R.color.title_text, 2).apply {
             gravity = Gravity.CENTER
             background = a.rounded(a.col(R.color.nav_sel), 28)
             setPadding(0, a.dp(14), 0, a.dp(14))
             pressable()
             setOnClickListener { showLog() }
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = a.dp(10) })
-        btns.addView(a.text(a.s("tb_reset"), 16f, R.color.accent, 2).apply {
+        btns.addView(a.text(a.s("tb_reset"), 16f, R.color.title_text, 2).apply {
             gravity = Gravity.CENTER
             background = a.rounded(a.col(R.color.surface), 28)
             setPadding(0, a.dp(14), 0, a.dp(14))
@@ -145,7 +145,7 @@ class TasbihPage(val a: MainActivity) {
     private fun toggleRow(iconRes: Int, key: String, on: Boolean, set: (Boolean) -> Unit): View {
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, a.dp(10), 0, a.dp(10)) }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 14) }
-        badge.addView(a.icon(iconRes, R.color.accent, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
+        badge.addView(a.icon(iconRes, R.color.title_text, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
         row.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
         row.addView(a.text(a.s(key), 16f, R.color.text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
         row.addView(switch(on) { set(it); a.openTool("tasbih") })
@@ -156,13 +156,13 @@ class TasbihPage(val a: MainActivity) {
         val trackW = a.dp(48); val trackH = a.dp(28); val knob = a.dp(22)
         val f = FrameLayout(a).apply {
             background = GradientDrawable().apply {
-                setColor(a.col(if (on) R.color.accent else R.color.track))
+                setColor(a.col(if (on) R.color.cta_bg else R.color.track))
                 cornerRadius = trackH / 2f
             }
             pressable()
         }
         val k = View(a).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_accent else R.color.text_dim)) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_cta else R.color.text_dim)) }
         }
         f.addView(k, FrameLayout.LayoutParams(knob, knob).apply {
             gravity = Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START

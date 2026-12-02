@@ -79,7 +79,7 @@ class SettingsPage(private val a: MainActivity) {
 
     private fun build() {
         box.removeAllViews()
-        box.addView(a.text(a.s("settings"), 34f, R.color.accent, 2))
+        box.addView(a.text(a.s("settings"), 34f, R.color.title_text, 2))
         val langs = arrayOf(a.s("arabic"), a.s("english"))
         val themes = arrayOf(a.s("theme_auto"), a.s("theme_light"), a.s("theme_dark"))
         val sizes = arrayOf(a.s("small"), a.s("medium"), a.s("large"))
@@ -203,7 +203,7 @@ class SettingsPage(private val a: MainActivity) {
         Updater.busy = true
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.accent))
+            progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.cta_bg))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.track))
         }
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)

@@ -89,7 +89,7 @@ class SettingsPage(private val a: MainActivity) {
 
     private fun build() {
         box.removeAllViews()
-        box.addView(a.text(a.s("settings"), 34f, R.color.accent, 2))
+        box.addView(a.text(a.s("settings"), 34f, R.color.title_text, 2))
         val langs = arrayOf(a.s("arabic"), a.s("english"))
         val themes = arrayOf(a.s("theme_auto"), a.s("theme_light"), a.s("theme_dark"))
         val sizes = arrayOf(a.s("small"), a.s("medium"), a.s("large"))
@@ -181,7 +181,7 @@ class SettingsPage(private val a: MainActivity) {
             for ((i, name) in Reminders.MUEZZINS.withIndex()) {
                 val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(a.dp(18), a.dp(10), a.dp(10), a.dp(10)); pressable() }
                 r.addView(a.text(name, 17f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
-                val play = a.icon(R.drawable.ic_play, R.color.accent, 24).apply { setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10)); contentDescription = "adhan_play" }
+                val play = a.icon(R.drawable.ic_play, R.color.title_text, 24).apply { setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10)); contentDescription = "adhan_play" }
                 r.addView(play, LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
                 rows.add(r to play)
                 r.setOnClickListener { setM(i + 1); stopPreview(); playing = -1; paint(); done() }
@@ -378,8 +378,8 @@ class SettingsPage(private val a: MainActivity) {
             txt.addView(a.text(title, 16f, R.color.text, 1))
             txt.addView(a.text(a.s(if (kind == "approach") "appr_sub" else "iqama_sub"), 13f, R.color.text_dim), a.lp(top = 4))
             card.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
-            val chip = a.text("", 15f, R.color.on_accent, 2).apply {
-                background = a.rounded(a.col(R.color.accent), 22)
+            val chip = a.text("", 15f, R.color.on_cta, 2).apply {
+                background = a.rounded(a.col(R.color.cta_bg), 22)
                 gravity = android.view.Gravity.CENTER
                 setPadding(a.dp(12), a.dp(6), a.dp(12), a.dp(6)); pressable()
             }
@@ -608,7 +608,7 @@ class SettingsPage(private val a: MainActivity) {
         Updater.busy = true
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.accent))
+            progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.cta_bg))
             progressBackgroundTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.track))
         }
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)

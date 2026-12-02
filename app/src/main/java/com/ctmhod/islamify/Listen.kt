@@ -45,7 +45,7 @@ class ListenPage(val a: MainActivity) {
                 contentDescription = "ln_surah_" + s.n
             }
             val badge = FrameLayout(a).apply { background = a.rounded(a.col(if (playing) R.color.lime else R.color.nav_sel), 14) }
-            badge.addView(a.text(a.dg(s.n), 14f, R.color.accent, 2).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+            badge.addView(a.text(a.dg(s.n), 14f, R.color.title_text, 2).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
             row.addView(badge, LinearLayout.LayoutParams(a.dp(36), a.dp(36)))
             val tcol = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
             tcol.addView(a.text(surahName(s), 16f, if (playing) R.color.on_accent else R.color.text, 2))
@@ -53,9 +53,9 @@ class ListenPage(val a: MainActivity) {
             row.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
             val icon = when {
                 playing -> Triple(R.drawable.ic_stop, R.color.lime, "ln_stop_" + s.n)
-                downloaded -> Triple(R.drawable.ic_check, R.color.accent, "ln_done_" + s.n)
+                downloaded -> Triple(R.drawable.ic_check, R.color.title_text, "ln_done_" + s.n)
                 ListenCtl.downloading.contains(s.n) -> Triple(R.drawable.ic_download, R.color.text_dim, "ln_busy_" + s.n)
-                else -> Triple(R.drawable.ic_download, R.color.accent, "ln_dl_" + s.n)
+                else -> Triple(R.drawable.ic_download, R.color.title_text, "ln_dl_" + s.n)
             }
             row.addView(a.icon(icon.first, icon.second, 20).apply {
                 contentDescription = icon.third
@@ -79,7 +79,7 @@ class ListenPage(val a: MainActivity) {
             card.addView(a.text(a.s("ln_now", Store.listenReciter(a), surahName(Quran.surahs(a)[p.second - 1])), 15f, R.color.on_accent, 2), a.lp(bottom = 10))
             val ctr = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             ctr.addView(circleButton(a, R.drawable.ic_skip_prev, R.color.surface_soft, R.color.on_accent).apply { setOnClickListener { ListenCtl.play(a, if (p.second > 1) p.second - 1 else 114); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
-            ctr.addView(circleButton(a, R.drawable.ic_stop, R.color.lime, R.color.accent).apply { setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
+            ctr.addView(circleButton(a, R.drawable.ic_stop, R.color.lime, R.color.on_lime).apply { setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
             ctr.addView(circleButton(a, R.drawable.ic_skip_next, R.color.surface_soft, R.color.on_accent).apply { setOnClickListener { ListenCtl.play(a, if (p.second < 114) p.second + 1 else 1); a.openTool("listen") } })
             card.addView(ctr)
             box.addView(card, a.lp(top = 8))

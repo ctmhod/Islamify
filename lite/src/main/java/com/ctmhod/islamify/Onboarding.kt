@@ -33,9 +33,9 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         return row
     }
 
-    private fun bigButton(label: String, filled: Boolean, click: () -> Unit): View = a.text(label, 18f, if (filled) R.color.on_accent else R.color.accent, 2).apply {
+    private fun bigButton(label: String, filled: Boolean, click: () -> Unit): View = a.text(label, 18f, if (filled) R.color.on_cta else R.color.title_text, 2).apply {
         gravity = Gravity.CENTER
-        background = a.rounded(if (filled) a.col(R.color.accent) else 0x00000000, 32)
+        background = a.rounded(if (filled) a.col(R.color.cta_bg) else 0x00000000, 32)
         setPadding(a.dp(16), a.dp(16), a.dp(16), a.dp(16)); pressable()
         setOnClickListener { click() }
     }
@@ -45,7 +45,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         root.setPadding(a.dp(24), a.dp(36), a.dp(24), a.dp(16))
         val bar = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         for (i in 0..2) {
-            val seg = View(a).apply { background = a.rounded(a.col(if (i <= step) R.color.accent else R.color.track), 3) }
+            val seg = View(a).apply { background = a.rounded(a.col(if (i <= step) R.color.title_text else R.color.track), 3) }
             bar.addView(seg, LinearLayout.LayoutParams(0, a.dp(5), 1f).apply { marginStart = a.dp(3); marginEnd = a.dp(3) })
         }
         root.addView(bar, a.lp(bottom = 18))
@@ -65,16 +65,16 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
     }
 
     private fun title(body: LinearLayout, t: String, d: String) {
-        body.addView(a.text(t, 32f, R.color.accent, 2))
+        body.addView(a.text(t, 32f, R.color.title_text, 2))
         body.addView(a.text(d, 15f, R.color.text_dim), a.lp(top = 8, bottom = 16))
     }
 
     private fun stepLang(body: LinearLayout) {
-        body.addView(a.text(a.s("welcome"), 40f, R.color.accent, 2))
+        body.addView(a.text(a.s("welcome"), 40f, R.color.title_text, 2))
         body.addView(a.text(a.s("welcome_text"), 17f, R.color.text), a.lp(top = 14))
         body.addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
         body.addView(ImageView(a).apply { setImageResource(R.mipmap.ic_launcher_round) }, LinearLayout.LayoutParams(a.dp(96), a.dp(96)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = a.dp(24) })
-        body.addView(a.text("Islamify", 26f, R.color.accent, 2).apply { gravity = Gravity.CENTER }, a.lp(top = 12))
+        body.addView(a.text("Islamify", 26f, R.color.title_text, 2).apply { gravity = Gravity.CENTER }, a.lp(top = 12))
         body.addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
         body.addView(a.text(a.s("ob_lang_t"), 14f, R.color.text_dim, 1), a.lp(bottom = 8, top = 16))
         val sel = if (Store.lang(a) == "ar") 0 else 1
@@ -93,7 +93,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         for ((k, t) in d.list()) {
             val cell = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
             cell.addView(a.text(a.s(k), 12f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER })
-            cell.addView(a.text(fmtTime(a, t), 13f, R.color.accent, 2).apply { gravity = Gravity.CENTER }, a.lp(top = 4))
+            cell.addView(a.text(fmtTime(a, t), 13f, R.color.title_text, 2).apply { gravity = Gravity.CENTER }, a.lp(top = 4))
             row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f))
         }
         box.addView(row)

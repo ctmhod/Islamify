@@ -78,9 +78,9 @@ class FastingPage(val a: MainActivity) {
         box.addView(cat(a.s("fs_ramadan"), ramadanSub), a.lp(bottom = 16))
 
         if (!Store.fsFasted(a)) {
-            box.addView(a.text(a.s("fs_cta"), 17f, R.color.on_accent, 2).apply {
+            box.addView(a.text(a.s("fs_cta"), 17f, R.color.on_cta, 2).apply {
                 gravity = Gravity.CENTER
-                background = a.rounded(a.col(R.color.accent), 28)
+                background = a.rounded(a.col(R.color.cta_bg), 28)
                 setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
                 pressable()
                 setOnClickListener { Store.fsToggle(a); a.openTool("fasting") }
@@ -121,7 +121,7 @@ class FastingPage(val a: MainActivity) {
             setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
         }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 16) }
-        badge.addView(a.icon(R.drawable.ic_calendar, R.color.accent, 22), FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
+        badge.addView(a.icon(R.drawable.ic_calendar, R.color.title_text, 22), FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
         card.addView(badge, LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
         val tx = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         tx.addView(a.text(t, 16f, R.color.text, 2))

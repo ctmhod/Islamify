@@ -69,6 +69,26 @@ for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\
   fi
   sc_dn
 done; return 1; }
+has_desc() { dump; grep -q "content-desc=\"$1\"" /tmp/ui.xml; }
+# Verify the screen is what we think it is before capturing; on mismatch record a
+# FAIL and relaunch the app so later shots don't cascade into wrong screens.
+shot_at() { # $1 name, $2 desc|text, $3 marker, $4 pkg
+  local ok=1
+  if [ "$2" = desc ]; then has_desc "$3" && ok=0; else has_text "$3" && ok=0; fi
+  if [ $ok -eq 0 ]; then
+    echo "PASS shot_at $1" >> "$SHOTS/results.txt"
+  else
+    echo "FAIL shot_at $1 (missing $2 '$3')" | tee -a "$SHOTS/results.txt"
+    if [ "$4" = "$PKG" ]; then adb shell am start -n $PKG/.MainActivity >/dev/null; else adb shell monkey -p $PKGL -c android.intent.category.LAUNCHER 1 >/dev/null; fi
+    sleep 4
+  fi
+  shot "$1"
+}
+# After leaving a tools sub-page we must be back on the tools tab.
+assert_tools() { if ! has_desc tools_settings; then
+  echo "FAIL tools-context (tools_settings missing)" | tee -a "$SHOTS/results.txt"
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; tap_desc tab_tools; sleep 2
+fi; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 
@@ -99,29 +119,31 @@ for T in 1 2; do
   [ $T -eq 1 ] && TH=light || TH=dark
   set_theme $PKG $T
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 5
-  shot "app-$TH-01-home.png"
-  sc_dn; shot "app-$TH-02-home-scrolled.png"
-  tap_desc tab_adhkar; sleep 2; shot "app-$TH-03-adhkar.png"
-  tap_text "أذكار الصباح"; sleep 2; shot "app-$TH-04-adhkar-reader.png"
-  tap_desc tab_quran; sleep 2; shot "app-$TH-05-quran-list.png"
-  tap_text "الفاتحة"; sleep 3; shot "app-$TH-06-quran-reader.png"
-  sc_dn; shot "app-$TH-07-quran-reader-mid.png"
-  tap_desc tab_tools; sleep 2; shot "app-$TH-08-tools.png"
-  sc_dn; shot "app-$TH-09-tools-scrolled.png"
+  shot_at "app-$TH-01-home.png" text "السلام" $PKG
+  sc_dn; shot_at "app-$TH-02-home-scrolled.png" desc tab_home $PKG
+  tap_desc tab_adhkar; sleep 2; shot_at "app-$TH-03-adhkar.png" text "أذكار الصباح" $PKG
+  tap_text "أذكار الصباح"; sleep 2; shot_at "app-$TH-04-adhkar-reader.png" desc reader_back $PKG
+  tap_desc reader_back; sleep 2
+  tap_desc tab_quran; sleep 2; shot_at "app-$TH-05-quran-list.png" text "الفاتحة" $PKG
+  tap_text "الفاتحة"; sleep 3; shot_at "app-$TH-06-quran-reader.png" desc reader_back $PKG
+  sc_dn; shot_at "app-$TH-07-quran-reader-mid.png" desc reader_back $PKG
+  tap_desc reader_back; sleep 2
+  tap_desc tab_tools; sleep 2; shot_at "app-$TH-08-tools.png" desc tools_settings $PKG
+  sc_dn; shot_at "app-$TH-09-tools-scrolled.png" desc tab_tools $PKG
   adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) 500 >/dev/null; sleep 1
-  tap_row "اتجاه القبلة"; sleep 3; shot "app-$TH-10-qibla.png"; tap_desc tools_back; sleep 1
-  tap_row "متتبع الصلاة"; sleep 2; shot "app-$TH-11-ptrack.png"; tap_desc tools_back; sleep 1
-  tap_row "متتبع القرآن"; sleep 2; shot "app-$TH-12-qtrack.png"; tap_desc tools_back; sleep 1
-  tap_row "متتبع الصيام"; sleep 2; shot "app-$TH-13-fasting.png"; tap_desc tools_back; sleep 1
-  tap_row "الاستماع للقرآن"; sleep 3; shot "app-$TH-14-listen.png"; tap_desc tools_back; sleep 1
-  tap_row "السبحة الإلكترونية"; sleep 2; shot "app-$TH-15-tasbih.png"; adb shell input swipe 160 500 160 200 500; sleep 1; shot "app-$TH-15b-tasbih-scrolled.png"; tap_desc tools_back; sleep 1
-  tap_row "وضع الصلاة"; sleep 2; shot "app-$TH-16-pmode.png"; adb shell input swipe 160 500 160 200 500; sleep 1; shot "app-$TH-16b-pmode-scrolled.png"; tap_desc tools_back; sleep 1
-  tap_row "إضافات الشاشة"; sleep 2; shot "app-$TH-17-extras.png"; tap_desc tools_back; sleep 1
-  tap_desc tools_settings; sleep 2; shot "app-$TH-18-settings.png"
-  sc_dn; shot "app-$TH-19-settings-scrolled.png"
-  tap_row "تنبيهات الصيام"; sleep 2; shot "app-$TH-20-fasting-sheet.png"
+  tap_row "اتجاه القبلة"; sleep 3; shot_at "app-$TH-10-qibla.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "متتبع الصلاة"; sleep 2; shot_at "app-$TH-11-ptrack.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "متتبع القرآن"; sleep 2; shot_at "app-$TH-12-qtrack.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "متتبع الصيام"; sleep 2; shot_at "app-$TH-13-fasting.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "الاستماع للقرآن"; sleep 3; shot_at "app-$TH-14-listen.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "السبحة الإلكترونية"; sleep 2; shot_at "app-$TH-15-tasbih.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-15b-tasbih-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "وضع الصلاة"; sleep 2; shot_at "app-$TH-16-pmode.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-16b-pmode-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "إضافات الشاشة"; sleep 2; shot_at "app-$TH-17-extras.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_desc tools_settings; sleep 2; shot_at "app-$TH-18-settings.png" text "الإعدادات" $PKG
+  sc_dn; shot_at "app-$TH-19-settings-scrolled.png" desc tools_back $PKG
+  tap_row "تنبيهات الصيام"; sleep 2; shot_at "app-$TH-20-fasting-sheet.png" text "تنبيهات الصيام" $PKG
   adb shell input keyevent 4; sleep 1
-  tap_desc tools_back; sleep 1
+  tap_desc tools_back; sleep 1; assert_tools
 done
 check "app no crash" nocrash
 
@@ -133,11 +155,12 @@ for T in 1 2; do
   [ $T -eq 1 ] && TH=light || TH=dark
   set_theme $PKGL $T
   adb shell monkey -p $PKGL -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 5
-  shot "lite-$TH-01-home.png"
-  tap_desc tab_adhkar; sleep 2; shot "lite-$TH-02-adhkar.png"
-  tap_desc tab_quran; sleep 2; shot "lite-$TH-03-quran-list.png"
-  tap_text "الفاتحة"; sleep 3; shot "lite-$TH-04-quran-reader.png"
-  tap_desc tab_settings || tap_text "الإعدادات"; sleep 2; shot "lite-$TH-05-settings.png"
+  shot_at "lite-$TH-01-home.png" text "السلام" $PKGL
+  tap_desc tab_adhkar; sleep 2; shot_at "lite-$TH-02-adhkar.png" text "أذكار الصباح" $PKGL
+  tap_desc tab_quran; sleep 2; shot_at "lite-$TH-03-quran-list.png" text "الفاتحة" $PKGL
+  tap_text "الفاتحة"; sleep 3; shot_at "lite-$TH-04-quran-reader.png" desc reader_back $PKGL
+  tap_desc reader_back; sleep 2
+  tap_desc tab_settings || tap_text "الإعدادات"; sleep 2; shot_at "lite-$TH-05-settings.png" text "الإعدادات" $PKGL
 done
 check "lite no crash" nocrash
 echo DONE
