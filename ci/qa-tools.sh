@@ -8,8 +8,11 @@ PKG=com.ctmhod.islamify
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
 dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; rm -f /tmp/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >>"$SHOTS/dump.log" 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
 tap_text() {
-  dump
-  c=$(python3 - "$1" <<'PY'
+  # double-dump: only tap when the target sits at the same spot in two consecutive
+  # hierarchies, so a page that is still settling cannot send the tap to a stale spot
+  for i in 1 2 3 4 5; do
+    dump
+    c=$(python3 - "$1" <<'PY'
 import re,sys
 x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
 for m in re.finditer(r'<node[^>]*?text=(?:"([^"]*)"|\'([^\']*)\')[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
@@ -17,12 +20,27 @@ for m in re.finditer(r'<node[^>]*?text=(?:"([^"]*)"|\'([^\']*)\')[^>]*?bounds="\
         print((int(m.group(3))+int(m.group(5)))//2,(int(m.group(4))+int(m.group(6)))//2);break
 PY
 )
-  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
+    [ -z "$c" ] && { sleep 1.2; continue; }
+    sleep 1
+    dump
+    c2=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text=(?:"([^"]*)"|\'([^\']*)\')[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in (m.group(1) or m.group(2) or ''):
+        print((int(m.group(3))+int(m.group(5)))//2,(int(m.group(4))+int(m.group(6)))//2);break
+PY
+)
+    if [ -n "$c2" ] && [ "$c" = "$c2" ]; then adb shell input tap $c; echo "tapped '$1' at $c"; return 0; fi
+    sleep 1.2
+  done
+  cp /tmp/ui.xml "$SHOTS/uifail-$(echo "$1" | tr ' /' '__').xml" 2>/dev/null || true
   echo "NOT FOUND '$1'"; return 1
 }
 tap_desc() {
-  dump
-  c=$(python3 - "$1" <<'PY'
+  for i in 1 2 3 4 5; do
+    dump
+    c=$(python3 - "$1" <<'PY'
 import re,sys
 x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
 for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
@@ -30,7 +48,21 @@ for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\
         print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
 PY
 )
-  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+    [ -z "$c" ] && { sleep 1.2; continue; }
+    sleep 1
+    dump
+    c2=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+    if [ -n "$c2" ] && [ "$c" = "$c2" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+    sleep 1.2
+  done
+  cp /tmp/ui.xml "$SHOTS/uifail-desc-$1.xml" 2>/dev/null || true
   echo "NOT FOUND desc '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
