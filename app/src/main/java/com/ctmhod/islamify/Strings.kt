@@ -186,6 +186,8 @@ object T {
         "ln_madani" to ("Medinan" to "مدنية"),
         "ln_verses" to ("%1\$s verses" to "%1\$s آيات"),
         // tasbih
+        "tb_dhikr" to ("Dhikr" to "الذكر"),
+        "tb_change" to ("Tap to change" to "اضغط للتغيير"),
         "tb_free" to ("Free" to "حر"),
         "tb_session" to ("Session" to "الجلسة"),
         "tb_today_total" to ("Today's total" to "الإجمالي اليوم"),
