@@ -28,9 +28,9 @@ class MainActivity : BaseActivity() {
         if (!Store.onboarded(this)) showWelcome() else { showShell(); deep(intent) }
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (::content.isInitialized && intent != null) deep(intent)
+        if (::content.isInitialized) deep(intent)
     }
 
     /** Widget and reminder deep links: a tab to show, a tool screen, or a surah to open. */
