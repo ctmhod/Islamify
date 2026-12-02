@@ -134,6 +134,9 @@ $CITY
 </map>
 XML
   adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
+  # after pm clear the shared_prefs dir does not exist yet, so create it or the cp fails
+  # silently and the first seeded step renders with defaults (English on the emulator)
+  adb shell run-as $1 mkdir -p shared_prefs
   adb shell run-as $1 cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
   adb shell am force-stop $1
 }
