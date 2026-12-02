@@ -64,9 +64,12 @@ object Widgets {
             "tracker" to { trackerView(c) }, "fast" to { fastView(c) }, "best" to { bestView(c) },
             "dhikr" to { dhikrView(c) }, "wird" to { wirdView(c) })
         var n = 0
+        // apply with a plain platform theme: the activity's AppCompat factory substitutes
+        // AppCompatImageView, which RemoteViews actions refuse (the launcher never substitutes)
+        val plain = android.view.ContextThemeWrapper(c, android.R.style.Theme_DeviceDefault)
         for ((name, make) in views) {
             try {
-                val v = make().apply(c, null)
+                val v = make().apply(plain, null)
                 val w = c.resources.displayMetrics.widthPixels
                 v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
