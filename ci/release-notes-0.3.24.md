@@ -1,0 +1,1 @@
+- The frosted blur under the bottom tab bar is back and clearly visible: content scrolling behind the bar now shows through softly blurred, in both light and dark themes, in the app and in Lite.
