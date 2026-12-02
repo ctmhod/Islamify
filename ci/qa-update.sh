@@ -53,3 +53,4 @@ sleep 12
 shot 22-after-download.png
 r "install prompt or permission screen appears" bash -c "$(declare -f dump); dump; grep -qi -E 'install|Allow installation|unknown' /tmp/ui.xml"
 r "no crash" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
+! grep -q '^FAIL' "$SHOTS/update-results.txt"
