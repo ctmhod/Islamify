@@ -265,7 +265,10 @@ for T in 1 2; do
   python3 - "$DAY" <<'PY'
 import json, re, sys
 d = json.load(open('app/src/main/assets/adhkar.json', encoding='utf-8'))
-add = ''.join('<int name="r_morning_%s" value="0" />' % c['id'] for c in d['morning'])
+# all done except the last card (1 left): the reader opens at the first
+# unfinished card, so one tap finishes the set and lands on the done page
+cards = d['morning']
+add = ''.join('<int name="r_morning_%s" value="%d" />' % (c['id'], 1 if c is cards[-1] else 0) for c in cards)
 x = open('/tmp/lite-prefs.xml', encoding='utf-8').read()
 x = re.sub(r'<string name="day">[^<]*</string>', '', x)
 x = x.replace('</map>', '<string name="day">%s</string>%s</map>' % (sys.argv[1], add))
@@ -276,6 +279,7 @@ PY
   adb shell am force-stop $PKGL; sleep 1; launch_app $PKGL; sleep 3
   tap_desc tab_adhkar; sleep 2
   tap_text "أذكار الصباح"; sleep 2
+  adb shell input tap $((SW/2)) $((SH/2)); sleep 2
   shot_at "lite-$TH-02b-adhkar-done.png" text "أحسنت" $PKGL
   tap_desc reader_back; sleep 2
   tap_desc tab_quran; sleep 2; shot_at "lite-$TH-03-quran-list.png" text "الفاتحة" $PKGL
