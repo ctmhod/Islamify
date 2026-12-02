@@ -37,6 +37,13 @@ jobs:
           git worktree add ../old v0.3.17
           (cd ../old && JAVA_HOME="$JAVA_HOME_11_X64" bash ./gradlew assembleDebug)
           cp ../old/app/build/outputs/apk/debug/app-universal-debug.apk old.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "new.apk cert:"; "$BT/apksigner" verify --print-certs new.apk | head -3
+          echo "old.apk cert:"; "$BT/apksigner" verify --print-certs old.apk | head -3
+          # deterministic upgrade test: re-sign the old fixture with the same debug key
+          "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --in old.apk --out old-resigned.apk
+          mv old-resigned.apk old.apk
+          echo "old.apk re-signed cert:"; "$BT/apksigner" verify --print-certs old.apk | head -3
           ls -l new.apk old.apk
       - name: Java 17 for SDK tools
         run: |
