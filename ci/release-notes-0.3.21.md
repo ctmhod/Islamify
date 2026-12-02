@@ -1,0 +1,2 @@
+- Islamify Lite polish from your feedback: the frosted tab bar now blurs on every phone (not just Android 12+), with no content peeking below it; the Quran reader card sits clear of the gesture bar; the reader's back and moon buttons are full-size and sit on the title row like the adhkar screen.
+- Setup screens keep their side margins and normal sizes again - picking a city (or any dialog) no longer stretches the layout edge to edge. Fixed in both the app and Lite, with a QA gate so it can't come back.
