@@ -167,53 +167,57 @@ sw $((SW/2)) $((SH/2)) $((SW/2)) $((SH/3)) 1000; sleep 2
 stop_rec 08-reminders
 
 # ---- repairs: screenrecord on this emulator is variable-frame-rate and sometimes
-# dies within seconds; re-record any clip that came out broken, once
+# dies within seconds; re-record any clip that came out broken, up to 3 tries.
+# Repairs navigate by deep link (tab/tool/surah extras): the app restores the last
+# tool screen on relaunch, so tap-based navigation inherits whatever page a broken
+# earlier scene left open (a settings page swallowed the taps once already).
 clip_ok() { # $1 clip
   [ -s "$OUT/$1.mp4" ] || return 1
   d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/$1.mp4" 2>/dev/null || echo 0)
   n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$OUT/$1.mp4" 2>/dev/null || echo 0)
   python3 -c "import sys; sys.exit(0 if float('$d' or 0) >= 3 and int('$n' or 0) >= 5 else 1)"
 }
-if ! clip_ok 04-tasbih; then
-  echo "repair 04-tasbih"
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-  tap_desc tab_tools; sleep 2; tap_text "السبحة الإلكترونية"; sleep 3
+
+scene_04() { # tasbih: tap the counter card, count climbs
+  adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool tasbih >/dev/null; sleep 3
   rec 04-tasbih
   for i in 1 2 3 4 5 6; do adb shell input tap $((SW/2)) $((SH/2)) >/dev/null; sleep 1; done
   stop_rec 04-tasbih
-  tap_desc tools_back; sleep 1
-fi
-if ! clip_ok 06-quran; then
-  echo "repair 06-quran"
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-  tap_desc tab_quran; sleep 2; tap_text "الفاتحة"; sleep 4
+}
+scene_06() { # quran reader: Al-Fatihah with a slow scroll
+  adb shell am start -n $PKG/.MainActivity --ei tab 2 --ei surah 1 >/dev/null; sleep 4
   rec 06-quran
   sleep 2; sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 1200; sleep 2
   stop_rec 06-quran
-  adb shell input keyevent 4 >/dev/null; sleep 1
-fi
-if ! clip_ok 07-qibla; then
-  echo "repair 07-qibla"
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-  tap_desc tab_tools; sleep 2; tap_text "اتجاه القبلة"; sleep 4
+}
+scene_07() { # qibla compass: needle turning (virtual sensor sweep)
+  adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
+  adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool qibla >/dev/null; sleep 4
   rec 07-qibla
   for az in 0 45 90 135 180 225 270 315; do
     adb emu sensor set orientation $az:0:0 >/dev/null 2>&1 || true
     sleep 1
   done
   stop_rec 07-qibla
-  tap_desc tools_back; sleep 1
-fi
-if ! clip_ok 08-reminders; then
-  echo "repair 08-reminders"
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-  tap_desc tab_tools; sleep 2; tap_desc tools_settings; sleep 3
+}
+scene_08() { # reminders: the settings reminders section, slow scroll
+  adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool settings >/dev/null; sleep 3
   rec 08-reminders
   sleep 1
   sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/2)) 1000; sleep 1
   sw $((SW/2)) $((SH/2)) $((SW/2)) $((SH/3)) 1000; sleep 2
   stop_rec 08-reminders
-fi
+}
+
+for clip in 04-tasbih 06-quran 07-qibla 08-reminders; do
+  try=1
+  while ! clip_ok "$clip" && [ $try -le 3 ]; do
+    echo "repair $clip (try $try)"
+    scene_${clip%%-*}
+    try=$((try+1))
+  done
+  clip_ok "$clip" && echo "clip $clip ok" || echo "clip $clip STILL BROKEN"
+done
 
 echo "== promo clips =="
 ls -l "$OUT"
