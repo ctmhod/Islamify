@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -24,19 +25,23 @@ class TasbihPage(val a: MainActivity) {
     private fun body(): View {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
 
-        // dhikr chips + free
-        val chips = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+        // dhikr chips + free: two rows of two so nothing clips on narrow screens
         val names = DHIKR + a.s("tb_free")
-        for ((i, n) in names.withIndex()) {
-            val sel = Store.tbDhikr(a) == i
-            chips.addView(a.text(n, 14f, if (sel) R.color.on_accent else R.color.text, 2).apply {
-                background = a.rounded(a.col(if (sel) R.color.accent else R.color.surface), 20)
-                setPadding(a.dp(16), a.dp(8), a.dp(16), a.dp(8))
-                pressable()
-                setOnClickListener { Store.setTbDhikr(a, i); Store.setTbCount(a, 0); a.openTool("tasbih") }
-            }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(8) })
+        for (r in 0 until 2) {
+            val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+            for (cix in 0 until 2) {
+                val i = r * 2 + cix
+                val sel = Store.tbDhikr(a) == i
+                row.addView(a.text(names[i], 14f, if (sel) R.color.on_accent else R.color.text, 2).apply {
+                    gravity = Gravity.CENTER
+                    background = a.rounded(a.col(if (sel) R.color.accent else R.color.surface), 20)
+                    setPadding(a.dp(8), a.dp(10), a.dp(8), a.dp(10))
+                    pressable()
+                    setOnClickListener { Store.setTbDhikr(a, i); Store.setTbCount(a, 0); a.openTool("tasbih") }
+                }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(4); marginEnd = a.dp(4) })
+            }
+            box.addView(row, a.lp(bottom = if (r == 0) 8 else 16))
         }
-        box.addView(chips, a.lp(bottom = 16))
 
         // counter card
         val card = LinearLayout(a).apply {
@@ -177,11 +182,10 @@ class TasbihPage(val a: MainActivity) {
     private fun tick() {
         Store.tbTick(a)
         if (Store.tbVib(a)) {
-            try {
-                val v = a.getSystemService(Vibrator::class.java)
-                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE))
-                else { @Suppress("DEPRECATION") v.vibrate(18) }
-            } catch (e: Throwable) { ErrorLog.write(a, "tasbih", e) }
+            val target = Store.tbTarget(a)
+            val done = target > 0 && Store.tbCount(a) % target == 0
+            // short tap pulse; a firm double buzz when the target completes
+            buzz(if (done) longArrayOf(0, 90, 60, 90) else longArrayOf(30))
         }
         if (Store.tbSound(a)) {
             try {
@@ -191,6 +195,16 @@ class TasbihPage(val a: MainActivity) {
             } catch (e: Throwable) { ErrorLog.write(a, "tasbih", e) }
         }
         a.openTool("tasbih")
+    }
+
+    private fun buzz(timings: LongArray) {
+        try {
+            val v = (if (Build.VERSION.SDK_INT >= 31) a.getSystemService(VibratorManager::class.java)?.defaultVibrator
+                else a.getSystemService(Vibrator::class.java)) ?: return
+            if (!v.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(timings, -1))
+            else { @Suppress("DEPRECATION") v.vibrate(timings[0]) }
+        } catch (e: Throwable) { ErrorLog.write(a, "tasbih", e) }
     }
 
     private fun showLog() {
