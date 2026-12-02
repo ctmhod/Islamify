@@ -21,10 +21,20 @@ unzip -l "$APK_LITE" > "$SHOTS/lite-apk-files.txt" 2>&1
 check "W4 lite ships no widget resources" sh -c '! grep -q "res/layout/widget_" "$SHOTS/lite-apk-files.txt"'
 
 adb install -r "$APK_APP" | tee -a "$SHOTS/results.txt"
-adb shell dumpsys appwidget > "$SHOTS/appwidget-app.txt" 2>&1
+# the appwidget service ingests a newly installed package asynchronously; poll until all 8 show up
+for i in $(seq 1 20); do
+  adb shell dumpsys appwidget > "$SHOTS/appwidget-app.txt" 2>&1
+  missing=0
+  for w in TodayWidget NextWidget SlimWidget TrackerWidget FastWidget BestWidget DhikrWidget WirdWidget; do
+    grep -q "$w" "$SHOTS/appwidget-app.txt" || missing=1
+  done
+  [ "$missing" = 0 ] && break
+  sleep 3
+done
 for w in TodayWidget NextWidget SlimWidget TrackerWidget FastWidget BestWidget DhikrWidget WirdWidget; do
   check "W5 $w registered with the system" grep -q "$w" "$SHOTS/appwidget-app.txt"
 done
+adb shell logcat -d 2>/dev/null | grep -i "appwidget" > "$SHOTS/appwidget-logcat.txt" || true
 
 adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$APK_LITE" | tee -a "$SHOTS/results.txt"
