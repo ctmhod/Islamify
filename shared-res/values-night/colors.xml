@@ -21,4 +21,9 @@
     <color name="title_text">#55BE90</color>
     <color name="cta_bg">#55BE90</color>
     <color name="on_cta">#072A1E</color>
+    <color name="wcard">#14352A</color>
+    <color name="wcard_ink">#C6F68D</color>
+    <color name="wchip">#C6F68D</color>
+    <color name="wchip_ink">#0B3B2C</color>
+    <color name="wcard_dim">#9FC4B4</color>
 </resources>

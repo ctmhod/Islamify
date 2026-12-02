@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wd_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_card"
+    android:padding="14dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="4dp">
+        <TextView
+            android:id="@+id/wd_title"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF" />
+        <TextView
+            android:id="@+id/wd_chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_chip"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="@color/wchip_ink" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/wd_text"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textSize="14sp"
+        android:textColor="#FFFFFF"
+        android:maxLines="3"
+        android:ellipsize="end" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginTop="6dp">
+        <ImageView android:id="@+id/wd_d0" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="5dp" />
+        <ImageView android:id="@+id/wd_d1" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="5dp" />
+        <ImageView android:id="@+id/wd_d2" android:layout_width="6dp" android:layout_height="6dp" android:layout_marginEnd="5dp" />
+        <ImageView android:id="@+id/wd_d3" android:layout_width="6dp" android:layout_height="6dp" />
+    </LinearLayout>
+</LinearLayout>
