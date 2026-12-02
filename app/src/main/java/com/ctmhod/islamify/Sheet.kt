@@ -39,7 +39,18 @@ object Sheet {
             setDimAmount(0.45f)
             setWindowAnimations(R.style.SheetAnim)
             decorView.setPadding(0, 0, 0, 0)
+            // paint the sheet to the very bottom edge; without this the nav-bar / gesture strip
+            // stays dimmed activity grey under the sheet (the dialog stops above the inset)
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(this, false)
+            statusBarColor = Color.TRANSPARENT
+            navigationBarColor = Color.TRANSPARENT
         }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sheet) { v, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            v.setPadding(a.dp(20), a.dp(10), a.dp(20), a.dp(24) + bars.bottom)
+            insets
+        }
+        d.setOnShowListener { androidx.core.view.ViewCompat.requestApplyInsets(sheet) }
         d.show()
         return d
     }

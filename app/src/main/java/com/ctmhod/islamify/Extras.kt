@@ -1,6 +1,5 @@
 package com.ctmhod.islamify
 
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -36,16 +35,11 @@ class ExtrasPage(val a: MainActivity) {
         badge.addView(a.icon(iconRes, R.color.title_text, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
         r.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
         r.addView(a.text(a.s(key), 15f, R.color.text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(8) })
-        val trackW = a.dp(48); val trackH = a.dp(28); val knob = a.dp(22)
-        val f = FrameLayout(a).apply {
-            background = GradientDrawable().apply { setColor(a.col(if (on) R.color.cta_bg else R.color.track)); cornerRadius = trackH / 2f }
-            pressable()
-        }
-        val k = View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_cta else R.color.text_dim)) } }
-        f.addView(k, FrameLayout.LayoutParams(knob, knob).apply { gravity = Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START; marginStart = a.dp(3); marginEnd = a.dp(3) })
-        f.layoutParams = LinearLayout.LayoutParams(trackW, trackH)
-        f.setOnClickListener { set(!on); a.openTool("extras") }
+        // the app's standard pill (settingsPill), not a hand-rolled toggle - keep all switches identical
+        val f = a.settingsPill(on)
+        f.pressable()
         f.contentDescription = "tgl_$key"
+        f.setOnClickListener { set(!on); a.openTool("extras") }
         r.addView(f)
         return r
     }

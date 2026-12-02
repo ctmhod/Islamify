@@ -75,6 +75,7 @@ sc_dn() { adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) >/dev/
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 pref() { adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -q "$1"; }
+prefnot() { ! pref "$1"; }
 
 # relaunch with a fixed Hijri date and open the fasting page
 case_at() {
@@ -157,6 +158,11 @@ tap_desc tgl_fast_white; sleep 2
 check "F18 white toggle writes pref" pref 'name="fast_white" value="false"'
 tap_desc tgl_fast_white; sleep 2
 check "F19 white toggle back on" pref 'name="fast_white" value="true"'
+check "F25 sheet has ramadan toggle" has_text "Ramadan"
+tap_desc tgl_fast_ramadan; sleep 2
+check "F26 ramadan toggle writes pref" pref 'name="fast_ramadan" value="false"'
+tap_desc tgl_fast_ramadan; sleep 2
+check "F27 ramadan toggle back on" pref 'name="fast_ramadan" value="true"'
 
 adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml > "$SHOTS/prefs.xml" 2>/dev/null
 adb shell run-as $PKG cat files/error.log > "$SHOTS/error.log" 2>/dev/null
@@ -169,6 +175,26 @@ tap_desc tgl_fast_white; sleep 2
 check "F22 monthu-only picks a weekday" pref 'name="dbg_fast_cat">monthu<'
 check "F23 monthu fire is the evening before" pref 'name="dbg_fast_eve_ok">1<'
 tap_desc tgl_fast_white; sleep 2
+back; sleep 1
+
+# ramadan switch on: inside Ramadan the evening-before reminder fires for the next day
+case_at "1448-9-12"
+check "F28 fires inside ramadan (for the 13th)" pref 'name="dbg_fast_day">1448-9-13<'
+check "F29 ramadan fire is the evening before" pref 'name="dbg_fast_eve_ok">1<'
+check "F30 category is ramadan" pref 'name="dbg_fast_cat">ramadan<'
+# ramadan switch off: ramadan days are skipped, the next fire is a weekday/white day after the month
+tap_desc tools_back; sleep 1
+open_settings
+tap_row "Fasting alerts"; sleep 2
+tap_desc tgl_fast_ramadan; sleep 2
+check "F31 ramadan off writes pref" pref 'name="fast_ramadan" value="false"'
+back; sleep 1
+case_at "1448-9-20"
+check "F32 no ramadan fire when the switch is off" prefnot 'name="dbg_fast_cat">ramadan<'
+tap_desc tools_back; sleep 1
+open_settings
+tap_row "Fasting alerts"; sleep 2
+tap_desc tgl_fast_ramadan; sleep 2
 back; sleep 1
 
 # leave no debug state behind

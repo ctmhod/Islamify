@@ -16,7 +16,7 @@ class ToolsTab(val a: MainActivity) {
         val scr = a.toolScreen
         return when (scr) {
             null -> grid()
-            "settings" -> page("settings") { SettingsPage(a).view() }
+            "settings" -> page("settings") { SettingsPage(a).body() }
             "qibla" -> QiblaPage(a).view()
             "ptrack" -> PrayerTrackerPage(a).view()
             "qtrack" -> QuranTrackerPage(a).view()

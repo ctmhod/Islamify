@@ -205,6 +205,7 @@ for T in 1 2; do
   tap_desc tab_tools; sleep 2; shot_at "app-$TH-08-tools.png" desc tools_settings $PKG
   sc_dn; shot_at "app-$TH-09-tools-scrolled.png" desc tab_tools $PKG
   adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) 500 >/dev/null; sleep 1
+  tap_desc tools_settings; sleep 2; shot_at "app-$TH-09b-settings.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "اتجاه القبلة"; sleep 3; shot_at "app-$TH-10-qibla.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   # granted state: real compass with GPS/stored-city bearing
   adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1
@@ -212,7 +213,12 @@ for T in 1 2; do
   tap_row "متتبع الصلاة"; sleep 2; shot_at "app-$TH-11-ptrack.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "متتبع القرآن"; sleep 2; shot_at "app-$TH-12-qtrack.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "متتبع الصيام"; sleep 2; shot_at "app-$TH-13-fasting.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
-  tap_row "الاستماع للقرآن"; sleep 3; shot_at "app-$TH-14-listen.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "الاستماع للقرآن"; sleep 3; shot_at "app-$TH-14-listen.png" desc tools_back $PKG
+  # pinned player bar: start Baqarah, pause, resume, stop
+  tap_desc ln_surah_2; sleep 7; shot_at "app-$TH-14b-listen-player.png" desc ln_pause $PKG
+  tap_desc ln_pause; sleep 2; shot_at "app-$TH-14c-listen-paused.png" desc ln_play $PKG
+  tap_desc ln_play; sleep 2; tap_desc ln_stop; sleep 2; shot_at "app-$TH-14d-listen-stopped.png" desc tools_back $PKG
+  tap_desc tools_back; sleep 1; assert_tools
   tap_row "السبحة الإلكترونية"; sleep 2; shot_at "app-$TH-15-tasbih.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-15b-tasbih-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "وضع الصلاة"; sleep 2; shot_at "app-$TH-16-pmode.png" desc tools_back $PKG
   tap_desc tgl_pmode; sleep 2; shot_at "app-$TH-16c-pmode-master-on.png" desc tools_back $PKG; tap_desc tgl_pmode; sleep 1
