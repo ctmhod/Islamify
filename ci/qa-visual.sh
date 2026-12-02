@@ -81,7 +81,8 @@ cat > /tmp/prefs.xml <<XML
 <int name="theme" value="$2" />
 </map>
 XML
-adb shell run-as $1 sh -c 'cat > shared_prefs/islamify.xml' < /tmp/prefs.xml
+adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
+adb shell run-as $1 cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
 adb shell am force-stop $1
 }
 
