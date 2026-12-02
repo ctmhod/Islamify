@@ -101,8 +101,8 @@ class BlurBehindView(context: Context) : FrameLayout(context) {
         c.translate((locSrc[0] - src.left - locThis[0]).toFloat(), (locSrc[1] - src.top - locThis[1]).toFloat())
         try { src.draw(c) } catch (e: Throwable) { return }
         b.getPixels(pixels, 0, w, 0, 0, w, h)
-        boxBlur(pixels, w, h, 6)
-        boxBlur(pixels, w, h, 6)
+        boxBlur(pixels, w, h, 10)
+        boxBlur(pixels, w, h, 10)
         b.setPixels(pixels, 0, w, 0, 0, w, h)
     }
 

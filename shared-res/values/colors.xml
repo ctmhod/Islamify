@@ -13,7 +13,7 @@
     <color name="on_lime">#0B3B2C</color>
     <color name="track">#CFE0D2</color>
     <color name="nav_bg">#F8FBF6</color>
-    <color name="nav_blur_scrim">#B8F8FBF6</color>
+    <color name="nav_blur_scrim">#8CF8FBF6</color>
     <color name="nav_fallback_scrim">#E6F8FBF6</color>
     <color name="nav_stroke">#0D17261F</color>
     <color name="nav_sel">#DFF5C2</color>
