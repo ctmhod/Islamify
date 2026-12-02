@@ -54,6 +54,32 @@ object Widgets {
         val i = ids(c, cls); if (i.isNotEmpty()) mgr(c).updateAppWidget(i, v())
     }
 
+    /** QA hook (qa_widgets intent extra): render every widget's RemoteViews to a real View and
+     *  dump PNGs into filesDir/widget_shots - pixel proof of the widget cards, which the
+     *  structural checks can't see. Returns the number of PNGs written. */
+    fun renderAll(c: Context): Int {
+        val dir = java.io.File(c.filesDir, "widget_shots").apply { deleteRecursively(); mkdirs() }
+        val views = linkedMapOf(
+            "today" to { todayView(c) }, "next" to { nextView(c) }, "slim" to { slimView(c) },
+            "tracker" to { trackerView(c) }, "fast" to { fastView(c) }, "best" to { bestView(c) },
+            "dhikr" to { dhikrView(c) }, "wird" to { wirdView(c) })
+        var n = 0
+        for ((name, make) in views) {
+            try {
+                val v = make().apply(c, null)
+                val w = c.resources.displayMetrics.widthPixels
+                v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+                val b = Bitmap.createBitmap(v.measuredWidth, v.measuredHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                v.draw(Canvas(b))
+                java.io.File(dir, name + ".png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                n++
+            } catch (e: Throwable) { ErrorLog.write(c, "widget render " + name, e) }
+        }
+        return n
+    }
+
     /** Inexact tick within ~90s of the next minute or prayer change; no wakeup, Doze batches it.
      *  Cancels itself when no widgets are placed anymore. */
     fun schedule(c: Context) {

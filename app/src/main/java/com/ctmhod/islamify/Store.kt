@@ -317,6 +317,9 @@ object Store {
     // quran listening
     fun listenReciter(c: Context) = prefs(c).getString("ln_reciter", "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a") ?: "\u0645\u0634\u0627\u0631\u064a \u0631\u0627\u0634\u062f \u0627\u0644\u0639\u0641\u0627\u0633\u064a"
     fun setListenReciter(c: Context, v: String) = prefs(c).edit().putString("ln_reciter", v).apply()
+    // 0 = no repeat, 1 = repeat the surah, 2 = repeat the whole list (the old always-advance behavior)
+    fun listenRepeat(c: Context) = prefs(c).getInt("ln_repeat", 2)
+    fun setListenRepeat(c: Context, v: Int) = prefs(c).edit().putInt("ln_repeat", v).apply()
     fun listenSurah(c: Context) = prefs(c).getInt("ln_surah", 1)
     fun setListenSurah(c: Context, v: Int) = prefs(c).edit().putInt("ln_surah", v).apply()
 

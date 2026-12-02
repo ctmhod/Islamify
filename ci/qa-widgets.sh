@@ -36,6 +36,32 @@ for w in TodayWidget NextWidget SlimWidget TrackerWidget FastWidget BestWidget D
 done
 adb shell logcat -d 2>/dev/null | grep -i "appwidget" > "$SHOTS/appwidget-logcat.txt" || true
 
+# pixel proof: the qa_widgets hook renders every widget's RemoteViews to real PNGs
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4  # first launch creates shared_prefs
+adb shell am force-stop $PKG; sleep 1
+cat > /tmp/prefs.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+<boolean name="onboarded" value="true" />
+<string name="lang">ar</string>
+<int name="theme" value="2" />
+</map>
+XML
+adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
+adb shell run-as $PKG cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --es qa_widgets 1 >/dev/null
+n=0; for i in $(seq 1 10); do
+  n=$(adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -o 'name="dbg_widgets_rendered">[0-9]*' | grep -o '[0-9]*$')
+  [ -n "$n" ] && break; sleep 2
+done
+mkdir -p "$SHOTS/widgets"
+for w in today next slim tracker fast best dhikr wird; do
+  adb shell run-as $PKG cat /data/data/$PKG/files/widget_shots/$w.png > "$SHOTS/widgets/$w.png" 2>/dev/null
+  check "W7 widget $w rendered to pixels" sh -c "[ -s '$SHOTS/widgets/$w.png' ]"
+done
+[ "$n" = "8" ] && echo "PASS W8 all 8 widgets rendered ($n)" >> "$SHOTS/results.txt" || echo "FAIL W8 all 8 widgets rendered ($n)" | tee -a "$SHOTS/results.txt"
+
 adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$APK_LITE" | tee -a "$SHOTS/results.txt"
 adb shell dumpsys appwidget > "$SHOTS/appwidget-lite.txt" 2>&1

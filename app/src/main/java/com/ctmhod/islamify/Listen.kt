@@ -105,7 +105,13 @@ class ListenPage(val a: MainActivity) {
         names.addView(a.text(surahName(Quran.surahs(a)[p.second - 1]), 16f, android.R.color.white, 2).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         names.addView(a.text(Store.listenReciter(a), 12f, R.color.wcard_dim).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, a.lp(top = 2))
         head.addView(names, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
-        head.addView(circleButton(a, R.drawable.ic_stop, R.color.psoft, R.color.wcard_dim, 32).apply { contentDescription = "ln_stop"; setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(32), a.dp(32)).apply { marginStart = a.dp(12) })
+        // repeat cycles off -> surah -> whole list; no stop button (his call: play/pause is enough)
+        val rep = Store.listenRepeat(a)
+        val repBtn = circleButton(a, R.drawable.ic_repeat, R.color.psoft, if (rep == 0) R.color.wcard_dim else R.color.wchip, 32)
+        if (rep == 1) (repBtn as FrameLayout).addView(a.text(a.dg(1), 9f, R.color.wchip, 2), FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        repBtn.contentDescription = "ln_repeat"
+        repBtn.setOnClickListener { Store.setListenRepeat(a, (Store.listenRepeat(a) + 1) % 3); a.openTool("listen") }
+        head.addView(repBtn, LinearLayout.LayoutParams(a.dp(32), a.dp(32)).apply { marginStart = a.dp(12) })
         card.addView(head)
         // slim seek with lime progress and a small thumb; times sit under the bar ends
         val elapsed = a.text(fmt(ListenCtl.position()), 11f, R.color.wcard_dim).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -313,7 +319,13 @@ object ListenCtl {
                 onChange?.invoke()
             }
             mp.setOnErrorListener { _, _, _ -> dbg(c, "error", "", ""); true }
-            mp.setOnCompletionListener { play(c, if (surah < 114) surah + 1 else 1) }
+            mp.setOnCompletionListener {
+                when (Store.listenRepeat(c)) {
+                    1 -> play(c, surah)
+                    2 -> play(c, if (surah < 114) surah + 1 else 1)
+                    else -> { stop(); onChange?.invoke() }
+                }
+            }
             mp.prepareAsync()
             player = mp
             cur = rec to surah
