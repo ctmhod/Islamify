@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Promo capture: short smooth screen recordings of the app's best states (dark, Arabic).
+# One clip per scene under ./promo/. Runs on the CI emulator (API 36).
+set -uo pipefail
+OUT=./promo; mkdir -p "$OUT"
+PKG=com.ctmhod.islamify
+
+adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
+
+# onboarded, Arabic, dark
+cat > /tmp/prefs.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+<boolean name="onboarded" value="true" />
+<string name="lang">ar</string>
+<int name="theme" value="2" />
+</map>
+XML
+adb shell run-as $PKG mkdir -p shared_prefs
+adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
+adb shell run-as $PKG cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
+adb shell am force-stop $PKG
+adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+
+SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
+echo "display ${SW}x${SH}"
+
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+tap_text() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if sys.argv[1] in m.group(1):
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1'"; return 0; fi
+  echo "NOT FOUND '$1'"; return 1
+}
+tap_desc() {
+  dump
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    if m.group(1)==sys.argv[1]:
+        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
+  echo "NOT FOUND desc '$1'"; return 1
+}
+
+rec() { # $1 clip name
+  adb shell "screenrecord --size ${SW}x${SH} --bit-rate 12000000 /sdcard/$1.mp4" &
+  REC_PID=$!
+  sleep 1
+}
+stop_rec() { # $1 clip name
+  P=$(adb shell pidof screenrecord | tr -d '\r')
+  [ -n "$P" ] && adb shell kill -2 $P 2>/dev/null
+  wait $REC_PID 2>/dev/null
+  sleep 2
+  adb pull "/sdcard/$1.mp4" "$OUT/$1.mp4" >/dev/null 2>&1
+  adb shell rm -f "/sdcard/$1.mp4" 2>/dev/null
+  ls -l "$OUT/$1.mp4" 2>/dev/null || echo "MISSING $1.mp4"
+}
+sw() { adb shell input swipe "$1" "$2" "$3" "$4" "$5" >/dev/null; } # smooth timed swipe
+launch() { adb shell am start -n $PKG/.MainActivity >/dev/null; }
+
+# ---- 1. home: prayer times, countdown, slow scroll
+launch; sleep 5
+rec 01-home
+sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 900; sleep 2
+sw $((SW/2)) $((SH/3)) $((SW/2)) $((SH*2/3)) 900; sleep 2
+stop_rec 01-home
+
+# ---- 2. tab bar: walk the four tabs
+rec 02-tabs
+tap_desc tab_adhkar; sleep 3
+tap_desc tab_quran; sleep 3
+tap_desc tab_tools; sleep 3
+tap_desc tab_home; sleep 2
+stop_rec 02-tabs
+
+# ---- 3. listen player: start Al-Fatihah, let the bar run, pause, resume
+tap_desc tab_tools; sleep 2
+tap_text "الاستماع للقرآن"; sleep 3
+tap_desc ln_surah_1; sleep 1
+for i in $(seq 1 20); do
+  adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -q 'name="dbg_listen_state">playing<' && break
+  sleep 3
+done
+sleep 2
+rec 03-listen
+sleep 8
+tap_desc ln_pause; sleep 3
+tap_desc ln_play; sleep 4
+stop_rec 03-listen
+adb shell am start -n $PKG/.MainActivity --es qa_listen stop >/dev/null; sleep 2
+tap_desc tools_back; sleep 1
+
+# ---- 4. tasbih: tap the counter card, count climbs
+tap_text "السبحة الإلكترونية"; sleep 3
+rec 04-tasbih
+for i in 1 2 3 4 5 6; do adb shell input tap $((SW/2)) $((SH/2)) >/dev/null; sleep 1; done
+stop_rec 04-tasbih
+tap_desc tools_back; sleep 1
+
+# ---- 5. adhkar: morning set, count a card down and step to the next
+tap_desc tab_adhkar; sleep 2
+tap_text "أذكار الصباح"; sleep 3
+rec 05-adhkar
+sleep 2
+for i in 1 2 3; do adb shell input tap $((SW/2)) $((SH/2)) >/dev/null; sleep 2; done
+sleep 2
+stop_rec 05-adhkar
+tap_desc reader_back; sleep 1
+
+# ---- 6. quran reader: Al-Fatihah with a slow scroll
+tap_desc tab_quran; sleep 2
+tap_text "الفاتحة"; sleep 4
+rec 06-quran
+sleep 2
+sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 1200; sleep 2
+stop_rec 06-quran
+
+echo "== promo clips =="
+ls -l "$OUT"
