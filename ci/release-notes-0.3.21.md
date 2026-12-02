@@ -2,5 +2,8 @@
 - The Quran reader in the full app gets the same treatment: full-size header buttons dropped below the status bar, and the card clears the gesture bar.
 - The tab bar floats a touch higher above the gesture bar in both apps, and pages stop at the bar's bottom edge so the strip underneath stays clean background.
 - Adhkar tab order: wake-up, morning, evening, sleep, after-prayer.
-- Sleep adhkar: the combined Ikhlas/Falaq/Nas card is now three separate cards, each read three times (the session is 15 cards now).
+- Sleep adhkar: the combined Ikhlas/Falaq/Nas card is now three separate cards, each read three times, and the session ends with the full text of Surat Al-Sajdah and Surat Al-Mulk, laid out like the Quran reader with soft scrolling inside the card (16 cards now).
+- The tab bar in the full app now has real blur behind it on every screen and every Android version, in light and dark.
+- Qibla compass reworked: it asks for location permission when you open it (with a clear state if you decline, or pick a city instead), uses your live GPS with true-north correction and steadier needle smoothing, and the cardinal letters track the real directions.
+- Tasbeeh: the four dhikr chips now sit in two tidy rows instead of one clipped row, and the tap vibration is a clear short buzz, with a firm double buzz when you finish the target.
 - Setup screens keep their side margins and normal sizes again - picking a city (or any dialog) no longer stretches the layout edge to edge. Fixed in both the app and Lite, with a QA gate so it can't come back.
