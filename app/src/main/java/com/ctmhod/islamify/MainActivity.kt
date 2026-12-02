@@ -37,7 +37,11 @@ class MainActivity : BaseActivity() {
     private fun deep(i: Intent) {
         if (i.hasExtra("qa_listen")) { when (i.getStringExtra("qa_listen")) { "pause" -> ListenCtl.togglePause(); "stop" -> ListenCtl.stop() }; return }
         if (i.hasExtra("qa_widgets")) {
-            val n = Widgets.renderAll(this)
+            // reflection: Lite shares this file but excludes Widgets.kt
+            val n = try {
+                val w = Class.forName("com.ctmhod.islamify.Widgets")
+                w.getMethod("renderAll", android.content.Context::class.java).invoke(w.getField("INSTANCE").get(null), this) as Int
+            } catch (e: Throwable) { 0 }
             getSharedPreferences("islamify", 0).edit().putString("dbg_widgets_rendered", n.toString()).apply()
             return
         }
