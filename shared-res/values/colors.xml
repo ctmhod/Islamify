@@ -27,4 +27,7 @@
     <color name="wchip">#BFF27A</color>
     <color name="wchip_ink">#0B3B2C</color>
     <color name="wcard_dim">#9FC4B4</color>
+    <color name="pcard">#102E24</color>
+    <color name="psoft">#1A4436</color>
+    <color name="ptrack">#2E5B4A</color>
 </resources>

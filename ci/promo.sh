@@ -55,9 +55,17 @@ PY
 }
 
 rec() { # $1 clip name
-  adb shell "screenrecord --size ${SW}x${SH} --bit-rate 12000000 /sdcard/$1.mp4" &
-  REC_PID=$!
-  sleep 1
+  # screenrecord sometimes dies within its first second on the CI emulator; verify
+  # it actually stayed up and retry, keeping its stderr for diagnosis
+  for try in 1 2 3; do
+    adb shell "screenrecord --size ${SW}x${SH} --bit-rate 12000000 /sdcard/$1.mp4 2>/sdcard/$1.err" &
+    REC_PID=$!
+    sleep 2
+    if [ -n "$(adb shell pidof screenrecord | tr -d '\r')" ]; then echo "rec $1 alive (try $try)"; return 0; fi
+    echo "rec $1 died on try $try: $(adb shell cat /sdcard/$1.err 2>/dev/null | tr -d '\r' | head -2)"
+    wait $REC_PID 2>/dev/null; sleep 2
+  done
+  echo "REC-FAIL $1"
 }
 stop_rec() { # $1 clip name
   P=$(adb shell pidof screenrecord | tr -d '\r')
@@ -66,6 +74,11 @@ stop_rec() { # $1 clip name
   sleep 2
   adb pull "/sdcard/$1.mp4" "$OUT/$1.mp4" >/dev/null 2>&1
   adb shell rm -f "/sdcard/$1.mp4" 2>/dev/null
+  SZ=$(stat -c%s "$OUT/$1.mp4" 2>/dev/null || echo 0)
+  if [ "$SZ" -lt 100000 ]; then
+    echo "BADCLIP $1.mp4 ($SZ bytes): $(adb shell cat /sdcard/$1.err 2>/dev/null | tr -d '\r' | head -2)"
+  fi
+  adb shell rm -f "/sdcard/$1.err" 2>/dev/null
   ls -l "$OUT/$1.mp4" 2>/dev/null || echo "MISSING $1.mp4"
 }
 sw() { adb shell input swipe "$1" "$2" "$3" "$4" "$5" >/dev/null; } # smooth timed swipe

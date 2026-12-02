@@ -90,31 +90,34 @@ class ListenPage(val a: MainActivity) {
     private fun playerBar(): View {
         val p = ListenCtl.cur ?: return View(a)
         fun fmt(ms: Int): String { val s = (ms / 1000).coerceAtLeast(0); return a.dg("%d:%02d".format(s / 60, s % 60)) }
+        // approved redesign: always-dark deep green card, lime accents
         val card = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
-            background = a.rounded(a.col(R.color.card_b), 28)
-            setPadding(a.dp(18), a.dp(12), a.dp(18), a.dp(14))
+            background = a.rounded(a.col(R.color.pcard), 24)
+            setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14))
         }
-        card.addView(a.text(surahName(Quran.surahs(a)[p.second - 1]) + " · " + Store.listenReciter(a), 15f, R.color.on_accent, 2).apply { gravity = Gravity.CENTER }, a.lp(bottom = 8))
-        val ctr = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        ctr.addView(circleButton(a, R.drawable.ic_skip_prev, R.color.surface_soft, R.color.on_accent, 40).apply { contentDescription = "ln_prev"; setOnClickListener { ListenCtl.play(a, if (p.second > 1) p.second - 1 else 114); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)).apply { marginEnd = a.dp(12) })
-        ctr.addView(circleButton(a, if (ListenCtl.playing()) R.drawable.ic_pause else R.drawable.ic_play, R.color.lime, R.color.accent, 52).apply { contentDescription = if (ListenCtl.playing()) "ln_pause" else "ln_play"; setOnClickListener { ListenCtl.togglePause(); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(52), a.dp(52)).apply { marginEnd = a.dp(12) })
-        ctr.addView(circleButton(a, R.drawable.ic_skip_next, R.color.surface_soft, R.color.on_accent, 40).apply { contentDescription = "ln_next"; setOnClickListener { ListenCtl.play(a, if (p.second < 114) p.second + 1 else 1); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)).apply { marginEnd = a.dp(12) })
-        ctr.addView(circleButton(a, R.drawable.ic_stop, R.color.surface_soft, R.color.on_accent, 40).apply { contentDescription = "ln_stop"; setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
-        card.addView(ctr, a.lp(bottom = 8))
-        // seek row
-        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        // live-updated once a second: invisible to accessibility so the ticker neither
-        // announces every second nor keeps the accessibility tree busy
-        val elapsed = a.text(fmt(ListenCtl.position()), 12f, R.color.on_accent).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-        val total = a.text(fmt(ListenCtl.duration()), 12f, R.color.on_accent).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        // header: lime number badge, surah + reciter lines, small stop in the far corner
+        val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.wchip), 12) }
+        badge.addView(a.text(a.dg(p.second), 15f, R.color.wchip_ink, 2).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        head.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
+        val names = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.START }
+        names.addView(a.text(surahName(Quran.surahs(a)[p.second - 1]), 16f, android.R.color.white, 2).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        names.addView(a.text(Store.listenReciter(a), 12f, R.color.wcard_dim).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, a.lp(top = 2))
+        head.addView(names, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
+        head.addView(circleButton(a, R.drawable.ic_stop, R.color.psoft, R.color.wcard_dim, 32).apply { contentDescription = "ln_stop"; setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(32), a.dp(32)).apply { marginStart = a.dp(12) })
+        card.addView(head)
+        // slim seek with lime progress and a small thumb; times sit under the bar ends
+        val elapsed = a.text(fmt(ListenCtl.position()), 11f, R.color.wcard_dim).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        val total = a.text(fmt(ListenCtl.duration()), 11f, R.color.wcard_dim).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         var dragging = false
         val seek = android.widget.SeekBar(a).apply {
             max = ListenCtl.duration().coerceAtLeast(1)
             progress = ListenCtl.position()
-            progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.lime))
-            thumbTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.lime))
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.surface_soft))
+            progressDrawable = androidx.core.content.ContextCompat.getDrawable(a, R.drawable.player_seek)
+            thumb = androidx.core.content.ContextCompat.getDrawable(a, R.drawable.player_thumb)
+            splitTrack = false
+            setPadding(0, 0, 0, 0)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: android.widget.SeekBar, prog: Int, fromUser: Boolean) { if (fromUser) elapsed.text = fmt(prog) }
@@ -122,10 +125,18 @@ class ListenPage(val a: MainActivity) {
                 override fun onStopTrackingTouch(s: android.widget.SeekBar) { dragging = false; try { ListenCtl.player?.seekTo(s.progress) } catch (e: Throwable) {} }
             })
         }
-        row.addView(elapsed, LinearLayout.LayoutParams(a.dp(44), -2))
-        row.addView(seek, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(total, LinearLayout.LayoutParams(a.dp(44), -2).apply { gravity = Gravity.CENTER })
-        card.addView(row)
+        card.addView(seek, a.lp(top = 18))
+        val times = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+        times.addView(elapsed)
+        times.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
+        times.addView(total)
+        card.addView(times, a.lp(top = 2))
+        // centered controls: prev / big lime play-pause / next
+        val ctr = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        ctr.addView(circleButton(a, R.drawable.ic_skip_prev, R.color.psoft, android.R.color.white, 40).apply { contentDescription = "ln_prev"; setOnClickListener { ListenCtl.play(a, if (p.second > 1) p.second - 1 else 114); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)).apply { marginEnd = a.dp(14) })
+        ctr.addView(circleButton(a, if (ListenCtl.playing()) R.drawable.ic_pause else R.drawable.ic_play, R.color.wchip, R.color.wchip_ink, 56).apply { contentDescription = if (ListenCtl.playing()) "ln_pause" else "ln_play"; setOnClickListener { ListenCtl.togglePause(); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(56), a.dp(56)).apply { marginEnd = a.dp(14) })
+        ctr.addView(circleButton(a, R.drawable.ic_skip_next, R.color.psoft, android.R.color.white, 40).apply { contentDescription = "ln_next"; setOnClickListener { ListenCtl.play(a, if (p.second < 114) p.second + 1 else 1); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
+        card.addView(ctr, a.lp(top = 12))
         // live updates without rebuilding the page; a surah change or stop rebuilds it
         val h = android.os.Handler(android.os.Looper.getMainLooper())
         val tick = object : Runnable {
