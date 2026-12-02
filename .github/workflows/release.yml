@@ -25,10 +25,11 @@ jobs:
       - name: Decode signing keystore
         env:
           ISLAMIFY_KEYSTORE_B64: ${{ secrets.ISLAMIFY_KEYSTORE_B64 }}
-        run: echo "$ISLAMIFY_KEYSTORE_B64" | base64 -d > app/islamify-release.keystore
+        run: echo "$ISLAMIFY_KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/islamify-release.keystore"
 
       - name: Build signed release APKs
         env:
+          ISLAMIFY_KEYSTORE_PATH: ${{ github.workspace }}/islamify-release.keystore
           ISLAMIFY_STORE_PASSWORD: ${{ secrets.ISLAMIFY_KEY_PASSWORD }}
           ISLAMIFY_KEY_PASSWORD: ${{ secrets.ISLAMIFY_KEY_PASSWORD }}
         run: bash ./gradlew assembleRelease
