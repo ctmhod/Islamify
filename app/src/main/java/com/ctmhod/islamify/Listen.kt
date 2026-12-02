@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import org.json.JSONObject
 import java.io.File
 import java.net.URL
@@ -14,7 +15,22 @@ import java.net.URL
  *  stays on the MEDIA stream per the audio spec (only non-Quran sounds moved to ALARM). Reciters
  *  and file URLs come from the mp3quran.net API; the Murattal edition is preferred per reciter. */
 class ListenPage(val a: MainActivity) {
-    fun view(): View = ToolsTab(a).page("tool_listen") { body() }
+    fun view(): View {
+        ListenCtl.onChange = { a.openTool("listen") }
+        // page + a player bar pinned above the tab bar (the old player card sat after 114 rows
+        // inside the scroll, so nobody ever saw it while browsing the list)
+        val t = ToolsTab(a)
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(108)) }
+        root.addView(t.backHeader(a.s("tool_listen")), a.lp(bottom = 20))
+        val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, a.dp(12)) }
+        inner.addView(body())
+        val sv = ScrollView(a).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
+        sv.addView(inner, FrameLayout.LayoutParams(-1, -2))
+        a.blurOnScroll(sv)
+        root.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (ListenCtl.cur != null) root.addView(playerBar(), a.lp(top = 10))
+        return root
+    }
 
     private fun surahName(s: Surah) = if (Store.lang(a) == "ar") s.ar else s.en
 
@@ -67,24 +83,62 @@ class ListenPage(val a: MainActivity) {
             list.addView(row, a.lp(bottom = 8))
         }
         box.addView(list)
-
-        // bottom player card
-        val p = ListenCtl.cur
-        if (p != null) {
-            val card = LinearLayout(a).apply {
-                orientation = LinearLayout.VERTICAL
-                background = a.rounded(a.col(R.color.card_b), 28)
-                setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(16))
-            }
-            card.addView(a.text(a.s("ln_now", Store.listenReciter(a), surahName(Quran.surahs(a)[p.second - 1])), 15f, R.color.on_accent, 2), a.lp(bottom = 10))
-            val ctr = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            ctr.addView(circleButton(a, R.drawable.ic_skip_prev, R.color.surface_soft, R.color.on_accent).apply { setOnClickListener { ListenCtl.play(a, if (p.second > 1) p.second - 1 else 114); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
-            ctr.addView(circleButton(a, R.drawable.ic_stop, R.color.lime, R.color.accent).apply { setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
-            ctr.addView(circleButton(a, R.drawable.ic_skip_next, R.color.surface_soft, R.color.on_accent).apply { setOnClickListener { ListenCtl.play(a, if (p.second < 114) p.second + 1 else 1); a.openTool("listen") } })
-            card.addView(ctr)
-            box.addView(card, a.lp(top = 8))
-        }
         return box
+    }
+
+    /** Pinned player: surah + reciter, prev/play-pause/next/stop, and a live seek bar. */
+    private fun playerBar(): View {
+        val p = ListenCtl.cur ?: return View(a)
+        fun fmt(ms: Int): String { val s = (ms / 1000).coerceAtLeast(0); return a.dg("%d:%02d".format(s / 60, s % 60)) }
+        val card = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = a.rounded(a.col(R.color.card_b), 28)
+            setPadding(a.dp(18), a.dp(12), a.dp(18), a.dp(14))
+        }
+        card.addView(a.text(surahName(Quran.surahs(a)[p.second - 1]) + " · " + Store.listenReciter(a), 15f, R.color.on_accent, 2).apply { gravity = Gravity.CENTER }, a.lp(bottom = 8))
+        val ctr = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        ctr.addView(circleButton(a, R.drawable.ic_skip_prev, R.color.surface_soft, R.color.on_accent, 40).apply { contentDescription = "ln_prev"; setOnClickListener { ListenCtl.play(a, if (p.second > 1) p.second - 1 else 114); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)).apply { marginEnd = a.dp(12) })
+        ctr.addView(circleButton(a, if (ListenCtl.playing()) R.drawable.ic_pause else R.drawable.ic_play, R.color.lime, R.color.accent, 52).apply { contentDescription = if (ListenCtl.playing()) "ln_pause" else "ln_play"; setOnClickListener { ListenCtl.togglePause(); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(52), a.dp(52)).apply { marginEnd = a.dp(12) })
+        ctr.addView(circleButton(a, R.drawable.ic_skip_next, R.color.surface_soft, R.color.on_accent, 40).apply { contentDescription = "ln_next"; setOnClickListener { ListenCtl.play(a, if (p.second < 114) p.second + 1 else 1); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)).apply { marginEnd = a.dp(12) })
+        ctr.addView(circleButton(a, R.drawable.ic_stop, R.color.surface_soft, R.color.on_accent, 40).apply { contentDescription = "ln_stop"; setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
+        card.addView(ctr, a.lp(bottom = 8))
+        // seek row
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val elapsed = a.text(fmt(ListenCtl.position()), 12f, R.color.on_accent)
+        val total = a.text(fmt(ListenCtl.duration()), 12f, R.color.on_accent)
+        var dragging = false
+        val seek = android.widget.SeekBar(a).apply {
+            max = ListenCtl.duration().coerceAtLeast(1)
+            progress = ListenCtl.position()
+            progressTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.lime))
+            thumbTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.lime))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(a.col(R.color.surface_soft))
+            contentDescription = "ln_seek"
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar, prog: Int, fromUser: Boolean) { if (fromUser) elapsed.text = fmt(prog) }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar) { dragging = true }
+                override fun onStopTrackingTouch(s: android.widget.SeekBar) { dragging = false; try { ListenCtl.player?.seekTo(s.progress) } catch (e: Throwable) {} }
+            })
+        }
+        row.addView(elapsed, LinearLayout.LayoutParams(a.dp(44), -2))
+        row.addView(seek, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(total, LinearLayout.LayoutParams(a.dp(44), -2).apply { gravity = Gravity.CENTER })
+        card.addView(row)
+        // live updates without rebuilding the page; a surah change or stop rebuilds it
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        val tick = object : Runnable {
+            override fun run() {
+                val c = ListenCtl.cur
+                if (c == null || c.second != p.second) { a.openTool("listen"); return }
+                if (!dragging) { seek.max = ListenCtl.duration().coerceAtLeast(1); seek.progress = ListenCtl.position(); elapsed.text = fmt(ListenCtl.position()); total.text = fmt(ListenCtl.duration()) }
+                h.postDelayed(this, 1000)
+            }
+        }
+        card.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { h.post(tick) }
+            override fun onViewDetachedFromWindow(v: View) { h.removeCallbacks(tick) }
+        })
+        return card
     }
 
     private fun reciterSheet() {
@@ -129,6 +183,8 @@ object ListenCtl {
         private set
     var cur: Pair<String, Int>? = null
         private set
+    /** The listen page sets this so async starts/stops refresh the player bar. */
+    var onChange: (() -> Unit)? = null
     val downloading = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
     private var urlCache: MutableMap<String, String>? = null
     private var moshafPick = mutableMapOf<String, String>()
@@ -198,10 +254,22 @@ object ListenCtl {
 
     @Synchronized fun play(c: android.content.Context, surah: Int) {
         val rec = Store.listenReciter(c)
-        val local = isDownloaded(c, surah)
-        val src = if (local) localFile(c, surah).absolutePath
-            else (serverFor(c, rec) ?: return) + "%03d".format(surah) + ".mp3"
         Store.setListenSurah(c, surah)
+        val local = isDownloaded(c, surah)
+        if (local) { start(c, rec, surah, localFile(c, surah).absolutePath, "file"); return }
+        val base = serverFor(c, rec)
+        if (base != null) { start(c, rec, surah, base + "%03d".format(surah) + ".mp3", "stream"); return }
+        // cold cache on first open: the synchronous fetch may fail; resolve off-thread and start
+        // when it lands instead of silently doing nothing
+        Thread {
+            val b = serverFor(c, rec)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (b != null) start(c, rec, surah, b + "%03d".format(surah) + ".mp3", "stream")
+            }
+        }.start()
+    }
+
+    @Synchronized private fun start(c: android.content.Context, rec: String, surah: Int, src: String, kind: String) {
         stop()
         try {
             val mp = MediaPlayer()
@@ -211,13 +279,14 @@ object ListenCtl {
             mp.setDataSource(src)
             mp.setOnPreparedListener {
                 it.start()
-                dbg(c, "playing", if (local) "file" else "stream", moshafPick[rec] ?: "")
+                dbg(c, "playing", kind, moshafPick[rec] ?: "")
             }
             mp.setOnErrorListener { _, _, _ -> dbg(c, "error", "", ""); true }
             mp.setOnCompletionListener { play(c, if (surah < 114) surah + 1 else 1) }
             mp.prepareAsync()
             player = mp
             cur = rec to surah
+            onChange?.invoke()
         } catch (e: Throwable) { player = null; cur = null }
     }
 
@@ -232,5 +301,11 @@ object ListenCtl {
         try { player?.stop() } catch (e: Throwable) {}
         try { player?.release() } catch (e: Throwable) {}
         player = null; cur = null
+        onChange?.invoke()
     }
+
+    fun playing(): Boolean = try { player?.isPlaying == true } catch (e: Throwable) { false }
+    fun position(): Int = try { player?.currentPosition ?: 0 } catch (e: Throwable) { 0 }
+    fun duration(): Int = try { player?.duration ?: 0 } catch (e: Throwable) { 0 }
+    @Synchronized fun togglePause() { val mp = player ?: return; try { if (mp.isPlaying) mp.pause() else mp.start() } catch (e: Throwable) {} }
 }

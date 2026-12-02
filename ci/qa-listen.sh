@@ -108,6 +108,11 @@ for i in 1 2 3 4 5; do tap_text "Listen to the Quran" && break; sc_dn; done; sle
 s listen-page
 check "L1 listen page opens" has_text "Reciter"
 
+# first open with a cold reciter cache: the default reciter (Alafasy) must play WITHOUT
+# opening the reciter sheet first (regression: a failed synchronous fetch silently no-oped)
+tap_desc ln_surah_1; sleep 3
+check "L1b default reciter plays on cold cache" wait_pref 'name="dbg_listen_state">playing<'
+
 # reciter sheet loads real reciters from mp3quran (proves the fetch is not stuck on a cached failure)
 tap_desc ln_reciter_pick; sleep 2
 for i in $(seq 1 20); do dump; grep -q 'العفاسي' /tmp/ui.xml && break; sc_dn; sleep 2; done
