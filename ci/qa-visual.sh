@@ -230,7 +230,14 @@ for T in 1 2; do
   adb shell am start -n $PKG/.MainActivity --es qa_listen pause >/dev/null; sleep 3; shot_at "app-$TH-14c-listen-paused.png" desc ln_play $PKG
   adb shell am start -n $PKG/.MainActivity --es qa_listen stop >/dev/null; sleep 2; shot_at "app-$TH-14d-listen-stopped.png" desc tools_back $PKG
   tap_desc tools_back; sleep 1; assert_tools
-  tap_row "السبحة الإلكترونية"; sleep 2; shot_at "app-$TH-15-tasbih.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-15b-tasbih-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "السبحة الإلكترونية"; sleep 2; shot_at "app-$TH-15-tasbih.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-15b-tasbih-scrolled.png" desc tools_back $PKG
+  # large font + display size: the title and dhikr chips must keep their margins (user report)
+  adb shell settings put system font_scale 1.3 >/dev/null; sleep 1; launch_app $PKG; sleep 2
+  tap_desc tab_tools; sleep 2; tap_row "السبحة الإلكترونية"; sleep 2
+  shot_at "app-$TH-15c-tasbih-bigfont.png" desc tools_back $PKG
+  adb shell settings put system font_scale 1.0 >/dev/null; sleep 1; launch_app $PKG; sleep 2
+  tap_desc tab_tools; sleep 2; tap_row "السبحة الإلكترونية"; sleep 2
+  tap_desc tools_back; sleep 1; assert_tools
   tap_row "وضع الصلاة"; sleep 2; shot_at "app-$TH-16-pmode.png" desc tools_back $PKG
   tap_desc tgl_pmode; sleep 2; shot_at "app-$TH-16c-pmode-master-on.png" desc tools_back $PKG; tap_desc tgl_pmode; sleep 1
   adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-16b-pmode-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
