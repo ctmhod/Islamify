@@ -214,7 +214,9 @@ for T in 1 2; do
   tap_row "متتبع الصيام"; sleep 2; shot_at "app-$TH-13-fasting.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "الاستماع للقرآن"; sleep 3; shot_at "app-$TH-14-listen.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "السبحة الإلكترونية"; sleep 2; shot_at "app-$TH-15-tasbih.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-15b-tasbih-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
-  tap_row "وضع الصلاة"; sleep 2; shot_at "app-$TH-16-pmode.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-16b-pmode-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
+  tap_row "وضع الصلاة"; sleep 2; shot_at "app-$TH-16-pmode.png" desc tools_back $PKG
+  tap_desc tgl_pmode; sleep 2; shot_at "app-$TH-16c-pmode-master-on.png" desc tools_back $PKG; tap_desc tgl_pmode; sleep 1
+  adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-16b-pmode-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "إضافات الشاشة"; sleep 2; shot_at "app-$TH-17-extras.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_desc tools_settings; sleep 2; shot_at "app-$TH-18-settings.png" text "الإعدادات" $PKG
   sc_dn; shot_at "app-$TH-19-settings-scrolled.png" desc tools_back $PKG
@@ -222,6 +224,11 @@ for T in 1 2; do
   adb shell input keyevent 4; sleep 1
   tap_desc tools_back; sleep 1; assert_tools
 done
+# DND access: Islamify must appear on the policy-access list (declares ACCESS_NOTIFICATION_POLICY)
+adb shell am start -a android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS >/dev/null; sleep 3
+shot "app-$(adb shell getprop ro.build.version.sdk | tr -d '\r')-dnd-access.png"
+dump; check "Islamify listed in DND access (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))" grep -q Islamify /tmp/ui.xml
+adb shell input keyevent 4; sleep 1
 check "app no crash" nocrash
 
 # Lite

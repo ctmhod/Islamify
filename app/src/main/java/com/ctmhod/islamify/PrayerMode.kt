@@ -30,7 +30,7 @@ class PrayerModePage(val a: MainActivity) {
         t.addView(a.text(a.s("pm_title"), 18f, R.color.on_accent, 2))
         t.addView(a.text(a.s("pm_desc"), 13f, R.color.on_accent, 1), a.lp(top = 3))
         master.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(14); marginEnd = a.dp(10) })
-        master.addView(toggle(on) { Store.setPmOn(a, it); PrayerModeCtl.reschedule(a) }, LinearLayout.LayoutParams(-2, -2))
+        master.addView(toggle(on, R.color.lime, R.color.on_lime) { Store.setPmOn(a, it); PrayerModeCtl.reschedule(a) })
         box.addView(master, a.lp(bottom = 16))
 
         // per-prayer toggles
@@ -110,7 +110,12 @@ class PrayerModePage(val a: MainActivity) {
                 background = a.rounded(a.col(R.color.cta_bg), 22)
                 setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(12))
                 pressable()
-                setOnClickListener { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                setOnClickListener {
+                    try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                    catch (e: Throwable) {
+                        try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(android.net.Uri.parse("package:" + a.packageName))) } catch (e2: Throwable) {}
+                    }
+                }
                 contentDescription = "pm_dnd_btn"
             })
             box.addView(dnd)
@@ -118,13 +123,13 @@ class PrayerModePage(val a: MainActivity) {
         return box
     }
 
-    private fun toggle(on: Boolean, set: (Boolean) -> Unit): View {
+    private fun toggle(on: Boolean, onTrack: Int = R.color.cta_bg, onKnob: Int = R.color.on_accent, set: (Boolean) -> Unit): View {
         val trackW = a.dp(48); val trackH = a.dp(28); val knob = a.dp(22)
         val f = FrameLayout(a).apply {
-            background = GradientDrawable().apply { setColor(a.col(if (on) R.color.cta_bg else R.color.track)); cornerRadius = trackH / 2f }
+            background = GradientDrawable().apply { setColor(a.col(if (on) onTrack else R.color.track)); cornerRadius = trackH / 2f }
             pressable()
         }
-        val k = View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_accent else R.color.text_dim)) } }
+        val k = View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) onKnob else R.color.text_dim)) } }
         f.addView(k, FrameLayout.LayoutParams(knob, knob).apply { gravity = Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START; marginStart = a.dp(3); marginEnd = a.dp(3) })
         f.layoutParams = LinearLayout.LayoutParams(trackW, trackH)
         f.setOnClickListener { set(!on); a.openTool("pmode") }
