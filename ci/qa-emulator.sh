@@ -34,6 +34,10 @@ PY
   echo "NOT FOUND desc '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
+sc_dn() { adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 500 >/dev/null; sleep 1; }
+sc_up() { adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) 500 >/dev/null; sleep 1; }
+has_texts() { for i in 1 2 3 4 5; do has_text "$1" && return 0; sc_dn; done; return 1; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "m$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
@@ -49,15 +53,13 @@ check "onboarding shows" has_text "Continue"
 skipob
 s 02-home
 check "home shows prayer times" has_text "Fajr"
-adb shell input swipe 160 520 160 180; sleep 1
-check "home shows Isha" has_text "Isha"
+check "home shows Isha" has_texts "Isha"
 
 tap_desc tab_adhkar; sleep 2
 s 03-adhkar
 check "adhkar tab" has_text "Morning Adhkar"
-adb shell input swipe 160 520 160 180; sleep 1
-check "adhkar five cards" has_text "Wake-up Adhkar"
-adb shell input swipe 160 180 160 520; sleep 1
+check "adhkar five cards" has_texts "Wake-up Adhkar"
+for i in 1 2 3 4 5; do has_text "Morning Adhkar" && break; sc_up; done
 tap_text "Morning Adhkar"; sleep 2
 s 04-adhkar-reader
 check "adhkar reader opens" nocrash
@@ -74,9 +76,8 @@ back; sleep 1
 tap_desc tab_tools; sleep 2
 s 07-tools
 check "tools tab" has_text "Tools"
-adb shell input swipe 160 520 160 180; sleep 1
-check "tools grid full" has_text "Screen extras"
-adb shell input swipe 160 180 160 520; sleep 1
+check "tools grid full" has_texts "Screen extras"
+for i in 1 2 3 4 5; do has_text "Qibla direction" && break; sc_up; done
 open_settings
 s 08-settings
 check "settings via gear" has_text "Settings"
@@ -85,3 +86,4 @@ tap_desc tools_back; sleep 1
 
 check "no crash overall" nocrash
 echo DONE
+! grep -q '^FAIL' "$SHOTS/results.txt"
