@@ -258,8 +258,24 @@ for T in 1 2; do
   adb shell monkey -p $PKGL -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 5
   shot_at "lite-$TH-01-home.png" text "السلام" $PKGL
   tap_desc tab_adhkar; sleep 2; shot_at "lite-$TH-02-adhkar.png" text "أذكار الصباح" $PKGL
-  tap_text "أذكار الاستيقاظ"; sleep 2
-  for i in 1 2 3 4 5; do adb shell input tap $((SW/2)) $((SH/2)); sleep 1; done
+  # completion card: Lite shows only morning/evening adhkar, and the morning set is 263
+  # taps, so seed the set as finished today and open it - the done state is data-driven
+  DAY=$(adb shell date +%F | tr -d '\r')
+  adb shell run-as $PKGL cat /data/data/$PKGL/shared_prefs/islamify.xml > /tmp/lite-prefs.xml 2>/dev/null
+  python3 - "$DAY" <<'PY'
+import json, re, sys
+d = json.load(open('app/src/main/assets/adhkar.json', encoding='utf-8'))
+add = ''.join('<int name="r_morning_%s" value="0" />' % c['id'] for c in d['morning'])
+x = open('/tmp/lite-prefs.xml', encoding='utf-8').read()
+x = re.sub(r'<string name="day">[^<]*</string>', '', x)
+x = x.replace('</map>', '<string name="day">%s</string>%s</map>' % (sys.argv[1], add))
+open('/tmp/lite-prefs.xml', 'w', encoding='utf-8').write(x)
+PY
+  adb push /tmp/lite-prefs.xml /data/local/tmp/lite-prefs.xml >/dev/null
+  adb shell run-as $PKGL cp /data/local/tmp/lite-prefs.xml shared_prefs/islamify.xml
+  adb shell am force-stop $PKGL; sleep 1; launch_app $PKGL; sleep 3
+  tap_desc tab_adhkar; sleep 2
+  tap_text "أذكار الصباح"; sleep 2
   shot_at "lite-$TH-02b-adhkar-done.png" text "أحسنت" $PKGL
   tap_desc reader_back; sleep 2
   tap_desc tab_quran; sleep 2; shot_at "lite-$TH-03-quran-list.png" text "الفاتحة" $PKGL

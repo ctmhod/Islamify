@@ -336,13 +336,19 @@ object T {
 }
 
 fun Context.s(key: String): String = T.get(key, Store.lang(this))
-fun Context.s(key: String, vararg a: Any): String = String.format(T.get(key, Store.lang(this)), *a)
+fun Context.s(key: String, vararg a: Any): String = String.format(java.util.Locale.US, T.get(key, Store.lang(this)), *a)
 
 /** Convert latin digits in [x] to Hindi digits when the user chose them. */
 fun Context.dg(x: Any): String {
-    val t = x.toString()
-    if (!Store.hindi(this)) return t
+    // Locale-aware formatters (SimpleDateFormat, String.format) follow the ar default
+    // numbering system, which is Hindi digits on old ICU (API ~29-32) and latin on new
+    // (API 33+); normalize first so the digits setting means the same on every version.
+    val raw = x.toString()
     val sb = StringBuilder()
-    for (ch in t) sb.append(if (ch in '0'..'9') ('٠' + (ch - '0')) else ch)
-    return sb.toString()
+    for (ch in raw) sb.append(if (ch in '٠'..'٩') ('0' + (ch - '٠')) else ch)
+    val t = sb.toString()
+    if (!Store.hindi(this)) return t
+    val out = StringBuilder()
+    for (ch in t) out.append(if (ch in '0'..'9') ('٠' + (ch - '0')) else ch)
+    return out.toString()
 }
