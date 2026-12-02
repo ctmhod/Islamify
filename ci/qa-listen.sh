@@ -129,14 +129,17 @@ s playing
 # the file lands on disk and the row icon flips to the done state
 tap_desc ln_stop_1 >/dev/null 2>&1; sleep 1
 for i in $(seq 1 40); do dump; grep -q 'ln_dl_112' /tmp/ui.xml && break; sc_dn; done
+cp /tmp/ui.xml "$SHOTS/ui-dl.xml"
 tap_desc ln_dl_112; sleep 3
-ok=0; for i in $(seq 1 30); do
-  if adb shell run-as $PKG sh -c 'ls files/listen/*/112.mp3' 2>/dev/null | grep -q 112; then ok=1; break; fi
+# find, not a glob: adb shell re-parses arguments, so a quoted glob never reaches sh -c
+ok=0; for i in $(seq 1 40); do
+  if adb shell run-as $PKG find files/listen -name 112.mp3 2>/dev/null | grep -q 112.mp3; then ok=1; break; fi
   sleep 3
 done
+adb shell run-as $PKG find files/listen -type f > "$SHOTS/listen-files.txt" 2>&1
 [ $ok -eq 1 ] && echo "PASS L8 download lands on disk" | tee -a "$SHOTS/results.txt" || echo "FAIL L8 download lands on disk" | tee -a "$SHOTS/results.txt"
-# hardware back exits the app from a sub-page; use the in-page back arrow
-tap_desc tools_back; sleep 1
+# re-enter the page fresh via the tab bar (always visible; hardware back exits the app)
+tap_desc tab_tools; sleep 1
 tap_row "Listen to the Quran"; sleep 2
 for i in $(seq 1 40); do dump; grep -q 'ln_done_112' /tmp/ui.xml && break; sc_dn; done
 check "L9 downloaded row shows done icon" has_text 'ln_done_112'
