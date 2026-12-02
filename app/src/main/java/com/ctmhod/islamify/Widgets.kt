@@ -191,7 +191,7 @@ object Widgets {
         val list = d.list()
         var done = 0; var next = -1
         list.forEachIndexed { i, _ -> if (Store.ptDone(c, i)) done++ else if (next < 0) next = i }
-        v.setTextViewText(R.id.wpt_title, c.s("w_pt_t"))
+        v.setTextViewText(R.id.wpt_title, c.s("pt_today"))
         v.setTextViewText(R.id.wpt_count, c.s("w_pt_count", c.dg(done), c.dg(5)))
         val dim = col(c, R.color.wcard_dim)
         val lime = col(c, R.color.wcard_ink)
