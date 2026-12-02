@@ -85,9 +85,9 @@ class QuranTrackerPage(val a: MainActivity) {
         badge.addView(a.icon(iconRes, R.color.accent, 24), FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
         card.addView(badge, LinearLayout.LayoutParams(a.dp(48), a.dp(48)))
         val t = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        t.addView(a.text(a.s(titleKey), 16f, R.color.text, 2))
+        t.addView(a.text(a.s(titleKey), 15f, R.color.text, 2))
         t.addView(a.text(value, 13f, R.color.text_dim), a.lp(top = 3))
-        card.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(10) })
+        card.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(6) })
         val bar = object : View(a) {
             override fun onDraw(c: Canvas) {
                 val p1 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.track) }
@@ -99,7 +99,7 @@ class QuranTrackerPage(val a: MainActivity) {
                 if (w > 0) c.drawRoundRect(RectF(width - w, y, width.toFloat(), y + h), h / 2, h / 2, p2)
             }
         }
-        card.addView(bar, LinearLayout.LayoutParams(a.dp(72), a.dp(24)))
+        card.addView(bar, LinearLayout.LayoutParams(a.dp(58), a.dp(24)))
         return card
     }
 }
