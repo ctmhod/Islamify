@@ -325,17 +325,23 @@ object ListenCtl {
             h.setRequestProperty("Range", "bytes=0-65535")
             val len = h.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull()
                 ?: h.getHeaderField("Content-Length")?.toLongOrNull() ?: return
-            val head = h.inputStream.use { it.readBytes() }
+            // bounded read: a server that ignores Range answers 200 with the whole file, and
+            // readBytes() would try to download a full 2-hour surah just to read its header
+            val head = ByteArray(65536)
+            var hn = 0
+            val inp = h.inputStream
+            try { while (hn < head.size) { val r = inp.read(head, hn, head.size - hn); if (r < 0) break; hn += r } } finally { inp.close() }
+            val headN = hn
             // skip an ID3v2 tag (10-byte header with a syncsafe size) to find the first frame
             var off = 0
-            if (head.size > 10 && head[0] == 'I'.code.toByte() && head[1] == 'D'.code.toByte() && head[2] == '3'.code.toByte()) {
+            if (headN > 10 && head[0] == 'I'.code.toByte() && head[1] == 'D'.code.toByte() && head[2] == '3'.code.toByte()) {
                 off = 10 + ((head[6].toInt() and 0x7F) shl 21) + ((head[7].toInt() and 0x7F) shl 14) +
                     ((head[8].toInt() and 0x7F) shl 7) + (head[9].toInt() and 0x7F)
             }
             val br1 = intArrayOf(32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320) // MPEG1 Layer III
             val br2 = intArrayOf(8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)      // MPEG2/2.5 Layer III
             var i = off
-            while (i + 3 < head.size) {
+            while (i + 3 < headN) {
                 val b0 = head[i].toInt() and 0xFF; val b1 = head[i + 1].toInt() and 0xFF; val b2 = head[i + 2].toInt() and 0xFF
                 if (b0 == 0xFF && (b1 and 0xE0) == 0xE0) {
                     val ver = (b1 shr 3) and 3; val layer = (b1 shr 1) and 3; val bi = (b2 shr 4) and 0xF
