@@ -6,6 +6,10 @@ on:
       version:
         description: "Version without v, e.g. 0.1.0"
         required: true
+      ref:
+        description: "Tag/branch/sha to build (default: main)"
+        required: false
+        default: "main"
 
 jobs:
   release:
@@ -14,6 +18,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref }}
 
       - uses: actions/setup-java@v4
         with:
