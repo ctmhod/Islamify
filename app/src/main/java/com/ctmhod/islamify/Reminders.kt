@@ -39,17 +39,17 @@ object Reminders {
         val now = Store.debugNow(c) ?: System.currentTimeMillis()
         when (kind) {
             // fasting: fire at maghrib (the evening) before each coming Mon/Thu or white day;
-            // inside Ramadan every day is a fast, so no reminder is needed
+            // inside Ramadan every day is a fast, announced the evening before when the Ramadan switch is on
             "fast" -> {
-                val monThu = Store.fastMonThu(c); val white = Store.fastWhite(c)
+                val monThu = Store.fastMonThu(c); val white = Store.fastWhite(c); val ramadan = Store.fastRamadan(c)
                 val cal = Calendar.getInstance()
                 for (off in 1..45) {
                     cal.timeInMillis = now; cal.add(Calendar.DAY_OF_YEAR, off)
                     cal.set(Calendar.HOUR_OF_DAY, 12); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
                     val dm = cal.timeInMillis
-                    if (Hijri.isRamadan(dm)) continue
                     val dow = cal.get(Calendar.DAY_OF_WEEK)
-                    val cat = if (monThu && (dow == Calendar.MONDAY || dow == Calendar.THURSDAY)) "monthu"
+                    val cat = if (Hijri.isRamadan(dm)) { if (ramadan) "ramadan" else continue }
+                        else if (monThu && (dow == Calendar.MONDAY || dow == Calendar.THURSDAY)) "monthu"
                         else if (white && Hijri.isWhiteDay(dm)) "white" else continue
                     val eve = Prayer.day(c, off - 1, now).maghrib
                     if (eve <= now) continue
@@ -107,7 +107,7 @@ object Reminders {
         "prayer" -> prayers.any { effOn(c, it) }
         "approach" -> prayers.any { effOn(c, it) && effApprOn(c, it) }
         "iqama" -> prayers.any { effOn(c, it) && effIqamaOn(c, it) }
-        "fast" -> Store.remind(c, "fast") && (Store.fastMonThu(c) || Store.fastWhite(c))
+        "fast" -> Store.remind(c, "fast") && (Store.fastMonThu(c) || Store.fastWhite(c) || Store.fastRamadan(c))
         else -> Store.remind(c, k)
     }
 

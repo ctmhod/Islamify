@@ -126,6 +126,10 @@ object Store {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
     }
     fun markQuranOpened(c: Context) = prefs(c).edit().putString("quran_open_day", today()).apply()
+    /** Last surah opened in the reader; the wird widget's "continue reading" resumes there. */
+    fun qLastSurah(c: Context) = prefs(c).getInt("q_last_surah", 1)
+    fun setQLastSurah(c: Context, n: Int) = prefs(c).edit().putInt("q_last_surah", n).apply()
+
     fun quranOpenedToday(c: Context) = prefs(c).getString("quran_open_day", "") == today()
     fun markKahf(c: Context) = prefs(c).edit().putString("kahf_day", today()).apply()
     fun kahfToday(c: Context) = prefs(c).getString("kahf_day", "") == today()
@@ -245,6 +249,8 @@ object Store {
     fun setFastMonThu(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fast_monthu", v).apply()
     fun fastWhite(c: Context) = prefs(c).getBoolean("fast_white", true)
     fun setFastWhite(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fast_white", v).apply()
+    fun fastRamadan(c: Context) = prefs(c).getBoolean("fast_ramadan", true)
+    fun setFastRamadan(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fast_ramadan", v).apply()
 
     // debug-only deterministic QA hook: render and schedule as if today were this Hijri date ("1448-1-12")
     fun fsDebugHijri(c: Context) = prefs(c).getString("fs_debug_hijri", "") ?: ""

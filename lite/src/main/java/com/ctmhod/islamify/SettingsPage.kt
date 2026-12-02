@@ -63,6 +63,10 @@ class SettingsPage(private val a: MainActivity) {
         return sv
     }
 
+    /** Only the full app hosts settings inside the tools scaffold; Lite keeps it as a tab.
+     *  This stub just keeps the shared tools code compiling. */
+    fun body(): View = view()
+
     private fun header(sv: String) = box.addView(a.text(sv, 13f, R.color.text_dim, 2).apply { setPadding(a.dp(6), a.dp(20), a.dp(6), a.dp(8)) })
 
     private fun row(title: String, value: String?, click: (() -> Unit)?) {

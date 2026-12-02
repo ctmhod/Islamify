@@ -53,14 +53,24 @@ object Updater {
 }
 
 class SettingsPage(private val a: MainActivity) {
-    private val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120)) }
+    private val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
 
+    /** Lite hosts settings as a bottom tab, so the page supplies its own title, padding and scroll. */
     fun view(): View {
+        box.setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120))
         build()
         val sv = ScrollView(a).apply { clipToPadding = false; isVerticalScrollBarEnabled = false }
         sv.addView(box, FrameLayout.LayoutParams(-1, -2))
         a.blurOnScroll(sv)
         return sv
+    }
+
+    /** Full hosts settings inside the tools scaffold (ToolsTab.page), which already has the back
+     *  header, the side/top padding, the scroll and the tab-bar clearance; the page is just rows. */
+    fun body(): View {
+        box.setPadding(0, 0, 0, 0)
+        build()
+        return box
     }
 
     private fun header(sv: String) = box.addView(a.text(sv, 13f, R.color.text_dim, 2).apply { setPadding(a.dp(6), a.dp(20), a.dp(6), a.dp(8)) })
@@ -161,7 +171,8 @@ class SettingsPage(private val a: MainActivity) {
             row.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = a.dp(8) })
         }
         paint(cur)
-        box.addView(row, a.lp())
+        // same vertical rhythm as the cards above and below: without a bottom gap the chips touch the next card
+        box.addView(row, a.lp(bottom = 12))
     }
 
     private var preview: android.media.MediaPlayer? = null
@@ -291,7 +302,7 @@ class SettingsPage(private val a: MainActivity) {
         }
         rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
         rowL.addView(pillBox)
-        sheetBox.addView(rowL, a.lp(bottom = 8))
+        sheetBox.addView(rowL, a.lp(bottom = 12))
     }
 
     /** The prayer reminders sheet: the master switch, then "apply reminders to": all prayers (the
@@ -303,7 +314,7 @@ class SettingsPage(private val a: MainActivity) {
             // one scrolling body: the controls are taller than a small screen (found in QA)
             val body = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
             masterCard(body, pp) { build() }
-            body.addView(a.text(a.s("pp_apply"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+            body.addView(a.text(a.s("pp_apply"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
             val content = FrameLayout(a)
             fun fill() {
                 content.removeAllViews()
@@ -327,7 +338,7 @@ class SettingsPage(private val a: MainActivity) {
             }
             chips(body, listOf(a.s("pp_all"), a.s("pp_custom")), Store.prayerSheetMode(a)) { w -> Store.setPrayerSheetMode(a, w); fill() }
             fill()
-            body.addView(content, a.lp(top = 12))
+            body.addView(content, a.lp())
             sheetBox.addView(Sheet.scroll(a, body, sheetBodyMax()))
         }
     }
@@ -351,7 +362,7 @@ class SettingsPage(private val a: MainActivity) {
      *  (global settings) and each per-prayer sheet, per the approved mockups. */
     private fun prayerControls(sheetBox: LinearLayout, pp: PP, withMaster: Boolean, onMaster: () -> Unit) {
         if (withMaster) masterCard(sheetBox, pp, onMaster)
-        sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+        sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
         chips(sheetBox, listOf("rt_silent", "rt_voice", "rt_adhan").map { a.s(it) }, pp.type()) { w -> pp.setType(w); Reminders.scheduleAll(a) }
         val mz = a.text("", 13f, R.color.text_dim)
         fun mzLabel() { mz.text = Reminders.MUEZZINS[pp.muezzin() - 1] }
@@ -363,11 +374,11 @@ class SettingsPage(private val a: MainActivity) {
             setOnClickListener { muezzinSheet({ pp.muezzin() }, { pp.setMuezzin(it) }) { mzLabel() } }
         }
         mr.addView(a.text(a.s("muezzin"), 16f, R.color.text, 1)); mr.addView(mz, a.lp(top = 4))
-        sheetBox.addView(mr, a.lp(top = 12))
-        sheetBox.addView(a.text(a.s("adhan_len"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
+        sheetBox.addView(mr, a.lp(bottom = 12))
+        sheetBox.addView(a.text(a.s("adhan_len"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
         chips(sheetBox, listOf(a.s("adhan_short"), a.s("adhan_full")), if (pp.full()) 1 else 0) { w -> pp.setFull(w == 1) }
         // extra voice reminders: "prayer approaching" and "iqama" (approved mockups)
-        sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 12, bottom = 6))
+        sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 0))
         fun extraCard(kind: String) {
             val title = a.s(if (kind == "approach") "appr_t" else "iqama_t")
             val card = LinearLayout(a).apply {
@@ -413,7 +424,7 @@ class SettingsPage(private val a: MainActivity) {
             }
             paintPill()
             card.addView(tglBox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(10) })
-            sheetBox.addView(card, a.lp(top = 8))
+            sheetBox.addView(card, a.lp(top = 12))
         }
         extraCard("approach")
         extraCard("iqama")
@@ -449,19 +460,21 @@ class SettingsPage(private val a: MainActivity) {
             }
             rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
             rowL.addView(pillBox)
-            sheetBox.addView(rowL, a.lp(bottom = 8))
+            sheetBox.addView(rowL, a.lp(bottom = 12))
             if (k == "fast") {
-                // evening-before toggles for the two recommended-fast categories
-                for (which in listOf("monthu", "white")) {
+                // evening-before toggles: Mon/Thu, the white days, and every day of Ramadan
+                for (which in listOf("monthu", "white", "ramadan")) {
+                    fun catOn() = when (which) { "monthu" -> Store.fastMonThu(a); "white" -> Store.fastWhite(a); else -> Store.fastRamadan(a) }
+                    fun catSet(v: Boolean) = when (which) { "monthu" -> Store.setFastMonThu(a, v); "white" -> Store.setFastWhite(a, v); else -> Store.setFastRamadan(a, v) }
                     val pb = FrameLayout(a)
                     fun refresh() {
-                        val on = if (which == "monthu") Store.fastMonThu(a) else Store.fastWhite(a)
+                        val on = catOn()
                         pb.removeAllViews()
                         val p = a.settingsPill(on)
                         p.pressable()
                         p.contentDescription = "tgl_fast_$which"
                         p.setOnClickListener {
-                            if (which == "monthu") Store.setFastMonThu(a, !Store.fastMonThu(a)) else Store.setFastWhite(a, !Store.fastWhite(a))
+                            catSet(!catOn())
                             Reminders.scheduleAll(a)
                             refresh()
                         }
@@ -473,13 +486,13 @@ class SettingsPage(private val a: MainActivity) {
                         background = a.rounded(a.col(R.color.surface_soft), 20)
                         setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
                     }
-                    rl.addView(a.text(a.s(if (which == "monthu") "fs_mon_thu" else "fs_white"), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+                    rl.addView(a.text(a.s(when (which) { "monthu" -> "fs_mon_thu"; "white" -> "fs_white"; else -> "fs_ramadan_m" }), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
                     rl.addView(pb)
-                    sheetBox.addView(rl, a.lp(top = 12))
+                    sheetBox.addView(rl, a.lp(bottom = 12))
                 }
             } else {
                 // reminder sound type chips: adhkar/quran silent|voice
-                sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 8, bottom = 6))
+                sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
                 chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
             }
             if (k == "adhkar") {
@@ -504,7 +517,7 @@ class SettingsPage(private val a: MainActivity) {
                             Store.setAdhkarMin(a, which, slots[w]); Reminders.scheduleAll(a); label()
                         }
                     }
-                    sheetBox.addView(tr, a.lp(top = 12))
+                    sheetBox.addView(tr, a.lp(bottom = 12))
                 }
             }
             if (k == "quran") {
@@ -528,7 +541,7 @@ class SettingsPage(private val a: MainActivity) {
                         Store.setQuranMin(a, slots[w]); Reminders.scheduleAll(a); label(); build()
                     }
                 }
-                sheetBox.addView(tr, a.lp(bottom = 8))
+                sheetBox.addView(tr, a.lp(bottom = 12))
             }
         }
     }
