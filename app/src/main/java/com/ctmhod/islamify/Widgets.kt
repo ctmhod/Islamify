@@ -64,9 +64,11 @@ object Widgets {
             "tracker" to { trackerView(c) }, "fast" to { fastView(c) }, "best" to { bestView(c) },
             "dhikr" to { dhikrView(c) }, "wird" to { wirdView(c) })
         var n = 0
-        // apply with a plain platform theme: the activity's AppCompat factory substitutes
-        // AppCompatImageView, which RemoteViews actions refuse (the launcher never substitutes)
-        val plain = android.view.ContextThemeWrapper(c, android.R.style.Theme_DeviceDefault)
+        // apply with a plain platform theme on the app context: the activity's inflater
+        // carries AppCompat's Factory2 even through a theme wrapper, and its
+        // AppCompatImageView substitution breaks RemoteViews actions (the launcher
+        // never substitutes, so this only bites in-app rendering)
+        val plain = android.view.ContextThemeWrapper(c.applicationContext, android.R.style.Theme_DeviceDefault)
         for ((name, make) in views) {
             try {
                 val v = make().apply(plain, null)
