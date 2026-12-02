@@ -73,7 +73,8 @@ class MainActivity : BaseActivity() {
 
     private fun showWelcome() {
         ob = Onboarding(this) { ob = null; showShell() }
-        edgePad(ob!!.view())
+        // Onboarding pads itself for system bars (edgePad here would replace its own
+        // listener and wipe the setup screens' side margins on every inset re-dispatch).
         setContentView(ob!!.view())
     }
 

@@ -110,6 +110,71 @@ echo "== Visual sweep (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
 adb install -r lite/build/outputs/apk/debug/lite-debug.apk | tee -a "$SHOTS/results.txt"
 
+# ---- setup screens: gate against the lost-side-margins regression ----
+# Onboarding pads itself 24/36/24/16dp plus system-bar insets and must keep those
+# margins through state changes: picking a city opens a sheet, which re-dispatches
+# insets, and the old edgePad listener answered a re-dispatch by REPLACING the padding
+# and wiping the side margins. Seed each step, shoot it, and assert the primary
+# button is never full-bleed.
+launch_app() { if [ "$1" = "$PKG" ]; then adb shell am start -n $PKG/.MainActivity >/dev/null; else adb shell monkey -p $PKGL -c android.intent.category.LAUNCHER 1 >/dev/null; fi; }
+LAT=$(python3 -c 'import struct; print(struct.unpack("<q", struct.pack("<d", 30.0444))[0])')
+LON=$(python3 -c 'import struct; print(struct.unpack("<q", struct.pack("<d", 31.2357))[0])')
+seed_ob() { # $1 pkg, $2 step, $3 with city (0/1)
+  local CITY=""
+  if [ "$3" = 1 ]; then CITY="<string name=\"city_name\">القاهرة</string>
+<long name=\"city_lat\" value=\"$LAT\" />
+<long name=\"city_lon\" value=\"$LON\" />
+<string name=\"city_tz\">Africa/Cairo</string>"; fi
+  cat > /tmp/prefs.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+<string name="lang">ar</string>
+<int name="ob_step" value="$2" />
+$CITY
+</map>
+XML
+  adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
+  adb shell run-as $1 cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
+  adb shell am force-stop $1
+}
+ob_gate() { # $1 name: the primary button must keep side margins (never full-bleed)
+  dump
+  python3 - "$1" "$SW" <<'PY' | tee -a "$SHOTS/results.txt"
+import re, sys
+name, sw = sys.argv[1], int(sys.argv[2])
+x = open('/tmp/ui.xml', encoding='utf-8', errors='ignore').read()
+hit = None
+for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
+    if m.group(1) in ("متابعة", "ابدأ", "Continue", "Start"):
+        hit = (int(m.group(2)), int(m.group(4))); break
+if hit is None:
+    print(f"FAIL ob {name} (primary button not found)")
+elif hit[0] < 24 or sw - hit[1] < 24:
+    print(f"FAIL ob {name} (button full-bleed: left={hit[0]} right-margin={sw - hit[1]})")
+else:
+    print(f"PASS ob {name}")
+PY
+}
+for P in "$PKG" "$PKGL"; do
+  [ "$P" = "$PKG" ] && TAG=app || TAG=lite
+  adb shell am force-stop $P; adb shell pm clear $P >/dev/null
+  seed_ob $P 0 0; launch_app $P; sleep 4
+  shot_at "$TAG-ob-0-lang.png" text "اختر لغتك" $P; ob_gate "$TAG-0-lang"
+  seed_ob $P 1 0; launch_app $P; sleep 4
+  shot_at "$TAG-ob-1-loc.png" text "مواقيت الصلاة" $P; ob_gate "$TAG-1-loc"
+  if tap_text "اختيار مدينة"; then sleep 2; adb shell input keyevent 4; sleep 2; ob_gate "$TAG-1-loc-after-sheet"; fi
+  seed_ob $P 1 1; launch_app $P; sleep 4
+  shot_at "$TAG-ob-1b-loc-city.png" text "اليوم في" $P; ob_gate "$TAG-1b-loc-city"
+  seed_ob $P 2 0; launch_app $P; sleep 4
+  if [ "$P" = "$PKG" ]; then
+    shot_at "$TAG-ob-2-notif.png" text "التذكيرات" $P; ob_gate "$TAG-2-notif"
+    seed_ob $P 3 0; launch_app $P; sleep 4
+    shot_at "$TAG-ob-3-app.png" text "اجعله على ذوقك" $P; ob_gate "$TAG-3-app"
+  else
+    shot_at "$TAG-ob-2-app.png" text "اجعله على ذوقك" $P; ob_gate "$TAG-2-app"
+  fi
+done
+
 # skip onboarding once in English so shared_prefs exists, then preseed Arabic+theme
 adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
