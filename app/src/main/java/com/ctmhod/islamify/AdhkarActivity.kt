@@ -133,7 +133,9 @@ class AdhkarActivity : BaseActivity() {
 
     private inner class VH(val v: View) : RecyclerView.ViewHolder(v) {
         var indexPill: TextView? = null
+        var title: TextView? = null
         var ar: TextView? = null
+        var scroll: ScrollView? = null
         var basm: TextView? = null
         var div: View? = null
         var note: TextView? = null
@@ -176,6 +178,9 @@ class AdhkarActivity : BaseActivity() {
                     setPadding(dp(24), dp(10), dp(24), dp(10))
                 }
                 card.addView(h.indexPill, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                // surah cards (sleep adhkar: As-Sajdah, Al-Mulk) show their name here, under the chip
+                h.title = ui.text("", 22f, R.color.title_text, 2).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL; visibility = View.GONE }
+                card.addView(h.title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
                 h.basm = TextView(ui).apply {
                     typeface = Fonts.quran(context)
                     setTextColor(ui.col(R.color.accent))
@@ -194,7 +199,14 @@ class AdhkarActivity : BaseActivity() {
                     textDirection = View.TEXT_DIRECTION_RTL
                     pressable()
                 }
-                box.addView(h.ar, FrameLayout.LayoutParams(-1, -1))
+                // the text scrolls inside the fixed card with a soft fade at both edges, no scrollbar
+                val sv = ScrollView(ui).apply {
+                    isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false
+                    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(56))
+                }
+                sv.addView(h.ar, FrameLayout.LayoutParams(-1, -2))
+                h.scroll = sv
+                box.addView(sv, FrameLayout.LayoutParams(-1, -1))
                 card.addView(box, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(14); bottomMargin = dp(10) })
                 h.note = ui.text("", 12f, R.color.text_dim).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL }
                 card.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2); bottomMargin = dp(6) })
@@ -251,19 +263,48 @@ class AdhkarActivity : BaseActivity() {
             }
             val d = list[position]
             h.indexPill!!.text = idx(position + 1, list.size)
-            val maxSp = Store.arabicSp(this@AdhkarActivity).toInt()
-            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-            val full = shown(d.ar)
-            val bs = "بسم الله الرحمن الرحيم"
-            val pl = plain(d.ar)
-            if (pl.startsWith(bs) && pl.length > bs.length + 3) {
-                var n = 0; var cut = 0
-                val src = d.ar
-                while (cut < src.length && n < bs.length) { if (plain(src[cut].toString()).isNotEmpty()) n++; cut++ }
-                h.basm!!.text = src.substring(0, cut).trim()
-                h.basm!!.visibility = View.VISIBLE
-                h.ar!!.text = src.substring(cut).trim()
-            } else { h.basm!!.visibility = View.GONE; h.ar!!.text = full }
+            h.scroll!!.scrollTo(0, 0)
+            if (d.surah > 0) {
+                // full surah from the app's own quran data, same reading style as the quran reader
+                val sur = Quran.surahs(this@AdhkarActivity).first { it.n == d.surah }
+                h.title!!.text = "\u0633\u0648\u0631\u0629 " + sur.ar
+                h.title!!.visibility = View.VISIBLE
+                h.basm!!.visibility = View.GONE
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeWithDefaults(h.ar!!, androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE)
+                val sp = Store.arabicSp(this@AdhkarActivity) * 25f / 29f
+                h.ar!!.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+                h.ar!!.gravity = Gravity.CENTER_HORIZONTAL
+                h.ar!!.setLineSpacing(0f, 1.25f)
+                h.ar!!.breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+                h.ar!!.hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+                h.ar!!.layoutDirection = View.LAYOUT_DIRECTION_RTL
+                val sb = android.text.SpannableStringBuilder()
+                for ((i, t) in Quran.ayahs(this@AdhkarActivity, d.surah).withIndex()) {
+                    sb.append(t).append('\u00A0')
+                    val st = sb.length
+                    sb.append('\u00A0')
+                    sb.setSpan(AyahSpan(Quran.arDigits(i + 1), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.append(' ')
+                }
+                h.ar!!.text = sb
+            } else {
+                h.title!!.visibility = View.GONE
+                h.ar!!.gravity = Gravity.CENTER
+                h.ar!!.setLineSpacing(0f, 1.2f)
+                val maxSp = Store.arabicSp(this@AdhkarActivity).toInt()
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                val full = shown(d.ar)
+                val bs = "بسم الله الرحمن الرحيم"
+                val pl = plain(d.ar)
+                if (pl.startsWith(bs) && pl.length > bs.length + 3) {
+                    var n = 0; var cut = 0
+                    val src = d.ar
+                    while (cut < src.length && n < bs.length) { if (plain(src[cut].toString()).isNotEmpty()) n++; cut++ }
+                    h.basm!!.text = src.substring(0, cut).trim()
+                    h.basm!!.visibility = View.VISIBLE
+                    h.ar!!.text = src.substring(cut).trim()
+                } else { h.basm!!.visibility = View.GONE; h.ar!!.text = full }
+            }
             if (d.note != null) { h.note!!.text = d.note; h.note!!.visibility = View.VISIBLE } else h.note!!.visibility = View.GONE
             h.bar!!.max = d.count
             refresh(h, d)
@@ -273,8 +314,12 @@ class AdhkarActivity : BaseActivity() {
             cardV.setOnClickListener(tap)
             cardV.getChildAt(1).setOnClickListener(tap)
             h.share!!.setOnClickListener {
+                val body = if (d.surah > 0) {
+                    val sur = Quran.surahs(this@AdhkarActivity).first { it.n == d.surah }
+                    "\u0633\u0648\u0631\u0629 " + sur.ar + "\n" + Quran.ayahs(this@AdhkarActivity, d.surah).joinToString(" ")
+                } else d.ar
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, d.ar + "\n\n— Islamify")
+                    .putExtra(Intent.EXTRA_TEXT, body + "\n\n— Islamify")
                 startActivity(Intent.createChooser(send, s("share")))
             }
         }

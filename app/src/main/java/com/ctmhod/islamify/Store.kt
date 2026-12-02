@@ -7,7 +7,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class Dhikr(val id: String, val ar: String, val count: Int, val note: String?)
+class Dhikr(val id: String, val ar: String, val count: Int, val note: String?, val surah: Int = 0)
 
 object Store {
     val ADHKAR_TYPES = listOf("morning", "evening", "after_prayer", "sleep", "wake_up")
@@ -27,7 +27,7 @@ object Store {
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val idd = o.getString("id")
-                list.add(Dhikr(idd, o.getString("ar"), o.getInt("count"), if (o.has("note")) o.getString("note") else null))
+                list.add(Dhikr(idd, o.optString("ar", ""), o.getInt("count"), if (o.has("note")) o.getString("note") else null, o.optInt("surah", 0)))
             }
             map[k] = list
         }
