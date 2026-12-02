@@ -125,17 +125,28 @@ class QuranActivity : BaseActivity() {
         if (n == 18) Store.markKahf(this)
         val effDark = tempDark ?: nightNow()
         val ui = if (tempDark == null) this else dayNight(effDark)
+        val lite = Store.isLite(this)
         val root = LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(ui.col(R.color.bg_top), ui.col(R.color.bg_bottom)))
             setPadding(0, dp(12), 0, 0)
         }
+        // Lite: drop the header below the status bar, matching the adhkar session screen
+        if (lite) {
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+                val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+                v.setPadding(0, dp(12) + i.top, 0, 0)
+                androidx.core.view.WindowInsetsCompat.CONSUMED
+            }
+        }
         // header: back at the start edge, title centered, reading-mode toggle at the end edge
         val top = FrameLayout(ui).apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        // Lite: keep the buttons at their full 44dp circle (wrap_content would collapse them)
+        val bs = if (lite) dp(44) else -2
         val back = circleButton(ui, R.drawable.ic_back, R.color.surface, R.color.title_text, 44).apply { contentDescription = "reader_back" }
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
-        top.addView(back, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+        top.addView(back, FrameLayout.LayoutParams(bs, bs, Gravity.START or Gravity.CENTER_VERTICAL))
         val ar = Store.lang(this) == "ar"
         val tcol = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         tcol.addView(ui.text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.title_text, 2).apply {
@@ -145,7 +156,7 @@ class QuranActivity : BaseActivity() {
         top.addView(tcol, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply { marginStart = dp(52); marginEnd = dp(52) })
         val mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface, R.color.title_text, 44)
         mode.setOnClickListener { tempDark = !effDark; recreate() }
-        top.addView(mode, FrameLayout.LayoutParams(-2, -2, Gravity.END or Gravity.CENTER_VERTICAL))
+        top.addView(mode, FrameLayout.LayoutParams(bs, bs, Gravity.END or Gravity.CENTER_VERTICAL))
         root.addView(top)
 
         val ay = Quran.ayahs(this, n)
