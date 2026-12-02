@@ -43,7 +43,8 @@ tap_text "Skip"; sleep 1
 tap_text "Skip"; sleep 1
 tap_text "Start"; sleep 2
 open_settings
-for i in 1 2 3 4 5 6; do has_text "Check updates" && break; adb shell input swipe 540 1500 540 500 250; sleep 1; done
+SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
+for i in 1 2 3 4 5 6; do has_text "Check updates" && break; adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 500; sleep 1; done
 tap_text "Check updates"; sleep 6
 shot 20-update-available.png
 r "update dialog appears" has_text "A new version is available"
