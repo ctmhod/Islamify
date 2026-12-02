@@ -178,7 +178,7 @@ class AdhkarActivity : BaseActivity() {
                 card.addView(h.indexPill, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
                 h.basm = TextView(ui).apply {
                     typeface = Fonts.quran(context)
-                    setTextColor(ui.col(R.color.on_lime))
+                    setTextColor(ui.col(R.color.accent))
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
                     gravity = Gravity.CENTER
                     textDirection = View.TEXT_DIRECTION_RTL

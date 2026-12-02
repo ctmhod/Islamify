@@ -79,7 +79,7 @@ class ListenPage(val a: MainActivity) {
             card.addView(a.text(a.s("ln_now", Store.listenReciter(a), surahName(Quran.surahs(a)[p.second - 1])), 15f, R.color.on_accent, 2), a.lp(bottom = 10))
             val ctr = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             ctr.addView(circleButton(a, R.drawable.ic_skip_prev, R.color.surface_soft, R.color.on_accent).apply { setOnClickListener { ListenCtl.play(a, if (p.second > 1) p.second - 1 else 114); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
-            ctr.addView(circleButton(a, R.drawable.ic_stop, R.color.lime, R.color.on_lime).apply { setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
+            ctr.addView(circleButton(a, R.drawable.ic_stop, R.color.lime, R.color.accent).apply { setOnClickListener { ListenCtl.stop(); a.openTool("listen") } }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = a.dp(14) })
             ctr.addView(circleButton(a, R.drawable.ic_skip_next, R.color.surface_soft, R.color.on_accent).apply { setOnClickListener { ListenCtl.play(a, if (p.second < 114) p.second + 1 else 1); a.openTool("listen") } })
             card.addView(ctr)
             box.addView(card, a.lp(top = 8))
