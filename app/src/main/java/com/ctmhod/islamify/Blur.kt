@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.os.Build
 import android.view.View
 import android.widget.FrameLayout
 
@@ -107,8 +106,8 @@ class BlurBehindView(context: Context) : FrameLayout(context) {
         b.setPixels(pixels, 0, w, 0, 0, w, h)
     }
 
-    /** The snapshot path is pure software, so Lite can frost on any API level. */
-    private fun realBlur() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || Store.isLite(context)
+    /** The snapshot path is pure software, so the bar frosts on any API level, both apps. */
+    private fun realBlur() = true
 
     companion object {
         /** Two sliding-window box blur passes read like a Gaussian at this tiny scale. */

@@ -305,24 +305,15 @@ adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*35/100 )) 
 adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*35/100 )) 300; sleep 2
 s g01-bar-light
 BV=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g01-bar-light)")
-if [ "$API" -ge 31 ]; then
-  tries=0
-  while [ "$(awk -v v=$BV 'BEGIN{print (v>=0 && v<3) ? 1 : 0}')" = "1" ] && [ $tries -lt 2 ]; do
-    adb shell input swipe $(( SW/2 )) $(( SH*55/100 )) $(( SW/2 )) $(( SH*40/100 )) 300; sleep 2
-    s g01b-bar-light
-    BV=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g01b-bar-light)")
-    tries=$((tries+1))
-  done
-fi
+tries=0
+while [ "$(awk -v v=$BV 'BEGIN{print (v>=0 && v<3) ? 1 : 0}')" = "1" ] && [ $tries -lt 2 ]; do
+  adb shell input swipe $(( SW/2 )) $(( SH*55/100 )) $(( SW/2 )) $(( SH*40/100 )) 300; sleep 2
+  s g01b-bar-light
+  BV=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g01b-bar-light)")
+  tries=$((tries+1))
+done
 echo "bar variance api$API light: $BV" | tee -a "$SHOTS/results.txt"
-if [ "$API" -ge 31 ]; then
-  check "G1 real blur behind bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=3)}'"
-else
-  # fallback tolerance: a correct 90% scrim still passes ~10% of the content behind it
-  # (text edges -> stddev up to ~5) and the strip can cross the selected-pill edge, so
-  # allow up to 8; a missing bar still prints -1 and a missing scrim stays ~20-40.
-  check "G1 translucent fallback bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=0 && v<8)}'"
-fi
+check "G1 real blur behind bar, light (API $API)" bash -c "awk -v v=$BV 'BEGIN{exit !(v>=3)}'"
 # dark theme via the app's own setting (works on every API level)
 open_settings
 tap_exact "السمة" || tap_exact "Theme"; sleep 2
@@ -333,11 +324,7 @@ adb shell input swipe $(( SW/2 )) $(( SH*70/100 )) $(( SW/2 )) $(( SH*35/100 )) 
 s g02-bar-dark
 BVD=$(bar_variance "$SHOTS/$(ls $SHOTS | grep g02-bar-dark)")
 echo "bar variance api$API dark: $BVD" | tee -a "$SHOTS/results.txt"
-if [ "$API" -ge 31 ]; then
-  check "G2 real blur behind bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=1.2)}'"
-else
-  check "G2 translucent fallback bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=0 && v<8)}'"
-fi
+check "G2 real blur behind bar, dark (API $API)" bash -c "awk -v v=$BVD 'BEGIN{exit !(v>=1.2)}'"
 open_settings
 tap_exact "السمة" || tap_exact "Theme"; sleep 2
 tap_text "تلقائي" || tap_text "Auto"; sleep 3
