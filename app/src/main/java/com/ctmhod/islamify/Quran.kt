@@ -125,24 +125,21 @@ class QuranActivity : BaseActivity() {
         if (n == 18) Store.markKahf(this)
         val effDark = tempDark ?: nightNow()
         val ui = if (tempDark == null) this else dayNight(effDark)
-        val lite = Store.isLite(this)
         val root = LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(ui.col(R.color.bg_top), ui.col(R.color.bg_bottom)))
             setPadding(0, dp(12), 0, 0)
         }
-        // Lite: drop the header below the status bar, matching the adhkar session screen
-        if (lite) {
-            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-                val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
-                v.setPadding(0, dp(12) + i.top, 0, 0)
-                androidx.core.view.WindowInsetsCompat.CONSUMED
-            }
+        // Drop the header below the status bar, matching the adhkar session screen
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            v.setPadding(0, dp(12) + i.top, 0, 0)
+            androidx.core.view.WindowInsetsCompat.CONSUMED
         }
         // header: back at the start edge, title centered, reading-mode toggle at the end edge
         val top = FrameLayout(ui).apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
-        // Lite: keep the buttons at their full 44dp circle (wrap_content would collapse them)
-        val bs = if (lite) dp(44) else -2
+        // Keep the buttons at their full 44dp circle (wrap_content would collapse them)
+        val bs = dp(44)
         val back = circleButton(ui, R.drawable.ic_back, R.color.surface, R.color.title_text, 44).apply { contentDescription = "reader_back" }
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
@@ -202,8 +199,8 @@ class QuranActivity : BaseActivity() {
         card.addView(sv, FrameLayout.LayoutParams(-1, -1))
         root.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4)
-            // Lite: lift the card's bottom edge a touch so it clears the gesture bar
-            bottomMargin = dp(if (Store.isLite(ui)) 28 else 16)
+            // Lift the card's bottom edge a touch so it clears the gesture bar
+            bottomMargin = dp(28)
         })
         setContentView(root)
     }
