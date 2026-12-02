@@ -17,7 +17,11 @@ import android.widget.LinearLayout
 /** Digital tasbih: a big ring counter with a target, dhikr chips, vibration/sound feedback,
  *  per-day totals and session numbering. */
 class TasbihPage(val a: MainActivity) {
-    private val DHIKR = listOf("سبحان الله", "الحمد لله", "الله أكبر")
+    // the exact 6 adhkar he picked - never reword
+    private val DHIKR = listOf(
+        "سبحان الله", "الحمد لله", "الله أكبر",
+        "استغفر الله", "لا إله إلا الله", "اللهم صل وسلم على سيدنا محمد",
+    )
     private val TARGETS = listOf(33, 100, 1000, 0) // 0 = free
 
     fun view(): View = ToolsTab(a).page("tool_tasbih") { body() }
@@ -25,29 +29,27 @@ class TasbihPage(val a: MainActivity) {
     private fun body(): View {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
 
-        // dhikr chips + free: two rows of two so nothing clips on narrow screens
-        val names = DHIKR + a.s("tb_free")
-        for (r in 0 until 2) {
-            val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
-            for (cix in 0 until 2) {
-                val i = r * 2 + cix
-                val sel = Store.tbDhikr(a) == i
-                row.addView(a.text(names[i], 14f, if (sel) R.color.on_accent else R.color.text, 2).apply {
-                    gravity = Gravity.CENTER
-                    background = a.rounded(a.col(if (sel) R.color.accent else R.color.surface), 20)
-                    setPadding(a.dp(8), a.dp(10), a.dp(8), a.dp(10))
-                    pressable()
-                    setOnClickListener { Store.setTbDhikr(a, i); Store.setTbCount(a, 0); a.openTool("tasbih") }
-                }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(4); marginEnd = a.dp(4) })
-            }
-            box.addView(row, a.lp(bottom = if (r == 0) 8 else 16))
-        }
+        // one wide tile shows the picked dhikr; tapping it opens the picker sheet
+        val sel = Store.tbDhikr(a).coerceIn(0, DHIKR.lastIndex)
+        box.addView(LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = a.rounded(a.col(R.color.surface), 20)
+            setPadding(a.dp(16), a.dp(12), a.dp(16), a.dp(12))
+            pressable()
+            setOnClickListener { dhikrPicker() }
+            addView(a.text(DHIKR[sel], 17f, R.color.title_text, 2).apply { gravity = Gravity.CENTER })
+            addView(a.text(a.s("tb_change"), 12f, R.color.text_dim).apply { gravity = Gravity.CENTER }, a.lp(top = 2))
+        }, a.lp(bottom = 16))
 
         // counter card
+        // the counter card itself is the tap target - nothing else on the page counts
         val card = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             background = a.rounded(a.col(R.color.surface), 28)
             setPadding(a.dp(22), a.dp(18), a.dp(22), a.dp(22))
+            pressable()
+            setOnClickListener { tick() }
         }
         val meta = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         val left = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
@@ -89,13 +91,6 @@ class TasbihPage(val a: MainActivity) {
         ringWrap.addView(center, FrameLayout.LayoutParams(-1, -1))
         card.addView(ringWrap, LinearLayout.LayoutParams(a.dp(230), a.dp(230)).apply { gravity = Gravity.CENTER_HORIZONTAL })
 
-        card.addView(a.text(a.s("tb_tap"), 17f, R.color.on_cta, 2).apply {
-            gravity = Gravity.CENTER
-            background = a.rounded(a.col(R.color.cta_bg), 28)
-            setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
-            pressable()
-            setOnClickListener { tick() }
-        }, a.lp(top = 18))
         box.addView(card, a.lp(bottom = 14))
 
         // target picker
@@ -147,6 +142,21 @@ class TasbihPage(val a: MainActivity) {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         box.addView(btns)
         return box
+    }
+
+    private fun dhikrPicker() {
+        Sheet.open(a, a.s("tb_dhikr")) { box, close ->
+            val sel = Store.tbDhikr(a).coerceIn(0, DHIKR.lastIndex)
+            for (i in DHIKR.indices) {
+                box.addView(a.text(DHIKR[i], 16f, if (i == sel) R.color.on_accent else R.color.text, 2).apply {
+                    gravity = Gravity.CENTER
+                    background = a.rounded(a.col(if (i == sel) R.color.accent else R.color.surface_soft), 20)
+                    setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14))
+                    pressable()
+                    setOnClickListener { Store.setTbDhikr(a, i); Store.setTbCount(a, 0); close(); a.openTool("tasbih") }
+                }, a.lp(bottom = 8))
+            }
+        }
     }
 
     private fun toggleRow(iconRes: Int, key: String, on: Boolean, set: (Boolean) -> Unit): View {

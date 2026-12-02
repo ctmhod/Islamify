@@ -237,6 +237,20 @@ for T in 1 2; do
   shot_at "app-$TH-15c-tasbih-bigfont.png" desc tools_back $PKG
   adb shell settings put system font_scale 1.0 >/dev/null; sleep 1; launch_app $PKG; sleep 2
   tap_desc tab_tools; sleep 2; tap_row "السبحة الإلكترونية"; sleep 2
+  # tap rules: ONLY the counter card counts (user requirement) - a tap outside the
+  # card must leave the count alone, a tap on the card adds exactly one
+  cnt0=$(adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -o 'name="tb_count">[0-9]*' | grep -o '[0-9]*$'); [ -z "$cnt0" ] && cnt0=0
+  adb shell input tap 160 40 >/dev/null; sleep 1
+  cntX=$(adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -o 'name="tb_count">[0-9]*' | grep -o '[0-9]*$'); [ -z "$cntX" ] && cntX=0
+  [ "$cntX" = "$cnt0" ] && echo "PASS tasbih outside tap does not count ($TH)" >> "$SHOTS/results.txt" || echo "FAIL tasbih outside tap does not count ($TH: $cnt0 -> $cntX)" | tee -a "$SHOTS/results.txt"
+  adb shell input tap 160 330 >/dev/null; sleep 1
+  cnt1=$(adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -o 'name="tb_count">[0-9]*' | grep -o '[0-9]*$'); [ -z "$cnt1" ] && cnt1=0
+  [ "$cnt1" = "$((cnt0+1))" ] && echo "PASS tasbih card tap counts once ($TH)" >> "$SHOTS/results.txt" || echo "FAIL tasbih card tap counts once ($TH: $cnt0 -> $cnt1)" | tee -a "$SHOTS/results.txt"
+  shot "app-$TH-15d-tasbih-tapped.png"
+  # dhikr tile opens the picker with exactly the 6 adhkar
+  tap_row "سبحان الله"; sleep 2
+  shot_at "app-$TH-15e-tasbih-picker.png" text "اللهم صل وسلم على سيدنا محمد" $PKG
+  adb shell input keyevent 4 >/dev/null; sleep 1
   tap_desc tools_back; sleep 1; assert_tools
   tap_row "وضع الصلاة"; sleep 2; shot_at "app-$TH-16-pmode.png" desc tools_back $PKG
   tap_desc tgl_pmode; sleep 2; shot_at "app-$TH-16c-pmode-master-on.png" desc tools_back $PKG; tap_desc tgl_pmode; sleep 1
