@@ -33,10 +33,18 @@ sleep 2
 shot() { # $1 name, $2 MMDDhhmmYYYY.00
   adb shell "date $2" >/dev/null 2>&1 || echo "DATE-FAIL $1"
   adb shell am force-stop $PKG
-  adb shell am start -n $PKG/.MainActivity >/dev/null
-  sleep 5
-  adb shell screencap -p /sdcard/sg.png
-  adb pull /sdcard/sg.png "$OUT/$1.png" >/dev/null
+  for try in 1 2 3; do
+    adb shell am start -n $PKG/.MainActivity >/dev/null
+    sleep $((4 + 3 * try))
+    adb shell screencap -p /sdcard/sg.png
+    adb pull /sdcard/sg.png "$OUT/$1.png" >/dev/null
+    # a mid-launch capture is mostly black and compresses to ~20KB; a real home
+    # shot is ~68KB - retry with a longer wait instead of keeping the black frame
+    sz=$(stat -c%s "$OUT/$1.png" 2>/dev/null || echo 0)
+    [ "$sz" -gt 40000 ] && break
+    echo "shot $1 came out dark ($sz bytes), retrying"
+    adb shell am force-stop $PKG
+  done
   echo "shot $1"
 }
 
