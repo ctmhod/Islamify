@@ -88,11 +88,10 @@ class MainActivity : BaseActivity() {
     private fun showShell() {
         val root = FrameLayout(this).apply { setBackgroundColor(col(R.color.bg)) }
         content = FrameLayout(this)
-        // Lite: the bar floats a little higher, and page content stops at its bottom
-        // edge, so scrolled content only shows through the frosted glass, never bare below it
-        val liteBarLift = if (Store.isLite(this)) dp(22) else dp(14)
         root.addView(content, FrameLayout.LayoutParams(-1, -1).apply {
-            if (Store.isLite(this@MainActivity)) bottomMargin = liteBarLift
+            // Lite: keep the strip under the floating bar clean, so scrolled content
+            // only ever shows through the frosted glass, never bare below it
+            if (Store.isLite(this@MainActivity)) bottomMargin = dp(14)
         })
         val corner = dp(32).toFloat()
         val blur = BlurBehindView(this).apply {
@@ -113,7 +112,7 @@ class MainActivity : BaseActivity() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         blur.addView(nav, FrameLayout.LayoutParams(-1, -2))
-        root.addView(blur, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), liteBarLift) })
+        root.addView(blur, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(14)) })
         root.viewTreeObserver.addOnGlobalLayoutListener { blurView?.refresh() }
         edgePad(root)
         setContentView(root)
