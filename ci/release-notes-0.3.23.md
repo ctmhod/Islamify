@@ -1,0 +1,3 @@
+- Tasbih redesigned: one wide card instead of the small tiles, with a picker of the six most common adhkar (سبحان الله، الحمد لله، الله أكبر، استغفر الله، لا إله إلا الله، اللهم صل وسلم على سيدنا محمد). Tapping anywhere on the counter card counts; the old bottom tap button is gone.
+- Listen player redesigned: a cleaner dark card with the surah name, progress and controls in one place. The small stop button was replaced by a repeat button that cycles repeat-off, repeat-this-surah, repeat-the-whole-list.
+- Prayer tracker widget: its title showed a raw internal key on some phones; it now shows the proper "Today's prayers" text.
