@@ -190,7 +190,9 @@ class QuranActivity : BaseActivity() {
         val card = FrameLayout(ui).apply { background = ui.rounded(ui.col(R.color.surface), 28) }
         card.addView(sv, FrameLayout.LayoutParams(-1, -1))
         root.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4); bottomMargin = dp(16)
+            marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4)
+            // Lite: lift the card's bottom edge a touch so it clears the gesture bar
+            bottomMargin = dp(if (Store.isLite(ui)) 28 else 16)
         })
         setContentView(root)
     }
