@@ -122,7 +122,9 @@ tap_desc tools_back; sleep 1
 # ---- 4. tasbih: tap the counter card, count climbs
 tap_text "السبحة الإلكترونية"; sleep 3
 rec 04-tasbih
-for i in 1 2 3 4 5 6; do adb shell input tap $((SW/2)) $((SH/2)) >/dev/null; sleep 1; done
+# tap the counter ring (its tb_of label sits inside it): only the card counts,
+# and on the 1080x1920 skin the ring is well above screen center
+for i in 1 2 3 4 5 6; do tap_text "من 33"; sleep 1; done
 stop_rec 04-tasbih
 tap_desc tools_back; sleep 1
 
@@ -199,7 +201,7 @@ scene_04() { # tasbih: tap the counter card, count climbs
   adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool tasbih >/dev/null; sleep 3
   burst_start
   sleep 1
-  for i in 1 2 3 4 5 6; do adb shell input tap $((SW/2)) $((SH/2)) >/dev/null; sleep 1; done
+  for i in 1 2 3 4 5 6; do tap_text "من 33"; sleep 1; done
   burst_stop 04-tasbih
 }
 scene_06() { # quran reader: Al-Fatihah with a slow scroll
