@@ -46,6 +46,9 @@ jobs:
           mkdir out
           cp lite/build/outputs/apk/release/lite-release.apk out/Islamify-$V-lite.apk
           cp app/build/outputs/apk/release/app-universal-release.apk out/Islamify-$V-universal.apk
+          for a in arm64-v8a armeabi-v7a x86 x86_64; do
+            cp app/build/outputs/apk/release/app-$a-release.apk out/Islamify-v$V-$a.apk
+          done
           ls -la out
 
       - name: Create GitHub release
@@ -53,5 +56,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=${{ github.event.inputs.version }}
-          { echo "**Download: [Islamify-$V-universal.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-universal.apk)** (works on all phones). **Islamify Lite: [Islamify-$V-lite.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-lite.apk)** (display-only: prayer times, adhkar and the full Quran, nothing in the background)."; echo; cat ci/release-notes-$V.md; } > /tmp/notes.md
-          gh release create "v$V" out/Islamify-$V-lite.apk out/Islamify-$V-universal.apk --title "Islamify v$V" --notes-file /tmp/notes.md --target "$GITHUB_SHA"
+          { echo "**Download: [Islamify-$V-universal.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-universal.apk)** (works on all phones). **Islamify Lite: [Islamify-$V-lite.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-lite.apk)** (display-only: prayer times, adhkar and the full Quran, nothing in the background). Other builds: arm64-v8a, armeabi-v7a, x86, x86_64, listed below."; echo; cat ci/release-notes-$V.md; } > /tmp/notes.md
+          if gh release view "v$V" >/dev/null 2>&1; then
+            # release already exists (e.g. re-run to add assets): upload everything, keep the notes
+            gh release upload "v$V" out/* --clobber
+          else
+            gh release create "v$V" out/* --title "Islamify v$V" --notes-file /tmp/notes.md --target "$GITHUB_SHA"
+          fi
