@@ -89,7 +89,8 @@ class SettingsPage(private val a: MainActivity) {
 
     private fun build() {
         box.removeAllViews()
-        box.addView(a.text(a.s("settings"), 34f, R.color.title_text, 2))
+        // the tools scaffold already shows this title (backHeader); lite hosts the page as a tab and needs it
+        if (Store.isLite(a)) box.addView(a.text(a.s("settings"), 34f, R.color.title_text, 2))
         val langs = arrayOf(a.s("arabic"), a.s("english"))
         val themes = arrayOf(a.s("theme_auto"), a.s("theme_light"), a.s("theme_dark"))
         val sizes = arrayOf(a.s("small"), a.s("medium"), a.s("large"))
