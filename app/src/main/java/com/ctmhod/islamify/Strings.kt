@@ -309,15 +309,15 @@ object T {
         // home-screen widgets (full app)
         "w_today_t" to ("Today's prayers" to "مواقيت اليوم"),
         "w_next_t" to ("Next prayer" to "الصلاة القادمة"),
-        "w_in_min" to ("in %1$s min" to "بعد %1$s د"),
-        "w_in_hr" to ("in %1$s h %2$s min" to "بعد %1$s س %2$s د"),
-        "w_hm" to ("%1$s h %2$s min" to "%1$s س %2$s د"),
+        "w_in_min" to ("in %1\$s min" to "بعد %1\$s د"),
+        "w_in_hr" to ("in %1\$s h %2\$s min" to "بعد %1\$s س %2\$s د"),
+        "w_hm" to ("%1\$s h %2\$s min" to "%1\$s س %2\$s د"),
         "w_tomorrow" to ("Tomorrow" to "غدًا"),
         "w_after_2" to ("In 2 days" to "بعد يومين"),
-        "w_after_days" to ("In %1$s days" to "بعد %1$s أيام"),
-        "w_after_days2" to ("In %1$s days" to "بعد %1$s يومًا"),
-        "w_pt_count" to ("%1$s of %2$s" to "%1$s من %2$s"),
-        "w_prayed" to ("I prayed %1$s" to "صليت %1$s"),
+        "w_after_days" to ("In %1\$s days" to "بعد %1\$s أيام"),
+        "w_after_days2" to ("In %1\$s days" to "بعد %1\$s يومًا"),
+        "w_pt_count" to ("%1\$s of %2\$s" to "%1\$s من %2\$s"),
+        "w_prayed" to ("I prayed %1\$s" to "صليت %1\$s"),
         "w_all_prayed" to ("All prayers done ✓" to "تمت صلوات اليوم ✓"),
         "w_fasting_now" to ("Fasting today" to "صائم اليوم"),
         "w_iftar_in" to ("Iftar in" to "الإفطار بعد"),
@@ -326,7 +326,7 @@ object T {
         "w_dhikr_h" to ("Dhikr of the hour" to "ذكر الساعة"),
         "w_hourly" to ("Changes every hour" to "يتغير كل ساعة"),
         "w_wird" to ("Today's wird" to "ورد اليوم"),
-        "w_pages" to ("%1$s/%2$s pages" to "%1$s/%2$s صفحات"),
+        "w_pages" to ("%1\$s/%2\$s pages" to "%1\$s/%2\$s صفحات"),
         "w_continue" to ("Continue reading" to "أكمل القراءة")
     )
 
