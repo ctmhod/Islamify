@@ -62,23 +62,6 @@ for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\
   fi
   sc_dn
 done; return 1; }
-tap_row() { local lbl="$1"; for i in 1 2 3 4 5; do
-  dump
-  y=$(python3 -c "
-import re,sys
-x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
-for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',x):
-    if m.group(1)==sys.argv[1]:
-        print((int(m.group(3))+int(m.group(5)))//2);break
-" "$lbl")
-  if [ -n "$y" ]; then
-    if [ "$y" -gt $((SH*4/5)) ]; then
-      adb shell input swipe $((SW/2)) $((SH/2)) $((SW/2)) $((SH/2 - SH/6)) 500 >/dev/null; sleep 1
-    fi
-    tap_exact "$lbl" && return 0
-  fi
-  sc_dn
-done; return 1; }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 s() { N=$((N+1)); shot "d$(printf '%02d' $N)-$1.png"; }
@@ -112,6 +95,10 @@ check "L1 listen page opens" has_text "Reciter"
 # opening the reciter sheet first (regression: a failed synchronous fetch silently no-oped)
 tap_desc ln_surah_1; sleep 3
 check "L1b default reciter plays on cold cache" wait_pref 'name="dbg_listen_state">playing<'
+# uiautomator cannot idle on the emulator while audio decodes; pause so the dump-driven
+# reciter sheet and download steps below work, then playing resumes at L3
+qa_listen() { adb shell am start -n $PKG/.MainActivity --es qa_listen "$1" >/dev/null; sleep 2; }
+qa_listen pause
 
 # reciter sheet loads real reciters from mp3quran (proves the fetch is not stuck on a cached failure)
 tap_desc ln_reciter_pick; sleep 2
@@ -132,7 +119,7 @@ s playing
 
 # download surah 112 (a few seconds of audio; early surahs are far too large for CI):
 # the file lands on disk and the row icon flips to the done state
-tap_desc ln_stop_1 >/dev/null 2>&1; sleep 1
+qa_listen stop
 for i in $(seq 1 40); do dump; grep -q 'ln_dl_112' /tmp/ui.xml && break; sc_dn; done
 cp /tmp/ui.xml "$SHOTS/ui-dl.xml"
 tap_desc ln_dl_112; sleep 3
@@ -153,6 +140,7 @@ s downloaded
 # play the downloaded surah: source must be the local file
 tap_desc ln_surah_112; sleep 3
 check "L10 downloaded surah plays from file" wait_pref 'name="dbg_listen_src">file<'
+qa_listen stop
 
 check "L11 no crash" nocrash
 echo "done"

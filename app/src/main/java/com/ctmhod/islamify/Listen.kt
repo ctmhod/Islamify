@@ -132,7 +132,7 @@ class ListenPage(val a: MainActivity) {
             override fun run() {
                 val c = ListenCtl.cur
                 if (c == null || c.second != p.second) { a.openTool("listen"); return }
-                if (!dragging) { seek.max = ListenCtl.duration().coerceAtLeast(1); seek.progress = ListenCtl.position(); elapsed.text = fmt(ListenCtl.position()); total.text = fmt(ListenCtl.duration()) }
+                if (!dragging && ListenCtl.playing()) { seek.max = ListenCtl.duration().coerceAtLeast(1); seek.progress = ListenCtl.position(); elapsed.text = fmt(ListenCtl.position()); total.text = fmt(ListenCtl.duration()) }
                 h.postDelayed(this, 1000)
             }
         }
