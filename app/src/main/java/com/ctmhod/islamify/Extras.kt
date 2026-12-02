@@ -33,15 +33,15 @@ class ExtrasPage(val a: MainActivity) {
     private fun row(iconRes: Int, key: String, on: Boolean, set: (Boolean) -> Unit): View {
         val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, a.dp(12), 0, a.dp(12)) }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 14) }
-        badge.addView(a.icon(iconRes, R.color.accent, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
+        badge.addView(a.icon(iconRes, R.color.title_text, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
         r.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
         r.addView(a.text(a.s(key), 15f, R.color.text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(8) })
         val trackW = a.dp(48); val trackH = a.dp(28); val knob = a.dp(22)
         val f = FrameLayout(a).apply {
-            background = GradientDrawable().apply { setColor(a.col(if (on) R.color.accent else R.color.track)); cornerRadius = trackH / 2f }
+            background = GradientDrawable().apply { setColor(a.col(if (on) R.color.cta_bg else R.color.track)); cornerRadius = trackH / 2f }
             pressable()
         }
-        val k = View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_accent else R.color.text_dim)) } }
+        val k = View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_cta else R.color.text_dim)) } }
         f.addView(k, FrameLayout.LayoutParams(knob, knob).apply { gravity = Gravity.CENTER_VERTICAL or if (on) Gravity.END else Gravity.START; marginStart = a.dp(3); marginEnd = a.dp(3) })
         f.layoutParams = LinearLayout.LayoutParams(trackW, trackH)
         f.setOnClickListener { set(!on); a.openTool("extras") }

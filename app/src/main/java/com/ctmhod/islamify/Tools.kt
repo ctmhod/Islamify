@@ -56,10 +56,10 @@ class ToolsTab(val a: MainActivity) {
     fun backHeader(title: String, sub: String? = null): View {
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(a.text(title, 34f, R.color.accent, 2))
+        col.addView(a.text(title, 34f, R.color.title_text, 2))
         if (sub != null) col.addView(a.text(sub, 14f, R.color.text_dim), a.lp(top = 4))
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        val back = circleButton(a, R.drawable.ic_back, R.color.surface, R.color.accent, 48).apply {
+        val back = circleButton(a, R.drawable.ic_back, R.color.surface, R.color.title_text, 48).apply {
             contentDescription = "tools_back"
             setOnClickListener { a.openTool(null) }
         }
@@ -71,8 +71,8 @@ class ToolsTab(val a: MainActivity) {
         val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120)) }
         // title + settings gear on the end edge
         val top = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(a.text(a.s("tools"), 34f, R.color.accent, 2), LinearLayout.LayoutParams(0, -2, 1f))
-        val gear = circleButton(a, R.drawable.ic_settings, R.color.surface, R.color.accent, 48).apply {
+        top.addView(a.text(a.s("tools"), 34f, R.color.title_text, 2), LinearLayout.LayoutParams(0, -2, 1f))
+        val gear = circleButton(a, R.drawable.ic_settings, R.color.surface, R.color.title_text, 48).apply {
             contentDescription = "tools_settings"
             setOnClickListener { a.openTool("settings") }
         }
@@ -106,7 +106,7 @@ class ToolsTab(val a: MainActivity) {
             setOnClickListener { click() }
         }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 16) }
-        badge.addView(a.icon(iconRes, R.color.accent, 26), FrameLayout.LayoutParams(a.dp(26), a.dp(26), Gravity.CENTER))
+        badge.addView(a.icon(iconRes, R.color.title_text, 26), FrameLayout.LayoutParams(a.dp(26), a.dp(26), Gravity.CENTER))
         card.addView(badge, LinearLayout.LayoutParams(a.dp(52), a.dp(52)))
         val titles = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(a.text(title, 18f, R.color.text, 2))

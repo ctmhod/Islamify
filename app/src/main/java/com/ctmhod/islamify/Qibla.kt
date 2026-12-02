@@ -69,7 +69,7 @@ class QiblaPage(val a: MainActivity) {
             setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(16))
         }
         tip.addView(a.text(a.s("qibla_tip"), 14f, R.color.text), LinearLayout.LayoutParams(0, -2, 1f))
-        tip.addView(a.icon(R.drawable.ic_info, R.color.accent, 22), LinearLayout.LayoutParams(a.dp(22), a.dp(22)).apply { marginStart = a.dp(10) })
+        tip.addView(a.icon(R.drawable.ic_info, R.color.title_text, 22), LinearLayout.LayoutParams(a.dp(22), a.dp(22)).apply { marginStart = a.dp(10) })
         box.addView(tip)
 
         return box
@@ -82,7 +82,7 @@ class QiblaPage(val a: MainActivity) {
             setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(16))
         }
         c.addView(a.text(label, 13f, R.color.text_dim))
-        c.addView(a.text(value, 26f, R.color.accent, 2), a.lp(top = 6))
+        c.addView(a.text(value, 26f, R.color.title_text, 2), a.lp(top = 6))
         return c
     }
 
@@ -170,7 +170,7 @@ class QiblaPage(val a: MainActivity) {
                 c.drawText(letters[i], x, y, pText)
             }
             // top arrow marking "straight ahead"
-            pArrow.color = a.col(R.color.accent)
+            pArrow.color = a.col(R.color.title_text)
             arrow.reset()
             val ay = cy - r + a.dp(2)
             arrow.moveTo(cx, ay - a.dp(8))
@@ -182,10 +182,10 @@ class QiblaPage(val a: MainActivity) {
             val na = Math.toRadians((qibla - heading).toDouble())
             val nx = (cx + (r - a.dp(44)) * sin(na)).toFloat()
             val ny = (cy - (r - a.dp(44)) * cos(na)).toFloat()
-            pLine.color = a.col(R.color.accent)
+            pLine.color = a.col(R.color.title_text)
             c.drawLine(cx, cy, nx, ny, pLine)
             // hub
-            val pHub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.accent) }
+            val pHub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.title_text) }
             c.drawCircle(cx, cy, a.dp(10).toFloat(), pHub)
             val pHubIn = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.lime) }
             c.drawCircle(cx, cy, a.dp(4).toFloat(), pHubIn)

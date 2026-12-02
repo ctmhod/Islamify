@@ -152,8 +152,8 @@ class MainActivity : BaseActivity() {
                 contentDescription = "tab_" + p.second
                 setOnClickListener { tab = i; render() }
             }
-            item.addView(icon(p.first, if (sel) R.color.accent else R.color.text_dim))
-            item.addView(text(s(p.second), 12f, if (sel) R.color.accent else R.color.text_dim, if (sel) 2 else 1).apply { gravity = Gravity.CENTER }, lp(top = 3))
+            item.addView(icon(p.first, if (sel) R.color.title_text else R.color.text_dim))
+            item.addView(text(s(p.second), 12f, if (sel) R.color.title_text else R.color.text_dim, if (sel) 2 else 1).apply { gravity = Gravity.CENTER }, lp(top = 3))
             nav.addView(item, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
     }
@@ -170,14 +170,14 @@ class MainActivity : BaseActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(56), dp(24), dp(120))
         }
-        box.addView(text(title, 34f, R.color.accent, 2))
+        box.addView(text(title, 34f, R.color.title_text, 2))
         box.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         val circle = FrameLayout(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(R.color.nav_sel)) }
         }
-        circle.addView(icon(ic, R.color.accent, 56), FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
+        circle.addView(icon(ic, R.color.title_text, 56), FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
         box.addView(circle, LinearLayout.LayoutParams(dp(128), dp(128)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        box.addView(text(s("soon"), 24f, R.color.accent, 2).apply { gravity = Gravity.CENTER }, lp(top = 20))
+        box.addView(text(s("soon"), 24f, R.color.title_text, 2).apply { gravity = Gravity.CENTER }, lp(top = 20))
         box.addView(text(sub, 15f, R.color.text_dim).apply { gravity = Gravity.CENTER }, lp(top = 8))
         box.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         return scrollRoot(box)
@@ -199,7 +199,7 @@ class MainActivity : BaseActivity() {
     fun header(title: String, l2: String?, l3: String?, withCard: Boolean): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val colm = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        colm.addView(text(title, 34f, R.color.accent, 2))
+        colm.addView(text(title, 34f, R.color.title_text, 2))
         if (!l2.isNullOrEmpty()) colm.addView(text(l2, 18f, R.color.text), lp(top = 6))
         if (!l3.isNullOrEmpty()) colm.addView(text(l3, 14f, R.color.text_dim, 1), lp(top = 4))
         row.addView(colm, LinearLayout.LayoutParams(0, -2, 1f))
@@ -220,7 +220,7 @@ class MainActivity : BaseActivity() {
      *  app reopen, return from the reader) in render(), so recompositions never repeat or skip entries. */
     private fun homeHeader(): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(text(s("peace"), if (Store.lang(this) == "ar") 36f else 28f, R.color.accent, 2).apply { gravity = Gravity.CENTER })
+        box.addView(text(s("peace"), if (Store.lang(this) == "ar") 36f else 28f, R.color.title_text, 2).apply { gravity = Gravity.CENTER })
         val h = hijriLine()
         if (h.isNotEmpty()) box.addView(text(h, 15f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }, lp(top = 6))
         val holder = FrameLayout(this)
@@ -257,7 +257,7 @@ class MainActivity : BaseActivity() {
                 setPadding(dp(22), dp(18), dp(22), dp(18))
             }
             val badge = FrameLayout(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(if (hi) R.color.lime else R.color.nav_sel)) } }
-            badge.addView(icon(R.drawable.ic_prayer, if (hi) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+            badge.addView(icon(R.drawable.ic_prayer, if (hi) R.color.on_lime else R.color.title_text, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
             card.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
             val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             titles.addView(text(s(k), 20f, fg, 2))
@@ -330,7 +330,7 @@ class MainActivity : BaseActivity() {
             "sleep" -> R.drawable.ic_moon_stars
             else -> R.drawable.ic_sunrise
         }
-        badge.addView(icon(if (finished) R.drawable.ic_check else cardIcon, if (finished || highlight) R.color.on_lime else R.color.accent, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        badge.addView(icon(if (finished) R.drawable.ic_check else cardIcon, if (finished || highlight) R.color.on_lime else R.color.title_text, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
         top.addView(badge, LinearLayout.LayoutParams(dp(52), dp(52)))
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(text(s(type), 20f, fg, 2))
@@ -345,7 +345,7 @@ class MainActivity : BaseActivity() {
             val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = total
                 progress = done
-                progressTintList = ColorStateList.valueOf(if (highlight) col(R.color.lime) else col(R.color.accent))
+                progressTintList = ColorStateList.valueOf(if (highlight) col(R.color.lime) else col(R.color.title_text))
                 progressBackgroundTintList = ColorStateList.valueOf(if (highlight) 0x33FFFFFF else col(R.color.track))
             }
             card.addView(bar, lp(h = dp(6)))

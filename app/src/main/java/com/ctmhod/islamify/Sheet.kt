@@ -28,7 +28,7 @@ object Sheet {
             setPadding(a.dp(20), a.dp(10), a.dp(20), a.dp(24))
         }
         sheet.addView(View(a).apply { background = a.rounded(a.col(R.color.track), 3) }, LinearLayout.LayoutParams(a.dp(40), a.dp(5)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = a.dp(14) })
-        if (title != null) sheet.addView(a.text(title, 22f, R.color.accent, 2), a.lp(bottom = 14))
+        if (title != null) sheet.addView(a.text(title, 22f, R.color.title_text, 2), a.lp(bottom = 14))
         body(sheet) { d.dismiss() }
         d.setContentView(sheet)
         d.setCancelable(cancelable)
@@ -45,9 +45,9 @@ object Sheet {
     }
 
     fun button(a: BaseActivity, label: String, primary: Boolean, click: () -> Unit): TextView =
-        a.text(label, 17f, if (primary) R.color.on_accent else R.color.accent, 2).apply {
+        a.text(label, 17f, if (primary) R.color.on_cta else R.color.title_text, 2).apply {
             gravity = Gravity.CENTER
-            background = if (primary) a.rounded(a.col(R.color.accent), 28) else a.rounded(a.col(R.color.surface_soft), 28)
+            background = if (primary) a.rounded(a.col(R.color.cta_bg), 28) else a.rounded(a.col(R.color.surface_soft), 28)
             setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
             pressable()
             setOnClickListener { click() }
@@ -68,8 +68,8 @@ object Sheet {
                     pressable()
                     setOnClickListener { close(); onPick(i) }
                 }
-                row.addView(a.text(o, 17f, if (on) R.color.accent else R.color.text, if (on) 2 else 1), LinearLayout.LayoutParams(0, -2, 1f))
-                if (on) row.addView(a.icon(R.drawable.ic_check, R.color.accent, 22))
+                row.addView(a.text(o, 17f, if (on) R.color.title_text else R.color.text, if (on) 2 else 1), LinearLayout.LayoutParams(0, -2, 1f))
+                if (on) row.addView(a.icon(R.drawable.ic_check, R.color.title_text, 22))
                 box.addView(row, a.lp(bottom = 8))
             }
         }
@@ -99,10 +99,10 @@ fun BaseActivity.settingsPill(on: Boolean): View {
     val f = FrameLayout(a)
     f.background = GradientDrawable().apply {
         cornerRadius = a.dp(16).toFloat()
-        setColor(a.col(if (on) R.color.accent else R.color.track))
-        setStroke(a.dp(2), a.col(if (on) R.color.accent else R.color.text_dim))
+        setColor(a.col(if (on) R.color.cta_bg else R.color.track))
+        setStroke(a.dp(2), a.col(if (on) R.color.title_text else R.color.text_dim))
     }
-    val t = View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_accent else R.color.text_dim)) } }
+    val t = View(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (on) R.color.on_cta else R.color.text_dim)) } }
     f.addView(t, FrameLayout.LayoutParams(a.dp(22), a.dp(22), (if (on) Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL).apply { marginStart = a.dp(4); marginEnd = a.dp(4) })
     f.layoutParams = LinearLayout.LayoutParams(a.dp(56), a.dp(32))
     return f

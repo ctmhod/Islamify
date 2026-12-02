@@ -140,7 +140,7 @@ class PrayerTrackerPage(val a: MainActivity) {
         qt.addView(a.text(a.s("pt_qada"), 16f, R.color.text, 2))
         qt.addView(a.text(a.s("pt_qada_n", a.dg(Store.ptQada(a))), 13f, R.color.text_dim), a.lp(top = 3))
         qada.addView(qt, LinearLayout.LayoutParams(0, -2, 1f))
-        qada.addView(a.text(a.s("pt_qada_log"), 14f, R.color.accent, 2).apply {
+        qada.addView(a.text(a.s("pt_qada_log"), 14f, R.color.on_cta, 2).apply {
             background = a.rounded(a.col(R.color.nav_sel), 18)
             setPadding(a.dp(14), a.dp(8), a.dp(14), a.dp(8))
             pressable()
@@ -153,9 +153,9 @@ class PrayerTrackerPage(val a: MainActivity) {
         val pending = plist.withIndex().filter { it.value.second <= now && !Store.ptDone(a, it.index) }
         val cur = pending.lastOrNull()
         if (cur != null) {
-            box.addView(a.text("✓  " + a.s("pt_done", a.s(cur.value.first)), 17f, R.color.on_accent, 2).apply {
+            box.addView(a.text("✓  " + a.s("pt_done", a.s(cur.value.first)), 17f, R.color.on_cta, 2).apply {
                 gravity = Gravity.CENTER
-                background = a.rounded(a.col(R.color.accent), 28)
+                background = a.rounded(a.col(R.color.cta_bg), 28)
                 setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
                 pressable()
                 setOnClickListener { Store.ptToggle(a, cur.index); a.openTool("ptrack") }

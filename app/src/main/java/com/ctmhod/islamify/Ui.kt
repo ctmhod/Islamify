@@ -69,7 +69,7 @@ fun View.pressable() {
     isFocusable = true
 }
 
-fun circleButton(c: Context, iconRes: Int, bgRes: Int = R.color.surface, tint: Int = R.color.accent, sizeDp: Int = 48): View {
+fun circleButton(c: Context, iconRes: Int, bgRes: Int = R.color.surface, tint: Int = R.color.title_text, sizeDp: Int = 48): View {
     val f = android.widget.FrameLayout(c)
     f.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c.col(bgRes)) }
     val i = ImageView(c).apply { setImageResource(iconRes); setColorFilter(c.col(tint)) }

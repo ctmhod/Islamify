@@ -56,9 +56,9 @@ class QuranTrackerPage(val a: MainActivity) {
         box.addView(row(R.drawable.ic_repeat, "qt_review", if (Store.qtGet(a, "rev") >= REV_CAP) a.s("qt_rev_done") else a.s("qt_rev_v"), Store.qtGet(a, "rev"), REV_CAP) { Store.qtAdd(a, "rev", 1, REV_CAP) }, a.lp(bottom = 12))
         box.addView(row(R.drawable.ic_headset, "qt_listen", a.s("qt_listen_v", a.dg(Store.qtGet(a, "lis")), a.dg(LIS_CAP)), Store.qtGet(a, "lis"), LIS_CAP) { Store.qtAdd(a, "lis", 5, LIS_CAP) }, a.lp(bottom = 16))
 
-        box.addView(a.text(a.s("qt_cta"), 17f, R.color.on_accent, 2).apply {
+        box.addView(a.text(a.s("qt_cta"), 17f, R.color.on_cta, 2).apply {
             gravity = Gravity.CENTER
-            background = a.rounded(a.col(R.color.accent), 28)
+            background = a.rounded(a.col(R.color.cta_bg), 28)
             setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
             pressable()
             setOnClickListener {
@@ -82,7 +82,7 @@ class QuranTrackerPage(val a: MainActivity) {
             contentDescription = "qt_$titleKey"
         }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 16) }
-        badge.addView(a.icon(iconRes, R.color.accent, 24), FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
+        badge.addView(a.icon(iconRes, R.color.title_text, 24), FrameLayout.LayoutParams(a.dp(24), a.dp(24), Gravity.CENTER))
         card.addView(badge, LinearLayout.LayoutParams(a.dp(48), a.dp(48)))
         val t = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         t.addView(a.text(a.s(titleKey), 15f, R.color.text, 2))
@@ -91,7 +91,7 @@ class QuranTrackerPage(val a: MainActivity) {
         val bar = object : View(a) {
             override fun onDraw(c: Canvas) {
                 val p1 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.track) }
-                val p2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.accent) }
+                val p2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.cta_bg) }
                 val h = a.dp(6).toFloat()
                 val y = (height - h) / 2
                 c.drawRoundRect(RectF(0f, y, width.toFloat(), y + h), h / 2, h / 2, p1)

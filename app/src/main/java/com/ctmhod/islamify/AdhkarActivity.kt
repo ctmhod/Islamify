@@ -50,11 +50,11 @@ class AdhkarActivity : BaseActivity() {
             setPadding(0, dp(12), 0, dp(12))
         }
         val top = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(4)) }
-        val back = circleButton(ui, R.drawable.ic_back, R.color.surface, R.color.accent, 44)
+        val back = circleButton(ui, R.drawable.ic_back, R.color.surface, R.color.title_text, 44).apply { contentDescription = "reader_back" }
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
         top.addView(back)
-        top.addView(ui.text(s(type), 24f, R.color.accent, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        top.addView(ui.text(s(type), 24f, R.color.title_text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
         root.addView(top)
 
         pager = ViewPager2(this)
@@ -178,7 +178,7 @@ class AdhkarActivity : BaseActivity() {
                 card.addView(h.indexPill, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
                 h.basm = TextView(ui).apply {
                     typeface = Fonts.quran(context)
-                    setTextColor(ui.col(R.color.accent))
+                    setTextColor(ui.col(R.color.on_lime))
                     setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
                     gravity = Gravity.CENTER
                     textDirection = View.TEXT_DIRECTION_RTL
@@ -200,18 +200,18 @@ class AdhkarActivity : BaseActivity() {
                 card.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2); bottomMargin = dp(6) })
                 h.div = View(ui).apply { setBackgroundColor(ui.col(R.color.track)) }
                 card.addView(h.div, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(6) })
-                h.counter = ui.text("", 17f, R.color.accent, 2).apply { gravity = Gravity.CENTER }
+                h.counter = ui.text("", 17f, R.color.title_text, 2).apply { gravity = Gravity.CENTER }
                 card.addView(h.counter, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL })
                 h.bar = ProgressBar(ui, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    progressTintList = ColorStateList.valueOf(ui.col(R.color.accent))
+                    progressTintList = ColorStateList.valueOf(ui.col(R.color.cta_bg))
                     progressBackgroundTintList = ColorStateList.valueOf(ui.col(R.color.track))
                 }
                 card.addView(h.bar, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(12) })
                 val row = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                h.share = circleButton(ui, R.drawable.ic_share, R.color.surface_soft, R.color.accent, 44)
+                h.share = circleButton(ui, R.drawable.ic_share, R.color.surface_soft, R.color.title_text, 44)
                 row.addView(h.share)
                 row.addView(ui.text(s("tap_hint"), 13f, R.color.text_dim).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
-                h.mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface_soft, R.color.accent, 44)
+                h.mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface_soft, R.color.title_text, 44)
                 h.mode!!.setOnClickListener { tempDark = !effDark; recreate() }
                 row.addView(h.mode, LinearLayout.LayoutParams(dp(44), dp(44)))
                 card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
@@ -222,13 +222,13 @@ class AdhkarActivity : BaseActivity() {
                 }
                 circle.addView(ui.icon(R.drawable.ic_check, R.color.on_lime, 56), FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
                 card.addView(circle, LinearLayout.LayoutParams(dp(120), dp(120)))
-                h.doneTitle = ui.text("", 28f, R.color.accent, 2).apply { gravity = Gravity.CENTER }
+                h.doneTitle = ui.text("", 28f, R.color.title_text, 2).apply { gravity = Gravity.CENTER }
                 card.addView(h.doneTitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
                 h.doneSub = ui.text("", 16f, R.color.text_dim).apply { gravity = Gravity.CENTER }
                 card.addView(h.doneSub, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-                h.again = ui.text("", 17f, R.color.on_accent, 2).apply {
+                h.again = ui.text("", 17f, R.color.on_cta, 2).apply {
                     gravity = Gravity.CENTER
-                    background = rounded(ui.col(R.color.accent), 28)
+                    background = rounded(ui.col(R.color.cta_bg), 28)
                     setPadding(dp(28), dp(14), dp(28), dp(14))
                     pressable()
                 }
