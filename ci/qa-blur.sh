@@ -245,29 +245,23 @@ tap_end_of "Tap the card to count" r; sleep 2; s c02-card-opposite
 check "C2 no crash after toggle" nocrash
 back; sleep 1
 
-echo "== D. Settings: sheets, muezzin"
-navtap 3 en; scroll_find "Prayer time alerts"; s d01-reminders
-check "D1 three alert rows" bash -c "grep -q 'Adhkar alerts' /tmp/ui.xml && grep -q 'Quran alerts' /tmp/ui.xml && grep -q 'Prayer time alerts' /tmp/ui.xml"
+echo "== D. Settings: alert sheets (deep coverage lives in qa-reminders)"
+open_settings; scroll_find "Prayer time alerts"; s d01-reminders
+check "D1 prayer alerts row" has_text "Prayer time alerts"
 tap_text "Prayer time alerts"; sleep 2; s d02-prayer-sheet; cap prayer-sheet
 check "D2 type chips" bash -c "grep -q 'Silent' /tmp/ui.xml && grep -q 'Voice' /tmp/ui.xml && grep -q 'Adhan' /tmp/ui.xml"
-check "D3 muezzin row" has_text "Muezzin"
-check "D4 length chips" bash -c "grep -q 'Short excerpt' /tmp/ui.xml && grep -q 'Full adhan' /tmp/ui.xml"
-tap_text "Adhan"; sleep 1
-tap_text "Muezzin"; sleep 2; s d03-muezzin-chooser; cap chooser
-check "D5 chooser lists names" has_text "محمد قصاص"
-check "D6 chooser has preview buttons" nocrash
-tap_text "ناصر القطامي"; sleep 1; s d04-muezzin-picked
-check "D7 muezzin pref saved" pref 'muezzin" value="3"'
-back; sleep 1; back; sleep 1
-navtap 3 en; scroll_find "Adhkar alerts"; tap_text "Adhkar alerts"; sleep 2; s d05-adhkar-sheet
+check "D3 muezzin card" has_text "Muezzin"
+check "D4 approach + iqama cards" bash -c "grep -q 'Prayer approaching' /tmp/ui.xml && grep -q 'Iqama' /tmp/ui.xml"
+back; sleep 1
+scroll_find "Adhkar alerts"; tap_text "Adhkar alerts"; sleep 2; s d05-adhkar-sheet
 dump; check "D8 adhkar time rows" bash -c "grep -q 'Morning adhkar time' /tmp/ui.xml && grep -q 'Evening adhkar time' /tmp/ui.xml"
 back; sleep 1
 
 echo "== N. Notification channels and a fired reminder"
-adb shell dumpsys notification | grep -o 'rm_[a-z_0-9]*' | sort -u > "$SHOTS/channels.txt"; cat "$SHOTS/channels.txt" | tee -a "$SHOTS/results.txt" | head -5
-check "N1 silent prayer channel exists" grep -q rm_prayer_silent "$SHOTS/channels.txt"
-check "N2 muezzin channels exist" grep -q rm_prayer_adhan_3 "$SHOTS/channels.txt"
-check "N3 voice channels exist" grep -q rm_quran_voice "$SHOTS/channels.txt"
+adb shell dumpsys notification | grep -o 'rma_[a-z_0-9]*' | sort -u > "$SHOTS/channels.txt"; cat "$SHOTS/channels.txt" | tee -a "$SHOTS/results.txt" | head -5
+check "N1 silent prayer channel exists" grep -q rma_prayer_silent "$SHOTS/channels.txt"
+check "N2 muezzin channels exist" grep -q rma_prayer_adhan_3 "$SHOTS/channels.txt"
+check "N3 voice channels exist" grep -q rma_quran_voice "$SHOTS/channels.txt"
 adb shell am start-foreground-service -n $PKG/.AdhanService --ei muezzin 3 >/dev/null 2>&1; sleep 6
 check "N4 adhan service running" bash -c "adb shell dumpsys activity services $PKG | grep -q AdhanService"
 s n01-adhan-playing
@@ -278,7 +272,7 @@ check "N5 no crash from service" nocrash
 echo "== E. Dev-mode error log row at end of About"
 adb shell settings put global development_settings_enabled 1
 gms
-navtap 3 en; scroll_find "Error log"; s e01-settings-dev
+open_settings; scroll_find "Error log"; s e01-settings-dev
 check "E1 error log row visible" has_text "Error log"
 tap_text "Error log"; sleep 2; s e02-errorlog-sheet
 check "E2 error log sheet opens" bash -c "dump; grep -qE 'No errors recorded|Error log' /tmp/ui.xml"
@@ -287,7 +281,7 @@ adb shell settings put global development_settings_enabled 0
 
 echo "== F. Arabic regression"
 gms
-navtap 3 en; scroll_top; s f00-settings-top
+open_settings; scroll_top; s f00-settings-top
 tap_exact "Language"; sleep 2; tap_text "العربية"; sleep 3
 dismiss_loc() { for i in 1 2 3; do dump; if grep -q "السماح بالموقع" /tmp/ui.xml; then back; sleep 1; else break; fi; done; }
 dismiss_loc
