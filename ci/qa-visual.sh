@@ -114,8 +114,8 @@ for T in 1 2; do
   tap_row "متتبع القرآن"; sleep 2; shot "app-$TH-12-qtrack.png"; tap_desc tools_back; sleep 1
   tap_row "متتبع الصيام"; sleep 2; shot "app-$TH-13-fasting.png"; tap_desc tools_back; sleep 1
   tap_row "الاستماع للقرآن"; sleep 3; shot "app-$TH-14-listen.png"; tap_desc tools_back; sleep 1
-  tap_row "السبحة الإلكترونية"; sleep 2; shot "app-$TH-15-tasbih.png"; tap_desc tools_back; sleep 1
-  tap_row "وضع الصلاة"; sleep 2; shot "app-$TH-16-pmode.png"; tap_desc tools_back; sleep 1
+  tap_row "السبحة الإلكترونية"; sleep 2; shot "app-$TH-15-tasbih.png"; adb shell input swipe 160 500 160 200 500; sleep 1; shot "app-$TH-15b-tasbih-scrolled.png"; tap_desc tools_back; sleep 1
+  tap_row "وضع الصلاة"; sleep 2; shot "app-$TH-16-pmode.png"; adb shell input swipe 160 500 160 200 500; sleep 1; shot "app-$TH-16b-pmode-scrolled.png"; tap_desc tools_back; sleep 1
   tap_row "إضافات الشاشة"; sleep 2; shot "app-$TH-17-extras.png"; tap_desc tools_back; sleep 1
   tap_desc tools_settings; sleep 2; shot "app-$TH-18-settings.png"
   sc_dn; shot "app-$TH-19-settings-scrolled.png"
