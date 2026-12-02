@@ -167,6 +167,8 @@ check "listen has surahs" has_text "Al-Faatiha"
 tap_desc ln_surah_1; sleep 6
 s tool-listen-playing
 check "listen no crash" nocrash
+# stop playback through the hook: uiautomator cannot idle while audio decodes on the emulator
+adb shell am start -n $PKG/.MainActivity --es qa_listen stop >/dev/null; sleep 2
 tool_back
 
 # 8. tasbih

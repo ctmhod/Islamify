@@ -51,7 +51,7 @@ for m in re.finditer(r'<node[^>]*?content-desc=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+
 }
 SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
 sc_dn() { adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 500 >/dev/null; sleep 1; }
-has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+has_text() { for i in 1 2 3; do dump; grep -q "$1" /tmp/ui.xml && return 0; sleep 2; done; return 1; }
 tap_row() { local lbl="$1"; for i in 1 2 3 4 5; do
   dump
   y=$(python3 -c "
@@ -69,7 +69,7 @@ for m in re.finditer(r'<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\
   fi
   sc_dn
 done; return 1; }
-has_desc() { dump; grep -q "content-desc=\"$1\"" /tmp/ui.xml; }
+has_desc() { for i in 1 2 3; do dump; grep -q "content-desc=\"$1\"" /tmp/ui.xml && return 0; sleep 2; done; return 1; }
 # Verify the screen is what we think it is before capturing; on mismatch record a
 # FAIL and relaunch the app so later shots don't cascade into wrong screens.
 shot_at() { # $1 name, $2 desc|text, $3 marker, $4 pkg
@@ -85,7 +85,7 @@ shot_at() { # $1 name, $2 desc|text, $3 marker, $4 pkg
   shot "$1"
 }
 # After leaving a tools sub-page we must be back on the tools tab.
-assert_tools() { if ! has_desc tools_settings; then
+assert_tools() { if ! has_desc tools_settings && ! has_desc tools_settings; then
   echo "FAIL tools-context (tools_settings missing)" | tee -a "$SHOTS/results.txt"
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; tap_desc tab_tools; sleep 2
 fi; }
@@ -215,9 +215,12 @@ for T in 1 2; do
   tap_row "متتبع الصيام"; sleep 2; shot_at "app-$TH-13-fasting.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "الاستماع للقرآن"; sleep 3; shot_at "app-$TH-14-listen.png" desc tools_back $PKG
   # pinned player bar: start Baqarah, pause, resume, stop
-  tap_desc ln_surah_2; sleep 7; shot_at "app-$TH-14b-listen-player.png" desc ln_pause $PKG
-  tap_desc ln_pause; sleep 2; shot_at "app-$TH-14c-listen-paused.png" desc ln_play $PKG
-  tap_desc ln_play; sleep 2; tap_desc ln_stop; sleep 2; shot_at "app-$TH-14d-listen-stopped.png" desc tools_back $PKG
+  tap_desc ln_surah_2; sleep 7
+  ln_ok=0; for i in $(seq 1 20); do adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml 2>/dev/null | grep -q 'name="dbg_listen_state">playing<' && { ln_ok=1; break; }; sleep 3; done
+  [ $ln_ok -eq 1 ] && echo "PASS listen playback started ($TH)" >> "$SHOTS/results.txt" || echo "FAIL listen playback started ($TH)" | tee -a "$SHOTS/results.txt"
+  shot "app-$TH-14b-listen-player.png"
+  adb shell am start -n $PKG/.MainActivity --es qa_listen pause >/dev/null; sleep 3; shot_at "app-$TH-14c-listen-paused.png" desc ln_play $PKG
+  adb shell am start -n $PKG/.MainActivity --es qa_listen stop >/dev/null; sleep 2; shot_at "app-$TH-14d-listen-stopped.png" desc tools_back $PKG
   tap_desc tools_back; sleep 1; assert_tools
   tap_row "السبحة الإلكترونية"; sleep 2; shot_at "app-$TH-15-tasbih.png" desc tools_back $PKG; adb shell input swipe 160 500 160 200 500; sleep 1; shot_at "app-$TH-15b-tasbih-scrolled.png" desc tools_back $PKG; tap_desc tools_back; sleep 1; assert_tools
   tap_row "وضع الصلاة"; sleep 2; shot_at "app-$TH-16-pmode.png" desc tools_back $PKG

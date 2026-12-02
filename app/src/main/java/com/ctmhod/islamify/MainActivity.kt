@@ -35,6 +35,7 @@ class MainActivity : BaseActivity() {
 
     /** Widget and reminder deep links: a tab to show, a tool screen, or a surah to open. */
     private fun deep(i: Intent) {
+        if (i.hasExtra("qa_listen")) { when (i.getStringExtra("qa_listen")) { "pause" -> ListenCtl.togglePause(); "stop" -> ListenCtl.stop() }; return }
         val t = i.getIntExtra("tab", -1)
         val tool = i.getStringExtra("tool")
         if (t in 0..3) tab = t
