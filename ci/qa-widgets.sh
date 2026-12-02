@@ -45,6 +45,8 @@ cat > /tmp/prefs.xml <<XML
 <boolean name="onboarded" value="true" />
 <string name="lang">ar</string>
 <int name="theme" value="2" />
+<long name="city_lat" value="4629149964472414529" />
+<long name="city_lon" value="4629485285612169934" />
 </map>
 XML
 adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
@@ -58,8 +60,10 @@ done
 mkdir -p "$SHOTS/widgets"
 for w in today next slim tracker fast best dhikr wird; do
   adb shell run-as $PKG cat /data/data/$PKG/files/widget_shots/$w.png > "$SHOTS/widgets/$w.png" 2>/dev/null
+  adb shell run-as $PKG cat /data/data/$PKG/files/widget_shots/$w.err > "$SHOTS/widgets/$w.err" 2>/dev/null
   check "W7 widget $w rendered to pixels" sh -c "[ -s '$SHOTS/widgets/$w.png' ]"
 done
+grep -l . "$SHOTS/widgets"/*.err 2>/dev/null | while read f; do echo "== $f"; head -8 "$f"; done
 [ "$n" = "8" ] && echo "PASS W8 all 8 widgets rendered ($n)" >> "$SHOTS/results.txt" || echo "FAIL W8 all 8 widgets rendered ($n)" | tee -a "$SHOTS/results.txt"
 
 adb uninstall $PKG >/dev/null 2>&1

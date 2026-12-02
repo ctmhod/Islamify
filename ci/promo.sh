@@ -14,6 +14,8 @@ cat > /tmp/prefs.xml <<XML
 <boolean name="onboarded" value="true" />
 <string name="lang">ar</string>
 <int name="theme" value="2" />
+<long name="city_lat" value="4629149964472414529" />
+<long name="city_lon" value="4629485285612169934" />
 </map>
 XML
 adb shell run-as $PKG mkdir -p shared_prefs
@@ -22,6 +24,7 @@ adb shell run-as $PKG cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamif
 adb shell am force-stop $PKG
 adb shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION 2>/dev/null || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
 
 SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
 echo "display ${SW}x${SH}"
@@ -145,7 +148,7 @@ adb shell input keyevent 4 >/dev/null; sleep 1
 # ---- 7. qibla compass: needle turning (virtual sensor sweep; best-effort on the emulator)
 tap_desc tab_tools; sleep 2
 tap_text "اتجاه القبلة"; sleep 3
-adb emu geo fix 31.2 30.0 >/dev/null 2>&1 || true
+adb emu geo fix 31.2357 30.0444 >/dev/null 2>&1 || true
 rec 07-qibla
 for az in 0 30 60 90 120 150 180 210 240 270 300 330; do
   adb emu sensor set orientation $az:0:0 >/dev/null 2>&1 || true
@@ -162,6 +165,55 @@ sleep 1
 sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/2)) 1000; sleep 1
 sw $((SW/2)) $((SH/2)) $((SW/2)) $((SH/3)) 1000; sleep 2
 stop_rec 08-reminders
+
+# ---- repairs: screenrecord on this emulator is variable-frame-rate and sometimes
+# dies within seconds; re-record any clip that came out broken, once
+clip_ok() { # $1 clip
+  [ -s "$OUT/$1.mp4" ] || return 1
+  d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT/$1.mp4" 2>/dev/null || echo 0)
+  n=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$OUT/$1.mp4" 2>/dev/null || echo 0)
+  python3 -c "import sys; sys.exit(0 if float('$d' or 0) >= 3 and int('$n' or 0) >= 5 else 1)"
+}
+if ! clip_ok 04-tasbih; then
+  echo "repair 04-tasbih"
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  tap_desc tab_tools; sleep 2; tap_text "السبحة الإلكترونية"; sleep 3
+  rec 04-tasbih
+  for i in 1 2 3 4 5 6; do adb shell input tap $((SW/2)) $((SH/2)) >/dev/null; sleep 1; done
+  stop_rec 04-tasbih
+  tap_desc tools_back; sleep 1
+fi
+if ! clip_ok 06-quran; then
+  echo "repair 06-quran"
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  tap_desc tab_quran; sleep 2; tap_text "الفاتحة"; sleep 4
+  rec 06-quran
+  sleep 2; sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 1200; sleep 2
+  stop_rec 06-quran
+  adb shell input keyevent 4 >/dev/null; sleep 1
+fi
+if ! clip_ok 07-qibla; then
+  echo "repair 07-qibla"
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  tap_desc tab_tools; sleep 2; tap_text "اتجاه القبلة"; sleep 4
+  rec 07-qibla
+  for az in 0 45 90 135 180 225 270 315; do
+    adb emu sensor set orientation $az:0:0 >/dev/null 2>&1 || true
+    sleep 1
+  done
+  stop_rec 07-qibla
+  tap_desc tools_back; sleep 1
+fi
+if ! clip_ok 08-reminders; then
+  echo "repair 08-reminders"
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  tap_desc tab_tools; sleep 2; tap_desc tools_settings; sleep 3
+  rec 08-reminders
+  sleep 1
+  sw $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/2)) 1000; sleep 1
+  sw $((SW/2)) $((SH/2)) $((SW/2)) $((SH/3)) 1000; sleep 2
+  stop_rec 08-reminders
+fi
 
 echo "== promo clips =="
 ls -l "$OUT"
