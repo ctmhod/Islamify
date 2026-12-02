@@ -9,8 +9,9 @@ object Hooks {
     fun onResume(a: MainActivity) {
         try { Reminders.channel(a) } catch (e: Throwable) {}
         if (Store.onboarded(a)) Thread { try { Reminders.scheduleAll(a) } catch (e: Throwable) {} }.start()
+        Thread { try { Widgets.refresh(a); Widgets.schedule(a) } catch (e: Throwable) {} }.start()
     }
 
     /** Reschedule after something that can move prayer times (city change, onboarding done). */
-    fun scheduled(c: Context) { Thread { try { Reminders.scheduleAll(c) } catch (e: Throwable) {} }.start() }
+    fun scheduled(c: Context) { Thread { try { Reminders.scheduleAll(c) } catch (e: Throwable) {} }.start(); Thread { try { Widgets.refresh(c); Widgets.schedule(c) } catch (e: Throwable) {} }.start() }
 }

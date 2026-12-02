@@ -120,6 +120,7 @@ class QuranActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val n = intent.getIntExtra("n", 1).coerceIn(1, 114)
+        Store.setQLastSurah(this, n)
         val sur = Quran.surahs(this)[n - 1]
         Store.markQuranOpened(this)
         if (n == 18) Store.markKahf(this)

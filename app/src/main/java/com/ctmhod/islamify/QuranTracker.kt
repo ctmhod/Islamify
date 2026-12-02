@@ -10,8 +10,10 @@ import android.widget.LinearLayout
 
 /** Quran tracker: daily wird across reading (pages), memorization (verses), review and listening
  *  (minutes), with a streak. Each row taps to log one unit; the CTA logs a full wird day. */
+/** Daily reading-goal pages; shared by the tracker page and the wird widget. */
+const val WIRD_READ_CAP = 5
+
 class QuranTrackerPage(val a: MainActivity) {
-    private val READ_CAP = 5
     private val MEM_CAP = 15
     private val REV_CAP = 1
     private val LIS_CAP = 20
@@ -20,7 +22,7 @@ class QuranTrackerPage(val a: MainActivity) {
 
     private fun body(): View {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        val done = listOf(Store.qtGet(a, "read") >= READ_CAP, Store.qtGet(a, "mem") >= MEM_CAP, Store.qtGet(a, "rev") >= 1, Store.qtGet(a, "lis") >= LIS_CAP).count { it }
+        val done = listOf(Store.qtGet(a, "read") >= WIRD_READ_CAP, Store.qtGet(a, "mem") >= MEM_CAP, Store.qtGet(a, "rev") >= 1, Store.qtGet(a, "lis") >= LIS_CAP).count { it }
 
         val hero = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -51,7 +53,7 @@ class QuranTrackerPage(val a: MainActivity) {
         box.addView(hero, a.lp(bottom = 16))
 
         box.addView(a.text(a.s("qt_today"), 15f, R.color.text_dim), a.lp(bottom = 8))
-        box.addView(row(R.drawable.ic_book_open, "qt_read", a.s("qt_read_v", a.dg(Store.qtGet(a, "read")), a.dg(READ_CAP)), Store.qtGet(a, "read"), READ_CAP) { Store.qtAdd(a, "read", 1, READ_CAP) }, a.lp(bottom = 12))
+        box.addView(row(R.drawable.ic_book_open, "qt_read", a.s("qt_read_v", a.dg(Store.qtGet(a, "read")), a.dg(WIRD_READ_CAP)), Store.qtGet(a, "read"), WIRD_READ_CAP) { Store.qtAdd(a, "read", 1, WIRD_READ_CAP) }, a.lp(bottom = 12))
         box.addView(row(R.drawable.ic_star, "qt_mem", a.s("qt_mem_v", a.dg(Store.qtGet(a, "mem")), a.dg(MEM_CAP)), Store.qtGet(a, "mem"), MEM_CAP) { Store.qtAdd(a, "mem", 1, MEM_CAP) }, a.lp(bottom = 12))
         box.addView(row(R.drawable.ic_repeat, "qt_review", if (Store.qtGet(a, "rev") >= REV_CAP) a.s("qt_rev_done") else a.s("qt_rev_v"), Store.qtGet(a, "rev"), REV_CAP) { Store.qtAdd(a, "rev", 1, REV_CAP) }, a.lp(bottom = 12))
         box.addView(row(R.drawable.ic_headset, "qt_listen", a.s("qt_listen_v", a.dg(Store.qtGet(a, "lis")), a.dg(LIS_CAP)), Store.qtGet(a, "lis"), LIS_CAP) { Store.qtAdd(a, "lis", 5, LIS_CAP) }, a.lp(bottom = 16))
@@ -62,7 +64,7 @@ class QuranTrackerPage(val a: MainActivity) {
             setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
             pressable()
             setOnClickListener {
-                Store.qtAdd(a, "read", READ_CAP, READ_CAP); Store.qtAdd(a, "mem", MEM_CAP, MEM_CAP)
+                Store.qtAdd(a, "read", WIRD_READ_CAP, WIRD_READ_CAP); Store.qtAdd(a, "mem", MEM_CAP, MEM_CAP)
                 Store.qtAdd(a, "rev", 1, REV_CAP); Store.qtAdd(a, "lis", LIS_CAP, LIS_CAP)
                 a.openTool("qtrack")
             }

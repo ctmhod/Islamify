@@ -25,7 +25,23 @@ class MainActivity : BaseActivity() {
         // debug-only QA hook: --es fs_debug_hijri 1448-1-12 renders/schedules as if today were that date
         if (0 != (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)) intent.getStringExtra("fs_debug_hijri")?.let { Store.setFsDebugHijri(this, if (it == "off") "" else it) }
         tab = savedInstanceState?.getInt("tab", 0) ?: 0
-        if (!Store.onboarded(this)) showWelcome() else showShell()
+        if (!Store.onboarded(this)) showWelcome() else { showShell(); deep(intent) }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        if (::content.isInitialized && intent != null) deep(intent)
+    }
+
+    /** Widget and reminder deep links: a tab to show, a tool screen, or a surah to open. */
+    private fun deep(i: Intent) {
+        val t = i.getIntExtra("tab", -1)
+        val tool = i.getStringExtra("tool")
+        if (t in 0..3) tab = t
+        if (tool != null) toolScreen = tool
+        if (t in 0..3 || tool != null) render()
+        val n = i.getIntExtra("surah", 0)
+        if (n > 0) openSurah(n)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -7,3 +7,9 @@
 - Qibla compass reworked: it asks for location permission when you open it (with a clear state if you decline, or pick a city instead), uses your live GPS with true-north correction and steadier needle smoothing, and the cardinal letters track the real directions.
 - Tasbeeh: the four dhikr chips now sit in two tidy rows instead of one clipped row, and the tap vibration is a clear short buzz, with a firm double buzz when you finish the target.
 - Setup screens keep their side margins and normal sizes again - picking a city (or any dialog) no longer stretches the layout edge to edge. Fixed in both the app and Lite, with a QA gate so it can't come back.
+- Home-screen widgets in the full app: today's prayer times, the next prayer (card or slim bar with the Hijri date), today's prayer tracker with a "I prayed" button right on the widget, the fasting widget (next fast, or a live iftar countdown on fast days), the best thing to do right now, a dhikr that changes every hour, and your daily Quran wird with a progress ring that continues reading where you stopped.
+- Listening: the player is now a bar pinned above the tab bar - play/pause, previous and next surah, a seek bar with elapsed and total time - and the default reciter plays on the very first open, even with no internet cache yet.
+- Settings in the full app now matches Lite's look exactly: same card widths, text sizes and spacing, no more double margins or empty gap under the title.
+- Every bottom sheet in both apps now paints to the very bottom edge (no grey strip under the sheet) with even spacing between rows - the fasting and Quran reminder sheets included.
+- Fasting reminders get a new Ramadan switch next to Mon/Thu and the white days, so an evening-before reminder fires for every day of Ramadan.
+- The keep-screen-on switches use the app's standard switch style now.

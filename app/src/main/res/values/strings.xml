@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">Islamify</string>
+    <string name="widget_today_name">مواقيت اليوم</string>
+    <string name="widget_next_name">الصلاة القادمة</string>
+    <string name="widget_today_desc">مواقيت صلوات اليوم مع تمييز الصلاة القادمة</string>
+    <string name="widget_next_desc">الصلاة القادمة والوقت المتبقي لها</string>
+    <string name="widget_slim_name">شريط الصلاة القادمة</string>
+    <string name="widget_slim_desc">شريط الصلاة القادمة مع التاريخ الهجري</string>
+    <string name="widget_tracker_name">صلوات اليوم</string>
+    <string name="widget_tracker_desc">تتبع صلوات اليوم وتسجيلها من الشاشة الرئيسية</string>
+    <string name="widget_fast_name">الصيام</string>
+    <string name="widget_fast_desc">الصيام القادم أو عداد الإفطار في يوم الصيام</string>
+    <string name="widget_best_name">الأنسب الآن</string>
+    <string name="widget_best_desc">اقتراح العمل الأنسب الآن وبدئه بضغطة</string>
+    <string name="widget_dhikr_name">ذكر الساعة</string>
+    <string name="widget_dhikr_desc">ذكر يتغير كل ساعة</string>
+    <string name="widget_wird_name">ورد اليوم</string>
+    <string name="widget_wird_desc">تقدم ورد اليوم من صفحات القراءة وإكمالها</string>
 </resources>

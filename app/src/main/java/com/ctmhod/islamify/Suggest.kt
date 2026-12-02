@@ -7,29 +7,33 @@ import android.widget.LinearLayout
 import android.view.View
 import java.util.Calendar
 
-/** One suggestion shown on the "suggested for you now" card. */
-class Sug(val caption: String, val icon: Int, val go: (MainActivity) -> Unit)
+/** One suggestion shown on the "suggested for you now" card and on the best-now widget.
+ *  [intent] is the deep link the card/button starts (a tab, an adhkar type, or a surah). */
+class Sug(val caption: String, val icon: Int, val intent: (android.content.Context) -> android.content.Intent)
 
 object Suggest {
     private const val MIN = 60000L
 
-    private fun adhkar(a: BaseActivity, type: String, preDawn: Boolean): Sug? {
+    private fun tabIntent(tab: Int): (android.content.Context) -> android.content.Intent =
+        { android.content.Intent(it, MainActivity::class.java).putExtra("tab", tab) }
+
+    private fun adhkar(a: android.content.Context, type: String, preDawn: Boolean): Sug? {
         val total = Store.load(a)[type]!!.size
         val done = Store.doneCount(a, type)
         if (done == total) { Store.markFinished(a, type); return null }
         if (type == "evening" && preDawn && Store.finishedYesterday(a, type)) return null
         val key = if (done == 0) "sg_read_$type" else "sg_keep_$type"
         val icon = if (type == "morning") R.drawable.ic_sun else R.drawable.ic_moon_stars
-        return Sug(a.s(key), icon) { it.startActivity(android.content.Intent(it, AdhkarActivity::class.java).putExtra("type", type)) }
+        return Sug(a.s(key), icon) { android.content.Intent(it, AdhkarActivity::class.java).putExtra("type", type) }
     }
 
-    fun compute(a: BaseActivity, now: Long = System.currentTimeMillis()): Sug {
+    fun compute(a: android.content.Context, now: Long = System.currentTimeMillis()): Sug {
         val days = listOf(Prayer.day(a, -1, now), Prayer.day(a, 0, now), Prayer.day(a, 1, now))
         // 1. prayer window: 15 min before until 15 min after; "now" is within 5 min of the time
         for (d in days) for ((k, t) in d.list()) {
             if (now >= t - 15 * MIN && now < t + 15 * MIN) {
                 val key = when { now < t - 5 * MIN -> "sg_prep"; now <= t + 5 * MIN -> "sg_now"; else -> "sg_after" }
-                return Sug(a.s(key, a.s(k)), R.drawable.ic_prayer) { it.openTab(0) }
+                return Sug(a.s(key, a.s(k)), R.drawable.ic_prayer, tabIntent(0))
             }
         }
         val wirdOn = Store.remind(a, "quran")
@@ -39,11 +43,11 @@ object Suggest {
         val opened = Store.quranOpenedToday(a)
         // 2. daily wird time (only when the Quran reminder is on)
         if (wirdOn && !opened && now >= wirdAt && now < wirdAt + 30 * MIN) {
-            return Sug(a.s("sg_wird_now"), R.drawable.ic_quran) { it.openTab(2) }
+            return Sug(a.s("sg_wird_now"), R.drawable.ic_quran, tabIntent(2))
         }
         // 3. Friday: Surat Al-Kahf
         if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && !Store.kahfToday(a)) {
-            return Sug(a.s("sg_kahf"), R.drawable.ic_quran) { it.openSurah(18) }
+            return Sug(a.s("sg_kahf"), R.drawable.ic_quran) { android.content.Intent(it, QuranActivity::class.java).putExtra("n", 18) }
         }
         // 4. adhkar windows: morning after Fajr until before Asr, evening after Asr until before Fajr
         val d0 = days[1]
@@ -53,9 +57,9 @@ object Suggest {
         else if (evening) adhkar(a, "evening", now < d0.fajr)?.let { return it }
         // 5. wird reminder later in the day, then the Quran as the default
         if (wirdOn && !opened && now >= wirdAt + 30 * MIN) {
-            return Sug(a.s("sg_wird_after"), R.drawable.ic_quran) { it.openTab(2) }
+            return Sug(a.s("sg_wird_after"), R.drawable.ic_quran, tabIntent(2))
         }
-        return Sug(a.s("sg_quran"), R.drawable.ic_quran) { it.openTab(2) }
+        return Sug(a.s("sg_quran"), R.drawable.ic_quran, tabIntent(2))
     }
 
     /** Soft square card, dark green like the highlighted section card. */
@@ -66,7 +70,7 @@ object Suggest {
             setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(14))
             minimumHeight = a.dp(124)
             pressable()
-            setOnClickListener { s.go(a) }
+            setOnClickListener { a.startActivity(s.intent(a)) }
         }
         val badge = FrameLayout(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(R.color.lime)) } }
         badge.addView(a.icon(s.icon, R.color.on_lime, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
@@ -83,7 +87,7 @@ object Suggest {
             setPadding(a.dp(18), a.dp(24), a.dp(18), a.dp(20))
             minimumHeight = a.dp(84)
             pressable()
-            setOnClickListener { s.go(a) }
+            setOnClickListener { a.startActivity(s.intent(a)) }
         }
         val badge = FrameLayout(a).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(R.color.lime)) } }
         badge.addView(a.icon(s.icon, R.color.on_lime, 22), FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))

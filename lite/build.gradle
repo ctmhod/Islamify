@@ -64,7 +64,7 @@ dependencies {
 def sharedSrc = tasks.register('copySharedSrc', Copy) {
     from('../app/src/main/java')
     include 'com/ctmhod/islamify/*.kt'
-    exclude '**/Reminders.kt', '**/AdhanService.kt', '**/Onboarding.kt', '**/SettingsPage.kt', '**/Hooks.kt'
+    exclude '**/Reminders.kt', '**/AdhanService.kt', '**/Onboarding.kt', '**/SettingsPage.kt', '**/Hooks.kt', '**/Widgets.kt'
     into "$buildDir/shared-src"
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
