@@ -211,12 +211,12 @@ object ListenCtl {
             for (i in 0 until arr.length()) {
                 val r = arr.getJSONObject(i)
                 val moshaf = r.optJSONArray("moshaf") ?: continue
-                // pick the Murattal edition with all 114 surahs; fall back to any complete edition
+                // only a complete (114-surah) Murattal edition qualifies; a complete-only
+                // fallback can be a teaching mushaf (المصحف المعلم), never a plain recitation
                 var pick: JSONObject? = null
                 for (k in 0 until moshaf.length()) {
                     val mm = moshaf.getJSONObject(k)
                     if (mm.optInt("surah_total") != 114) continue
-                    if (pick == null) pick = mm
                     if (mm.optString("name").contains("مرتل")) { pick = mm; break }
                 }
                 if (pick != null) {

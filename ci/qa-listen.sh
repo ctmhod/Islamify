@@ -80,6 +80,9 @@ gms() {
 echo "== Listen QA (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
 
+# reciter filter gate against the live feed: murattal-only, teaching mushaf rejected
+check "L0 murattal-only reciter filter" python3 ci/validate-listen.py
+
 adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3
