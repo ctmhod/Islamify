@@ -29,6 +29,8 @@ for i, s in (('sl11', 32), ('sl11b', 67)):
     c = sl.get(i)
     if c is None or c.get('surah') != s or c['count'] != 1:
         bad.append(f'sleep/{i}: missing or surah != {s}')
+if d['morning'][13]['id'] != 'm24':
+    bad.append("morning: m24 (ilm/rizq card) must be card 14 after the reorder")
 if bad:
     print('; '.join(bad))
     sys.exit(1)

@@ -80,7 +80,6 @@ object T {
         "tap_hint" to ("Tap the card to count" to "اضغط على البطاقة للعد"),
         "finished" to ("Well done" to "أحسنت"),
         "finished_sub" to ("You finished %1\$s." to "أتممت %1\$s."),
-        "again" to ("Start again" to "ابدأ من جديد"),
         "back" to ("Back" to "رجوع"),
         "share" to ("Share" to "مشاركة"),
         "soon" to ("Coming soon" to "قريبًا"),
