@@ -248,7 +248,10 @@ object ListenCtl {
     }
 
     private fun reciterDir(c: android.content.Context) = "rec" + Store.listenReciter(c).hashCode()
-    fun localFile(c: android.content.Context, surah: Int) = File(c.filesDir, "listen/${reciterDir(c)}/%03d.mp3".format(surah))
+    // ascii digits whatever the default locale: String.format localizes %d to Hindi digits
+    // on old ICU (API ~29-32) when the app language is Arabic, which breaks urls and paths
+    private fun num3(n: Int) = String.format(java.util.Locale.US, "%03d", n)
+    fun localFile(c: android.content.Context, surah: Int) = File(c.filesDir, "listen/${reciterDir(c)}/" + num3(surah) + ".mp3")
     fun isDownloaded(c: android.content.Context, surah: Int) = localFile(c, surah).let { it.exists() && it.length() > 100000 }
 
     fun download(c: android.content.Context, surah: Int, done: (Boolean) -> Unit) {
@@ -258,7 +261,7 @@ object ListenCtl {
                 val base = serverFor(c, Store.listenReciter(c)) ?: throw java.io.IOException("no server")
                 val f = localFile(c, surah); f.parentFile?.mkdirs()
                 val tmp = File(f.path + ".part")
-                URL(base + "%03d".format(surah) + ".mp3").openStream().use { it.copyTo(tmp.outputStream()) }
+                URL(base + num3(surah) + ".mp3").openStream().use { it.copyTo(tmp.outputStream()) }
                 tmp.renameTo(f)
             } catch (e: Throwable) { false }
             downloading.remove(surah)
@@ -272,13 +275,13 @@ object ListenCtl {
         val local = isDownloaded(c, surah)
         if (local) { start(c, rec, surah, localFile(c, surah).absolutePath, "file"); return }
         val base = serverFor(c, rec)
-        if (base != null) { start(c, rec, surah, base + "%03d".format(surah) + ".mp3", "stream"); return }
+        if (base != null) { start(c, rec, surah, base + num3(surah) + ".mp3", "stream"); return }
         // cold cache on first open: the synchronous fetch may fail; resolve off-thread and start
         // when it lands instead of silently doing nothing
         Thread {
             val b = serverFor(c, rec)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                if (b != null) start(c, rec, surah, b + "%03d".format(surah) + ".mp3", "stream")
+                if (b != null) start(c, rec, surah, b + num3(surah) + ".mp3", "stream")
             }
         }.start()
     }

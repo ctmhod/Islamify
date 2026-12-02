@@ -229,6 +229,6 @@ class TasbihPage(val a: MainActivity) {
 
     private fun dayLabel(off: Int): String {
         val f = java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale(Store.lang(a)))
-        return f.format(java.util.Date(System.currentTimeMillis() - off * 86400000L))
+        return dg(f.format(java.util.Date(System.currentTimeMillis() - off * 86400000L)))
     }
 }
