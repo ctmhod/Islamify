@@ -89,11 +89,11 @@ class MainActivity : BaseActivity() {
     private fun showShell() {
         val root = FrameLayout(this).apply { setBackgroundColor(col(R.color.bg)) }
         content = FrameLayout(this)
-        root.addView(content, FrameLayout.LayoutParams(-1, -1).apply {
-            // Lite: keep the strip under the floating bar clean, so scrolled content
-            // only ever shows through the frosted glass, never bare below it
-            if (Store.isLite(this@MainActivity)) bottomMargin = dp(14)
-        })
+        // The bar floats a touch higher above the gesture bar, and page content stops at
+        // the bar's bottom edge, so the strip under it stays clean background (scrolled
+        // content only ever shows through the bar's glass, never bare below it).
+        val barLift = dp(20)
+        root.addView(content, FrameLayout.LayoutParams(-1, -1).apply { bottomMargin = barLift })
         val corner = dp(32).toFloat()
         val blur = BlurBehindView(this).apply {
             outlineProvider = object : android.view.ViewOutlineProvider() {
@@ -113,7 +113,7 @@ class MainActivity : BaseActivity() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         blur.addView(nav, FrameLayout.LayoutParams(-1, -2))
-        root.addView(blur, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(14)) })
+        root.addView(blur, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), barLift) })
         root.viewTreeObserver.addOnGlobalLayoutListener { blurView?.refresh() }
         edgePad(root)
         setContentView(root)
@@ -300,12 +300,13 @@ class MainActivity : BaseActivity() {
         // morning: from Fajr until Asr. evening: from Asr until Fajr.
         val morning = now >= d.fajr && now < d.asr
         val evening = now >= d.asr || now < d.fajr
+        // His order: wake-up, morning, evening, sleep, after-prayer (Lite ships morning/evening only).
+        if (!Store.isLite(this)) root.addView(sectionCard("wake_up", false), lp(bottom = 16))
         root.addView(sectionCard("morning", morning), lp(bottom = 16))
         root.addView(sectionCard("evening", evening), lp(bottom = 16))
         if (!Store.isLite(this)) {
-            root.addView(sectionCard("after_prayer", false), lp(bottom = 16))
             root.addView(sectionCard("sleep", false), lp(bottom = 16))
-            root.addView(sectionCard("wake_up", false), lp(bottom = 16))
+            root.addView(sectionCard("after_prayer", false), lp(bottom = 16))
         }
         return scrollRoot(root)
     }
