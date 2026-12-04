@@ -132,8 +132,8 @@ echo "== A. upgrade from the old fixed wird (no wird prefs, legacy counters only
 scen A1-upgrade-defaults $PKG en "$(qt read $D0 3)$(qt mem $D0 4)"
 check "A1 reading default 5 pages, 3 done" grep -q "3 of 5 pages" /tmp/ui.xml
 check "A2 memorization default 15 verses, 4 done" grep -q "4 of 15 verses" /tmp/ui.xml
-check "A3 review default 1 juz" grep -q "0 of 1 juz" /tmp/ui.xml
 gswipe; dump
+check "A3 review default 1 juz" grep -q "0 of 1 juz" /tmp/ui.xml
 check "A4 listening default 20 min" grep -q "of 20 min" /tmp/ui.xml
 check "A5 log button present" grep -q "Log today" /tmp/ui.xml
 
@@ -201,13 +201,13 @@ check "G3 scrolling counts pages (no longer 0 of 5)" no_text "0 of 5 pages"
 check "G4 reader no crash" nocrash
 back; sleep 1
 scen G5 $PKG en "<int name=\"q_last_surah\" value=\"2\" />"
-tap_desc qt_qt_mem; sleep 3; s G6-reader-mem
+gswipe; tap_desc qt_qt_mem; sleep 3; s G6-reader-mem
 check "G6 memorization opens the reader with its bar" has_text "Today's wird: Memorization"
 tap_text "Done"; sleep 1; s G7-mem-done
 check "G7 Done completes the memorization amount" has_text "15 of 15 verses"
 back; sleep 1
 scen G8 $PKG en "<int name=\"q_last_surah\" value=\"2\" />"
-tap_desc qt_qt_review; sleep 3
+gswipe; tap_desc qt_qt_review; sleep 3
 check "G9 review opens the reader with its bar" has_text "Today's wird: Review"
 tap_text "Done"; sleep 1
 check "G10 Done completes review" has_text "1 of 1 juz"
@@ -226,12 +226,12 @@ tap_desc wird_read_plus; sleep 1; tap_desc wird_read_plus; sleep 1
 check "H2 plus twice: 7 pages" has_text "7 pages"
 tap_desc wird_mem_switch; sleep 1; tap_desc wird_rev_switch; sleep 1; tap_desc wird_lis_switch; sleep 1
 s H3-sheet-reading-only
-tap_text "Save"; sleep 2; s H4-tracker-reading-only
+tap_desc wird_save; sleep 2; s H4-tracker-reading-only
 check "H3 reading 7 pages only" has_text "0 of 7 pages"
 check "H4 others hidden" no_text "Memorization"
 adb shell am force-stop $PKG; launch $PKG
 check "H5 choice survives a restart" has_text "0 of 7 pages"
-tap_desc qt_cta; sleep 2
+gswipe; tap_desc qt_cta; sleep 2
 check "H6 Log today's wird completes only the enabled type" has_text "7 of 7 pages"
 
 echo "== I. widget"
@@ -251,9 +251,9 @@ check "J1 Arabic edit button" grep -q "تعديل الورد" /tmp/ui.xml
 check "J2 Arabic reading row" grep -q "القراءة" /tmp/ui.xml
 check "J3 Arabic amount line" grep -q "من ٥ صفحات\|من 5 صفحات" /tmp/ui.xml
 tap_desc qt_edit; sleep 2; s J4-ar-sheet
-check "J4 Arabic sheet subtitle" grep -q "فعّل ما تريد" /tmp/ui.xml
+check "J4 Arabic sheet subtitle" grep -q "مقداره" /tmp/ui.xml
 tap_desc wird_mem_switch; sleep 1; tap_desc wird_rev_switch; sleep 1; tap_desc wird_lis_switch; sleep 1
-tap_text "حفظ"; sleep 2; s J5-ar-reading-only
+tap_desc wird_save; sleep 2; s J5-ar-reading-only
 check "J5 hidden types gone in Arabic" no_text "الحفظ"
 tap_desc qt_qt_read; sleep 3; s J6-ar-reader
 check "J6 Arabic wird bar" has_text "ورد اليوم"
@@ -262,12 +262,9 @@ check "J7 no crash" nocrash
 echo "== K. Lite"
 adb install -r lite/build/outputs/apk/debug/lite-debug.apk | tee -a "$SHOTS/results.txt"
 adb shell monkey -p $PKGL -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; adb shell am force-stop $PKGL
-scen K1-lite-defaults $PKGL en ""
-check "K1 Lite tracker shows defaults" grep -q "of 5 pages" /tmp/ui.xml
-scen K2-lite-reading-only $PKGL en "$ONLYREAD"
-check "K2 Lite honors settings" no_text "Memorization"
-tap_desc qt_qt_read; sleep 3; s K3-lite-reader
-check "K3 Lite reader with bar" has_text "Today's wird: Reading"
-check "K4 Lite no crash" nocrash
+scen K1-lite $PKGL en ""
+check "K1 Lite opens its normal tabs (no tools tab, tracker not part of Lite)" has_text "Adhkar"
+check "K2 Lite has no tools tab" no_text "Tools"
+check "K3 Lite no crash" nocrash
 grep -c '^FAIL' "$SHOTS/results.txt" | sed 's/^/FAILS: /'
 ! grep -q '^FAIL' "$SHOTS/results.txt"

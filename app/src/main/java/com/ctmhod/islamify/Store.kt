@@ -236,7 +236,7 @@ object Store {
     fun wirdStep(k: String) = when (k) { "lis" -> 5; else -> 1 }
     fun wirdOn(c: Context, k: String) = prefs(c).getBoolean("wird_on_$k", true)
     fun setWirdOn(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("wird_on_$k", v).apply()
-    fun wirdAmt(c: Context, k: String) = prefs(c).getInt("wird_amt_$k", wirdDef(k)).coerceAtLeast(1)
+    fun wirdAmt(c: Context, k: String) = prefs(c).getInt("wird_amt_$k", wirdDef(k)).coerceIn(1, wirdMax(k))
     fun setWirdAmt(c: Context, k: String, v: Int) = prefs(c).edit().putInt("wird_amt_$k", v.coerceIn(1, wirdMax(k))).apply()
     fun wirdEnabled(c: Context) = WIRD_KEYS.filter { wirdOn(c, it) }
     /** Listening time is credited in seconds and stored as whole minutes for today. */
@@ -251,9 +251,9 @@ object Store {
         return on.isNotEmpty() && on.all { qtGet(c, it, dayOff) >= wirdAmt(c, it) }
     }
     fun qtStreak(c: Context): Int {
-        var off = if (qtDayDone(c, 0)) 0 else 1
+        var off = if (qtDayDone(c, 0)) 0 else -1
         var n = 0
-        while (qtDayDone(c, off)) { n++; off++ }
+        while (qtDayDone(c, off)) { n++; off-- }
         return n
     }
     fun qtBest(c: Context): Int {

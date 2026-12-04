@@ -69,7 +69,7 @@ class QuranTrackerPage(val a: MainActivity) {
                 }
             }
             build()
-            sheet.addView(Sheet.button(a, a.s("qt_save"), true) { close(); a.openTool("qtrack") }, a.lp(top = 6))
+            sheet.addView(Sheet.button(a, a.s("qt_save"), true) { close(); a.openTool("qtrack") }.apply { contentDescription = "wird_save" }, a.lp(top = 6))
         }
     }
 
