@@ -57,7 +57,7 @@ class ListenPage(val a: MainActivity) {
                 background = a.rounded(a.col(if (playing) R.color.card_b else R.color.surface), 22)
                 setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(12))
                 pressable()
-                setOnClickListener { ListenCtl.play(a, s.n); a.openTool("listen") }
+                setOnClickListener { ListenNotif.ask(a); ListenCtl.play(a, s.n); a.openTool("listen") }
                 contentDescription = "ln_surah_" + s.n
             }
             val badge = FrameLayout(a).apply { background = a.rounded(a.col(if (playing) R.color.lime else R.color.nav_sel), 14) }
@@ -145,10 +145,13 @@ class ListenPage(val a: MainActivity) {
         card.addView(ctr, a.lp(top = 12))
         // live updates without rebuilding the page; a surah change or stop rebuilds it
         val h = android.os.Handler(android.os.Looper.getMainLooper())
+        val wasPlaying = ListenCtl.playing()
         val tick = object : Runnable {
             override fun run() {
                 val c = ListenCtl.cur
                 if (c == null || c.second != p.second) { a.openTool("listen"); return }
+                // paused or resumed from the notification: redraw the play/pause button
+                if (ListenCtl.playing() != wasPlaying) { a.openTool("listen"); return }
                 if (!dragging && ListenCtl.playing()) { seek.max = ListenCtl.duration().coerceAtLeast(1); seek.progress = ListenCtl.position(); elapsed.text = fmt(ListenCtl.position()); total.text = fmt(ListenCtl.duration()) }
                 h.postDelayed(this, 1000)
             }
@@ -304,9 +307,12 @@ object ListenCtl {
     }
 
     @Synchronized private fun start(c: android.content.Context, rec: String, surah: Int, src: String, kind: String) {
-        stop()
+        releasePlayer()
+        appCtx = c.applicationContext
+        paused = false
         try {
             val mp = MediaPlayer()
+            mp.setWakeMode(c.applicationContext, android.os.PowerManager.PARTIAL_WAKE_LOCK)
             mp.setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
@@ -317,6 +323,7 @@ object ListenCtl {
                 // the bar was built while prepareAsync was in flight (play icon, no duration);
                 // rebuild it now that playback is actually on
                 onChange?.invoke()
+                ListenNotif.update(c)
             }
             mp.setOnErrorListener { _, _, _ -> dbg(c, "error", "", ""); true }
             mp.setOnCompletionListener {
@@ -335,6 +342,7 @@ object ListenCtl {
             // from the file size and the first frame's bitrate
             if (kind == "stream" && !durCache.containsKey(src)) Thread { resolveDuration(src) }.start()
             onChange?.invoke()
+            ListenNotif.update(c)
         } catch (e: Throwable) { player = null; cur = null; curSrc = null }
     }
 
@@ -373,7 +381,7 @@ object ListenCtl {
                         val ms = ((len - off) * 8000 / (kbps * 1000L)).toInt()
                         if (ms > 1000) {
                             durCache[url] = ms
-                            android.os.Handler(android.os.Looper.getMainLooper()).post { onChange?.invoke() }
+                            android.os.Handler(android.os.Looper.getMainLooper()).post { onChange?.invoke(); appCtx?.let { ListenNotif.update(it) } }
                         }
                     }
                     return
@@ -390,15 +398,39 @@ object ListenCtl {
             .putString("dbg_listen_moshaf", moshaf).apply()
     }
 
-    @Synchronized fun stop() {
+    @Synchronized private fun releasePlayer() {
         try { player?.stop() } catch (e: Throwable) {}
         try { player?.release() } catch (e: Throwable) {}
         player = null; cur = null; curSrc = null
+    }
+
+    @Synchronized fun stop() {
+        releasePlayer()
+        paused = false
         onChange?.invoke()
+        appCtx?.let { ListenNotif.update(it) }
+    }
+
+    /** Application context kept for the notification, set on every start. */
+    var appCtx: android.content.Context? = null
+        private set
+    /** True after the user (page or notification) paused; drives the notification's play/pause icon. */
+    var paused = false
+        private set
+    fun attach(c: android.content.Context) { appCtx = c.applicationContext }
+
+    /** Previous (-1) / next (+1) surah with wrap-around, used by the notification buttons. */
+    fun skip(c: android.content.Context, d: Int) {
+        val n = cur?.second ?: return
+        play(c, if (d > 0) (if (n < 114) n + 1 else 1) else (if (n > 1) n - 1 else 114))
     }
 
     fun playing(): Boolean = try { player?.isPlaying == true } catch (e: Throwable) { false }
     fun position(): Int = try { player?.currentPosition ?: 0 } catch (e: Throwable) { 0 }
     fun duration(): Int = try { durCache[curSrc] ?: (player?.duration ?: 0) } catch (e: Throwable) { 0 }
-    @Synchronized fun togglePause() { val mp = player ?: return; try { if (mp.isPlaying) mp.pause() else mp.start() } catch (e: Throwable) {} }
+    @Synchronized fun togglePause() {
+        val mp = player ?: return
+        try { if (mp.isPlaying) { mp.pause(); paused = true } else { mp.start(); paused = false } } catch (e: Throwable) {}
+        appCtx?.let { ListenNotif.update(it) }
+    }
 }

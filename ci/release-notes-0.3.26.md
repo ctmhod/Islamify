@@ -1,0 +1,2 @@
+- New: the Quran player now shows in the notification shade and on the lock screen while a surah plays, with the surah name, the reciter, and previous, play/pause and next buttons. Headset and Bluetooth buttons control it too, and playback keeps going with the screen off.
+- Android 13 and newer asks once to allow notifications when you start a surah.
