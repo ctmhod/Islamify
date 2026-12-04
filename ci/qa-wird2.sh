@@ -116,7 +116,7 @@ adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
 adb shell run-as $1 cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
 adb shell am force-stop $1; sleep 1
 }
-launch() { adb shell am start -n $1/com.ctmhod.islamify.MainActivity --es tool qtrack >/dev/null; sleep 4; }
+launch() { adb shell am start -n $1/com.ctmhod.islamify.MainActivity --ei tab 3 --es tool qtrack >/dev/null; sleep 4; }
 on() { echo "<boolean name=\"wird_on_$1\" value=\"$2\" />"; }
 amt() { echo "<int name=\"wird_amt_$1\" value=\"$2\" />"; }
 qt() { echo "<int name=\"qt_$1_$2\" value=\"$3\" />"; }
