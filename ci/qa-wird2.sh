@@ -251,7 +251,7 @@ check "J1 Arabic edit button" grep -q "تعديل الورد" /tmp/ui.xml
 check "J2 Arabic reading row" grep -q "القراءة" /tmp/ui.xml
 check "J3 Arabic amount line" grep -q "من ٥ صفحات\|من 5 صفحات" /tmp/ui.xml
 tap_desc qt_edit; sleep 2; s J4-ar-sheet
-check "J4 Arabic sheet subtitle" grep -q "مقداره" /tmp/ui.xml
+dump; check "J4 Arabic sheet subtitle" grep -q "مقداره" /tmp/ui.xml
 tap_desc wird_mem_switch; sleep 1; tap_desc wird_rev_switch; sleep 1; tap_desc wird_lis_switch; sleep 1
 tap_desc wird_save; sleep 2; s J5-ar-reading-only
 check "J5 hidden types gone in Arabic" no_text "الحفظ"
