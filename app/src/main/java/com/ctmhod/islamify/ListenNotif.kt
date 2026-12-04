@@ -46,6 +46,8 @@ object ListenNotif {
     private fun ensure(c: Context): MediaSession {
         session?.let { return it }
         val s = MediaSession(c.applicationContext, "Islamify")
+        @Suppress("DEPRECATION")
+        s.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
         s.setCallback(object : MediaSession.Callback() {
             override fun onPlay() { if (ListenCtl.paused) ListenCtl.togglePause() }
             override fun onPause() { if (!ListenCtl.paused) ListenCtl.togglePause() }
