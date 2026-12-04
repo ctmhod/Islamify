@@ -11,18 +11,68 @@ import android.widget.LinearLayout
 /** Quran tracker: daily wird across reading (pages), memorization (verses), review and listening
  *  (minutes), with a streak. Each row taps to log one unit; the CTA logs a full wird day. */
 /** Daily reading-goal pages; shared by the tracker page and the wird widget. */
-const val WIRD_READ_CAP = 5
-
 class QuranTrackerPage(val a: MainActivity) {
-    private val MEM_CAP = 15
-    private val REV_CAP = 1
-    private val LIS_CAP = 20
+    private val icons = mapOf("read" to R.drawable.ic_book_open, "mem" to R.drawable.ic_star, "rev" to R.drawable.ic_repeat, "lis" to R.drawable.ic_headset)
+    private val titles = mapOf("read" to "qt_read", "mem" to "qt_mem", "rev" to "qt_review", "lis" to "qt_listen")
 
-    fun view(): View = ToolsTab(a).page("tool_qtrack") { body() }
+    fun view(): View { ListenCtl.flushWird(a); return ToolsTab(a).page("tool_qtrack") { body() } }
+
+    private fun cur(k: String) = Store.qtGet(a, k).coerceAtMost(Store.wirdAmt(a, k))
+    private fun valueText(k: String) = a.s("qt_amt_v", a.dg(cur(k)), a.dg(Store.wirdAmt(a, k)), a.s("qt_unit_$k"))
+
+    /** Tap on a type opens exactly that wird: the reader for reading, memorization and review, the listen page for listening. */
+    private fun openType(k: String) {
+        if (k == "lis") { a.openTool("listen"); return }
+        a.startActivity(android.content.Intent(a, QuranActivity::class.java).putExtra("n", Store.qLastSurah(a)).putExtra("wird", k))
+    }
+
+    private fun editSheet() {
+        Sheet.open(a, a.s("qt_edit")) { sheet, close ->
+            sheet.addView(a.text(a.s("qt_edit_sub"), 14f, R.color.text_dim), a.lp(bottom = 14))
+            val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            sheet.addView(box)
+            fun build() {
+                box.removeAllViews()
+                for (k in Store.WIRD_KEYS) {
+                    val on = Store.wirdOn(a, k)
+                    val r = LinearLayout(a).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                        background = a.rounded(a.col(R.color.surface_soft), 22)
+                        setPadding(a.dp(14), a.dp(10), a.dp(14), a.dp(10))
+                    }
+                    val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 14) }
+                    badge.addView(a.icon(icons[k]!!, R.color.title_text, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
+                    r.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
+                    val t = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+                    t.addView(a.text(a.s(titles[k]!!), 15f, R.color.text, 2))
+                    t.addView(a.text(a.s("qt_by_$k"), 12f, R.color.text_dim), a.lp(top = 2))
+                    r.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(10); marginEnd = a.dp(6) })
+                    if (on) {
+                        fun stepBtn(label: String, d: Int) = a.text(label, 20f, R.color.title_text, 2).apply {
+                            gravity = Gravity.CENTER; background = a.rounded(a.col(R.color.nav_sel), 16); pressable()
+                            setOnClickListener { Store.setWirdAmt(a, k, Store.wirdAmt(a, k) + d * Store.wirdStep(k)); build() }
+                            contentDescription = "wird_${k}_" + (if (d > 0) "plus" else "minus")
+                        }
+                        r.addView(stepBtn("+", 1), LinearLayout.LayoutParams(a.dp(32), a.dp(32)))
+                        r.addView(a.text(a.dg(Store.wirdAmt(a, k)) + " " + a.s("qt_unit_$k"), 14f, R.color.title_text, 2).apply { gravity = Gravity.CENTER; minWidth = a.dp(58) })
+                        r.addView(stepBtn("\u2212", -1), LinearLayout.LayoutParams(a.dp(32), a.dp(32)))
+                    }
+                    val pill = a.settingsPill(on)
+                    pill.isClickable = true; pill.contentDescription = "wird_${k}_switch"
+                    pill.setOnClickListener { Store.setWirdOn(a, k, !on); build() }
+                    r.addView(pill, LinearLayout.LayoutParams(a.dp(56), a.dp(32)).apply { marginStart = a.dp(10) })
+                    box.addView(r, a.lp(bottom = 10))
+                }
+            }
+            build()
+            sheet.addView(Sheet.button(a, a.s("qt_save"), true) { close(); a.openTool("qtrack") }, a.lp(top = 6))
+        }
+    }
 
     private fun body(): View {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-        val done = listOf(Store.qtGet(a, "read") >= WIRD_READ_CAP, Store.qtGet(a, "mem") >= MEM_CAP, Store.qtGet(a, "rev") >= 1, Store.qtGet(a, "lis") >= LIS_CAP).count { it }
+        val on = Store.wirdEnabled(a)
+        val done = on.count { Store.qtGet(a, it) >= Store.wirdAmt(a, it) }
 
         val hero = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -42,30 +92,27 @@ class QuranTrackerPage(val a: MainActivity) {
                 val m = a.dp(10).toFloat()
                 val o = RectF(m, m, width - m, height - m)
                 c.drawArc(o, 0f, 360f, false, p1)
-                if (done > 0) c.drawArc(o, -90f, 360f * done / 4f, false, p2)
+                if (done > 0) c.drawArc(o, -90f, 360f * done / on.size.coerceAtLeast(1), false, p2)
                 val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.lime); textSize = a.dp(20).toFloat(); textAlign = Paint.Align.CENTER; typeface = Fonts.bold(a) }
                 val tp2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.on_accent); textSize = a.dp(11).toFloat(); textAlign = Paint.Align.CENTER; typeface = Fonts.regular(a) }
-                c.drawText(a.dg(done) + "/" + a.dg(4), width / 2f, height / 2f + a.dp(2), tp)
+                c.drawText(a.dg(done) + "/" + a.dg(on.size), width / 2f, height / 2f + a.dp(2), tp)
                 c.drawText(a.s("pt_ring_today"), width / 2f, height / 2f + a.dp(18), tp2)
             }
         }
         hero.addView(ring, LinearLayout.LayoutParams(a.dp(96), a.dp(96)))
         box.addView(hero, a.lp(bottom = 16))
 
+        box.addView(Sheet.button(a, "\u270E  " + a.s("qt_edit"), false) { editSheet() }.apply { contentDescription = "qt_edit" }, a.lp(bottom = 14))
         box.addView(a.text(a.s("qt_today"), 15f, R.color.text_dim), a.lp(bottom = 8))
-        box.addView(row(R.drawable.ic_book_open, "qt_read", a.s("qt_read_v", a.dg(Store.qtGet(a, "read")), a.dg(WIRD_READ_CAP)), Store.qtGet(a, "read"), WIRD_READ_CAP) { Store.qtAdd(a, "read", 1, WIRD_READ_CAP) }, a.lp(bottom = 12))
-        box.addView(row(R.drawable.ic_star, "qt_mem", a.s("qt_mem_v", a.dg(Store.qtGet(a, "mem")), a.dg(MEM_CAP)), Store.qtGet(a, "mem"), MEM_CAP) { Store.qtAdd(a, "mem", 1, MEM_CAP) }, a.lp(bottom = 12))
-        box.addView(row(R.drawable.ic_repeat, "qt_review", if (Store.qtGet(a, "rev") >= REV_CAP) a.s("qt_rev_done") else a.s("qt_rev_v"), Store.qtGet(a, "rev"), REV_CAP) { Store.qtAdd(a, "rev", 1, REV_CAP) }, a.lp(bottom = 12))
-        box.addView(row(R.drawable.ic_headset, "qt_listen", a.s("qt_listen_v", a.dg(Store.qtGet(a, "lis")), a.dg(LIS_CAP)), Store.qtGet(a, "lis"), LIS_CAP) { Store.qtAdd(a, "lis", 5, LIS_CAP) }, a.lp(bottom = 16))
-
-        box.addView(a.text(a.s("qt_cta"), 17f, R.color.on_cta, 2).apply {
+        if (on.isEmpty()) box.addView(a.text(a.s("qt_none"), 15f, R.color.text_dim), a.lp(bottom = 16))
+        for (k in on) box.addView(row(icons[k]!!, titles[k]!!, valueText(k), cur(k), Store.wirdAmt(a, k)) { openType(k) }, a.lp(bottom = 12))
+        if (on.isNotEmpty()) box.addView(a.text(a.s("qt_cta"), 17f, R.color.on_cta, 2).apply {
             gravity = Gravity.CENTER
             background = a.rounded(a.col(R.color.cta_bg), 28)
             setPadding(a.dp(16), a.dp(15), a.dp(16), a.dp(15))
             pressable()
             setOnClickListener {
-                Store.qtAdd(a, "read", WIRD_READ_CAP, WIRD_READ_CAP); Store.qtAdd(a, "mem", MEM_CAP, MEM_CAP)
-                Store.qtAdd(a, "rev", 1, REV_CAP); Store.qtAdd(a, "lis", LIS_CAP, LIS_CAP)
+                for (k in on) Store.qtAdd(a, k, Store.wirdAmt(a, k), Store.wirdAmt(a, k))
                 a.openTool("qtrack")
             }
             contentDescription = "qt_cta"
@@ -80,7 +127,7 @@ class QuranTrackerPage(val a: MainActivity) {
             background = a.rounded(a.col(R.color.surface), 24)
             setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
             pressable()
-            setOnClickListener { click(); a.openTool("qtrack") }
+            setOnClickListener { click() }
             contentDescription = "qt_$titleKey"
         }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 16) }

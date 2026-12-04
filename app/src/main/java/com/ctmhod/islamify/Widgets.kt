@@ -337,10 +337,17 @@ object Widgets {
 
     private fun wirdView(c: Context): RemoteViews {
         val v = RemoteViews(c.packageName, R.layout.widget_wird)
-        val done = Store.qtGet(c, "read")
+        val on = Store.wirdEnabled(c)
         v.setTextViewText(R.id.ww_title, c.s("w_wird"))
-        v.setTextViewText(R.id.ww_pages, c.s("w_pages", c.dg(done), c.dg(WIRD_READ_CAP)))
-        v.setImageViewBitmap(R.id.ww_ring, ringBitmap(c, done, WIRD_READ_CAP))
+        if (on.size == 1 && on[0] == "read") {
+            val amt = Store.wirdAmt(c, "read"); val done = Store.qtGet(c, "read").coerceAtMost(amt)
+            v.setTextViewText(R.id.ww_pages, c.s("w_pages", c.dg(done), c.dg(amt)))
+            v.setImageViewBitmap(R.id.ww_ring, ringBitmap(c, done, amt))
+        } else {
+            val done = on.count { Store.qtGet(c, it) >= Store.wirdAmt(c, it) }
+            v.setTextViewText(R.id.ww_pages, c.s("w_types", c.dg(done), c.dg(on.size)))
+            v.setImageViewBitmap(R.id.ww_ring, ringBitmap(c, done, on.size.coerceAtLeast(1)))
+        }
         v.setTextViewText(R.id.ww_btn, c.s("w_continue"))
         val pi = open(c, 80, Intent(c, QuranActivity::class.java).putExtra("n", Store.qLastSurah(c)))
         v.setOnClickPendingIntent(R.id.ww_root, pi)

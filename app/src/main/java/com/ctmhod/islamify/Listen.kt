@@ -319,6 +319,7 @@ object ListenCtl {
             mp.setDataSource(src)
             mp.setOnPreparedListener {
                 it.start()
+                wirdSince = System.currentTimeMillis()
                 dbg(c, "playing", kind, moshafFor(c, rec))
                 // the bar was built while prepareAsync was in flight (play icon, no duration);
                 // rebuild it now that playback is actually on
@@ -398,7 +399,20 @@ object ListenCtl {
             .putString("dbg_listen_moshaf", moshaf).apply()
     }
 
+    private var wirdSince = 0L
+    /** Credit the playing time so far to today's listening wird and restart the clock. */
+    @Synchronized fun flushWird(c: android.content.Context) {
+        val t = wirdSince
+        if (t > 0) {
+            val now = System.currentTimeMillis()
+            Store.qtLisAddSec(c, ((now - t) / 1000).toInt().coerceIn(0, 6 * 3600))
+            wirdSince = if (playing()) now else 0L
+        } else if (playing()) wirdSince = System.currentTimeMillis()
+    }
+
     @Synchronized private fun releasePlayer() {
+        appCtx?.let { try { flushWird(it) } catch (e: Throwable) {} }
+        wirdSince = 0L
         try { player?.stop() } catch (e: Throwable) {}
         try { player?.release() } catch (e: Throwable) {}
         player = null; cur = null; curSrc = null
@@ -430,7 +444,7 @@ object ListenCtl {
     fun duration(): Int = try { durCache[curSrc] ?: (player?.duration ?: 0) } catch (e: Throwable) { 0 }
     @Synchronized fun togglePause() {
         val mp = player ?: return
-        try { if (mp.isPlaying) { mp.pause(); paused = true } else { mp.start(); paused = false } } catch (e: Throwable) {}
+        try { if (mp.isPlaying) { appCtx?.let { flushWird(it) }; mp.pause(); paused = true; wirdSince = 0L } else { mp.start(); paused = false; wirdSince = System.currentTimeMillis() } } catch (e: Throwable) {}
         appCtx?.let { ListenNotif.update(it) }
     }
 }

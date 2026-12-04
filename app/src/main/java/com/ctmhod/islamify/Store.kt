@@ -229,8 +229,27 @@ object Store {
         val key = "qt_" + k + "_" + dayKey(dayOff)
         prefs(c).edit().putInt(key, (qtGet(c, k, dayOff) + v).coerceAtMost(cap)).apply()
     }
-    fun qtDayDone(c: Context, dayOff: Int = 0) =
-        qtGet(c, "read", dayOff) >= 5 && qtGet(c, "mem", dayOff) >= 15 && qtGet(c, "rev", dayOff) >= 1 && qtGet(c, "lis", dayOff) >= 20
+    // flexible wird: each type (read pages, mem verses, rev juz, lis minutes) can be switched off and has its own daily amount
+    val WIRD_KEYS = listOf("read", "mem", "rev", "lis")
+    private fun wirdDef(k: String) = when (k) { "read" -> 5; "mem" -> 15; "rev" -> 1; else -> 20 }
+    fun wirdMax(k: String) = when (k) { "read" -> 100; "mem" -> 200; "rev" -> 30; else -> 600 }
+    fun wirdStep(k: String) = when (k) { "lis" -> 5; else -> 1 }
+    fun wirdOn(c: Context, k: String) = prefs(c).getBoolean("wird_on_$k", true)
+    fun setWirdOn(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("wird_on_$k", v).apply()
+    fun wirdAmt(c: Context, k: String) = prefs(c).getInt("wird_amt_$k", wirdDef(k)).coerceAtLeast(1)
+    fun setWirdAmt(c: Context, k: String, v: Int) = prefs(c).edit().putInt("wird_amt_$k", v.coerceIn(1, wirdMax(k))).apply()
+    fun wirdEnabled(c: Context) = WIRD_KEYS.filter { wirdOn(c, it) }
+    /** Listening time is credited in seconds and stored as whole minutes for today. */
+    fun qtLisAddSec(c: Context, sec: Int) {
+        if (sec <= 0) return
+        val k = "qt_lissec_" + dayKey()
+        val tot = prefs(c).getInt(k, 0) + sec
+        prefs(c).edit().putInt(k, tot).putInt("qt_lis_" + dayKey(), tot / 60).apply()
+    }
+    fun qtDayDone(c: Context, dayOff: Int = 0): Boolean {
+        val on = wirdEnabled(c)
+        return on.isNotEmpty() && on.all { qtGet(c, it, dayOff) >= wirdAmt(c, it) }
+    }
     fun qtStreak(c: Context): Int {
         var off = if (qtDayDone(c, 0)) 0 else 1
         var n = 0
