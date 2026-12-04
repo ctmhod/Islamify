@@ -119,6 +119,24 @@ adb shell dumpsys audio > "$SHOTS/dumpsys-audio.txt" 2>&1
 check "L6 playback on USAGE_MEDIA" grep -q 'usage=USAGE_MEDIA' "$SHOTS/dumpsys-audio.txt"
 check "L7 playback not on USAGE_ALARM" sh -c '! grep -q "usage=USAGE_ALARM" "$SHOTS/dumpsys-audio.txt"'
 s playing
+# media notification player: posted on the listen_media channel as a MediaStyle notification
+# with an active MediaSession, and the media buttons drive playback
+adb shell dumpsys notification --noredact > "$SHOTS/dumpsys-notif.txt" 2>&1
+check "L12 media notification posted" grep -q 'listen_media' "$SHOTS/dumpsys-notif.txt"
+check "L13 notification is MediaStyle" grep -q 'MediaStyle' "$SHOTS/dumpsys-notif.txt"
+adb shell dumpsys media_session > "$SHOTS/dumpsys-session.txt" 2>&1
+check "L14 media session active and playing" sh -c "grep -A25 'Islamify' $SHOTS/dumpsys-session.txt | grep -q 'state=3'"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2; s notification-shade
+adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
+adb shell cmd media_session dispatch pause >/dev/null 2>&1; sleep 2
+adb shell dumpsys media_session > "$SHOTS/dumpsys-session-paused.txt" 2>&1
+check "L15 media button pause pauses the player" sh -c "grep -A25 'Islamify' $SHOTS/dumpsys-session-paused.txt | grep -q 'state=2'"
+adb shell cmd media_session dispatch play >/dev/null 2>&1; sleep 2
+adb shell dumpsys media_session > "$SHOTS/dumpsys-session-resumed.txt" 2>&1
+check "L16 media button play resumes the player" sh -c "grep -A25 'Islamify' $SHOTS/dumpsys-session-resumed.txt | grep -q 'state=3'"
+adb shell cmd media_session dispatch next >/dev/null 2>&1; sleep 4
+adb shell dumpsys media_session > "$SHOTS/dumpsys-session-next.txt" 2>&1
+check "L17 next button advances the surah" sh -c "grep -A25 'Islamify' $SHOTS/dumpsys-session-next.txt | grep -qi 'Al-Baqara'"
 
 # download surah 112 (a few seconds of audio; early surahs are far too large for CI):
 # the file lands on disk and the row icon flips to the done state
