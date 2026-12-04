@@ -94,6 +94,7 @@ nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 tool_back() { tap_desc tools_back; sleep 1; }
 
+gswipe() { adb shell input swipe 160 520 160 180; sleep 1; }
 no_text() { dump; ! grep -q "$1" /tmp/ui.xml; }
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
 fresh
@@ -102,7 +103,7 @@ tap_desc tab_tools; sleep 2
 tap_row "Quran tracker"; sleep 2
 s qtrack-all
 check "W1 all four types shown" has_text "Memorization"
-check "W2 listening shown" has_text "Listening"
+gswipe; check "W2 listening shown" has_text "Listening"; adb shell input swipe 160 180 160 520; sleep 1
 check "W3 edit button" has_text "Edit wird"
 tap_desc qt_edit; sleep 2
 s edit-sheet

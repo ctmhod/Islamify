@@ -30,16 +30,17 @@ class QuranTrackerPage(val a: MainActivity) {
         Sheet.open(a, a.s("qt_edit")) { sheet, close ->
             sheet.addView(a.text(a.s("qt_edit_sub"), 14f, R.color.text_dim), a.lp(bottom = 14))
             val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            sheet.addView(box)
+            sheet.addView(Sheet.scroll(a, box, 400))
             fun build() {
                 box.removeAllViews()
                 for (k in Store.WIRD_KEYS) {
                     val on = Store.wirdOn(a, k)
-                    val r = LinearLayout(a).apply {
-                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    val card = LinearLayout(a).apply {
+                        orientation = LinearLayout.VERTICAL
                         background = a.rounded(a.col(R.color.surface_soft), 22)
                         setPadding(a.dp(14), a.dp(10), a.dp(14), a.dp(10))
                     }
+                    val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                     val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 14) }
                     badge.addView(a.icon(icons[k]!!, R.color.title_text, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
                     r.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
@@ -47,21 +48,24 @@ class QuranTrackerPage(val a: MainActivity) {
                     t.addView(a.text(a.s(titles[k]!!), 15f, R.color.text, 2))
                     t.addView(a.text(a.s("qt_by_$k"), 12f, R.color.text_dim), a.lp(top = 2))
                     r.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(10); marginEnd = a.dp(6) })
+                    val pill = a.settingsPill(on)
+                    pill.isClickable = true; pill.contentDescription = "wird_${k}_switch"
+                    pill.setOnClickListener { Store.setWirdOn(a, k, !on); build() }
+                    r.addView(pill, LinearLayout.LayoutParams(a.dp(56), a.dp(32)).apply { marginStart = a.dp(10) })
+                    card.addView(r)
                     if (on) {
                         fun stepBtn(label: String, d: Int) = a.text(label, 20f, R.color.title_text, 2).apply {
                             gravity = Gravity.CENTER; background = a.rounded(a.col(R.color.nav_sel), 16); pressable()
                             setOnClickListener { Store.setWirdAmt(a, k, Store.wirdAmt(a, k) + d * Store.wirdStep(k)); build() }
                             contentDescription = "wird_${k}_" + (if (d > 0) "plus" else "minus")
                         }
-                        r.addView(stepBtn("+", 1), LinearLayout.LayoutParams(a.dp(32), a.dp(32)))
-                        r.addView(a.text(a.dg(Store.wirdAmt(a, k)) + " " + a.s("qt_unit_$k"), 14f, R.color.title_text, 2).apply { gravity = Gravity.CENTER; minWidth = a.dp(58) })
-                        r.addView(stepBtn("\u2212", -1), LinearLayout.LayoutParams(a.dp(32), a.dp(32)))
+                        val st = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                        st.addView(stepBtn("\u2212", -1), LinearLayout.LayoutParams(a.dp(36), a.dp(36)))
+                        st.addView(a.text(a.dg(Store.wirdAmt(a, k)) + " " + a.s("qt_unit_$k"), 15f, R.color.title_text, 2).apply { gravity = Gravity.CENTER; minWidth = a.dp(90) })
+                        st.addView(stepBtn("+", 1), LinearLayout.LayoutParams(a.dp(36), a.dp(36)))
+                        card.addView(st, a.lp(top = 8))
                     }
-                    val pill = a.settingsPill(on)
-                    pill.isClickable = true; pill.contentDescription = "wird_${k}_switch"
-                    pill.setOnClickListener { Store.setWirdOn(a, k, !on); build() }
-                    r.addView(pill, LinearLayout.LayoutParams(a.dp(56), a.dp(32)).apply { marginStart = a.dp(10) })
-                    box.addView(r, a.lp(bottom = 10))
+                    box.addView(card, a.lp(bottom = 10))
                 }
             }
             build()
