@@ -586,7 +586,7 @@ class SettingsPage(private val a: MainActivity) {
                     val assets = j.getJSONArray("assets")
                     for (i in 0 until assets.length()) {
                         val x = assets.getJSONObject(i)
-                        if (x.getString("name").let { it.endsWith(".apk") && it.contains("universal") }) apk = x.getString("browser_download_url")
+                        if (x.getString("name").let { it.endsWith(".apk") && it.contains(if (isLite()) "lite" else "universal") }) apk = x.getString("browser_download_url")
                     }
                 } catch (e: java.io.IOException) {
                     // GitHub's API has a low anonymous rate limit. Fall back to the release page redirect.
@@ -596,7 +596,7 @@ class SettingsPage(private val a: MainActivity) {
                     val t = loc.substringAfterLast("/tag/", "")
                     if (t.isEmpty()) throw e
                     tag = t.trimStart('v', 'V'); page = loc
-                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag-universal.apk"
+                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag-${if (isLite()) "lite" else "universal"}.apk"
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
@@ -686,6 +686,8 @@ class SettingsPage(private val a: MainActivity) {
             Toast.makeText(a, a.s("install_fail"), Toast.LENGTH_LONG).show()
         }
     }
+
+    private fun isLite() = Store.isLite(a)
 
     private fun upToDate() = Sheet.message(a, a.s("check_updates"), a.s("latest"), listOf(a.s("close") to {}))
 
