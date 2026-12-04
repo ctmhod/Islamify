@@ -1,0 +1,2 @@
+- Adhkar screen: the theme (moon) button moved to the top corner like the Quran reader. Share moved to the bottom corner where the moon was, and a new Copy button copies the dhikr text.
+- Fixed Check for updates always offering an update. Lite was numbered one version behind the full app, so it always saw a newer release. Lite now matches the app version and downloads the Lite APK when it updates.

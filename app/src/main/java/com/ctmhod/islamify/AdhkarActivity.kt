@@ -54,7 +54,10 @@ class AdhkarActivity : BaseActivity() {
         back.rotationY = if (resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 180f else 0f
         back.setOnClickListener { finish() }
         top.addView(back)
-        top.addView(ui.text(s(type), 24f, R.color.title_text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        top.addView(ui.text(s(type), 24f, R.color.title_text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14); marginEnd = dp(14) })
+        val mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface, R.color.title_text, 44)
+        mode.setOnClickListener { tempDark = !effDark; recreate() }
+        top.addView(mode)
         root.addView(top)
 
         pager = ViewPager2(this)
@@ -142,7 +145,7 @@ class AdhkarActivity : BaseActivity() {
         var counter: TextView? = null
         var bar: ProgressBar? = null
         var share: View? = null
-        var mode: View? = null
+        var copy: View? = null
         var doneTitle: TextView? = null
         var doneSub: TextView? = null
     }
@@ -219,12 +222,11 @@ class AdhkarActivity : BaseActivity() {
                 }
                 card.addView(h.bar, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(12) })
                 val row = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                h.share = circleButton(ui, R.drawable.ic_share, R.color.surface_soft, R.color.title_text, 44)
-                row.addView(h.share)
+                h.copy = circleButton(ui, R.drawable.ic_copy, R.color.surface_soft, R.color.title_text, 44)
+                row.addView(h.copy)
                 row.addView(ui.text(s("tap_hint"), 13f, R.color.text_dim).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, -2, 1f))
-                h.mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface_soft, R.color.title_text, 44)
-                h.mode!!.setOnClickListener { tempDark = !effDark; recreate() }
-                row.addView(h.mode, LinearLayout.LayoutParams(dp(44), dp(44)))
+                h.share = circleButton(ui, R.drawable.ic_share, R.color.surface_soft, R.color.title_text, 44)
+                row.addView(h.share, LinearLayout.LayoutParams(dp(44), dp(44)))
                 card.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
             } else {
                 card.gravity = Gravity.CENTER
@@ -299,6 +301,15 @@ class AdhkarActivity : BaseActivity() {
             val cardV = (h.v as ViewGroup).getChildAt(2) as ViewGroup
             cardV.setOnClickListener(tap)
             cardV.getChildAt(1).setOnClickListener(tap)
+            h.copy!!.setOnClickListener {
+                val body = if (d.surah > 0) {
+                    val sur = Quran.surahs(this@AdhkarActivity).first { it.n == d.surah }
+                    "\u0633\u0648\u0631\u0629 " + sur.ar + "\n" + Quran.ayahs(this@AdhkarActivity, d.surah).joinToString(" ")
+                } else d.ar
+                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Islamify", body))
+                android.widget.Toast.makeText(this@AdhkarActivity, s("copied"), android.widget.Toast.LENGTH_SHORT).show()
+            }
             h.share!!.setOnClickListener {
                 val body = if (d.surah > 0) {
                     val sur = Quran.surahs(this@AdhkarActivity).first { it.n == d.surah }
