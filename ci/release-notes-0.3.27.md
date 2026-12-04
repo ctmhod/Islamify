@@ -1,0 +1,3 @@
+- New: a flexible daily wird. In the Quran tracker, tap "Edit wird" to turn memorization, review, reading and listening on or off and set the amount of each (for example reading only, 5 pages a day).
+- Only the types you turn on appear. Tapping one opens exactly that wird: reading opens the Quran at your last surah and counts pages as you scroll, listening opens the Listen page and counts your listening minutes, and memorization and review open the reader with a Done button.
+- The streak and the Today's wird widget now follow the types you chose. The defaults are unchanged (5 pages, 15 verses, 1 juz, 20 minutes).

@@ -198,6 +198,44 @@ class QuranActivity : BaseActivity() {
         sv.addView(body, FrameLayout.LayoutParams(-1, -2))
         val card = FrameLayout(ui).apply { background = ui.rounded(ui.col(R.color.surface), 28) }
         card.addView(sv, FrameLayout.LayoutParams(-1, -1))
+        // opened from the daily wird: a bar with today's progress; reading counts pages as the surah is scrolled,
+        // memorization and review have a Done button
+        val wk = intent.getStringExtra("wird")
+        if (wk != null && Store.wirdOn(this, wk)) {
+            val amt = Store.wirdAmt(this, wk)
+            val bar = LinearLayout(ui).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = ui.rounded(ui.col(R.color.card_b), 22)
+                setPadding(dp(16), dp(10), dp(12), dp(10))
+            }
+            val label = ui.text("", 14f, R.color.on_accent, 2)
+            bar.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+            val names = mapOf("read" to "qt_read", "mem" to "qt_mem", "rev" to "qt_review")
+            fun refreshBar() {
+                val cur = Store.qtGet(this, wk).coerceAtMost(amt)
+                label.text = s("qt_today_wird", s(names[wk] ?: "qt_read")) + "  -  " + s("qt_amt_v", dg(cur), dg(amt), s("qt_unit_$wk"))
+            }
+            refreshBar()
+            if (wk == "read") {
+                val pagesInSurah = (sur.count / 10.3f).coerceAtLeast(0.3f)
+                var awarded = 0
+                fun check() {
+                    val range = body.height - sv.height
+                    val frac = if (range <= 0) 1f else (sv.scrollY.toFloat() / range).coerceIn(0f, 1f)
+                    val target = if (frac >= 0.97f) Math.ceil(pagesInSurah.toDouble()).toInt().coerceAtLeast(1) else Math.round(frac * pagesInSurah)
+                    if (target > awarded) { Store.qtAdd(this, "read", target - awarded, amt); awarded = target; refreshBar() }
+                    if (frac >= 0.97f && n < 114) Store.setQLastSurah(this, n + 1)
+                }
+                sv.viewTreeObserver.addOnScrollChangedListener { check() }
+                sv.post { check() }
+            } else {
+                bar.addView(Sheet.button(this, s("qt_done_btn"), true) {
+                    Store.qtAdd(this, wk, amt, amt); refreshBar()
+                    android.widget.Toast.makeText(this, s("qt_done_msg"), android.widget.Toast.LENGTH_SHORT).show()
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+            }
+            root.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(14); marginEnd = dp(14); topMargin = dp(2); bottomMargin = dp(6) })
+        }
         root.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4)
             // Lift the card's bottom edge a touch so it clears the gesture bar
