@@ -1,2 +1,3 @@
 - Player: the repeat button is clearer (lime when on, centered icon, repeat-one icon with the 1 inside the arrows), and the progress bar dot is no longer cut off at either end.
 - Lite: Check for updates no longer offers an update when you are already on the latest (Lite's built-in version number was out of date).
+- Tools tab icon: four rounded tiles.
