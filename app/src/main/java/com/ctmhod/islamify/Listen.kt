@@ -130,7 +130,7 @@ class ListenPage(val a: MainActivity) {
             progressDrawable = androidx.core.content.ContextCompat.getDrawable(a, R.drawable.player_seek)
             thumb = androidx.core.content.ContextCompat.getDrawable(a, R.drawable.player_thumb)
             splitTrack = false
-            setPadding(0, 0, 0, 0)
+            setPadding(a.dp(6), 0, a.dp(6), 0) // room for the whole thumb at both ends
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: android.widget.SeekBar, prog: Int, fromUser: Boolean) { if (fromUser) elapsed.text = fmt(prog) }
@@ -139,7 +139,7 @@ class ListenPage(val a: MainActivity) {
             })
         }
         card.addView(seek, a.lp(top = 18))
-        val times = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+        val times = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding(a.dp(6), 0, a.dp(6), 0) }
         times.addView(elapsed)
         times.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
         times.addView(total)
