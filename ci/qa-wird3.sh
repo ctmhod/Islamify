@@ -260,6 +260,15 @@ tap_desc qt_qt_read; sleep 2; s J6-ar-ticked
 check "J6 Arabic tick stays on tracker and is ticked" test "$(nchk)" = 1
 check "J7 no crash" nocrash
 
+tabbottom() { dump; python3 - <<'PY2'
+import re
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+m=re.search(r'content-desc="tabbar"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+print(m.group(4) if m else 0)
+PY2
+}
+scen K0-full-tabbar $PKG en ""
+FULLB=$(tabbottom); echo "full tabbar bottom $FULLB of $SH"
 echo "== K. Lite"
 adb install -r lite/build/outputs/apk/debug/lite-debug.apk | tee -a "$SHOTS/results.txt"
 adb shell monkey -p $PKGL -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; adb shell am force-stop $PKGL
@@ -267,5 +276,8 @@ scen K1-lite $PKGL en ""
 check "K1 Lite opens its normal tabs (no tools tab, tracker not part of Lite)" has_text "Adhkar"
 check "K2 Lite has no tools tab" no_text "Tools"
 check "K3 Lite no crash" nocrash
+LITEB=$(tabbottom); echo "lite tabbar bottom $LITEB (full $FULLB)"; s K4-lite-tabbar
+check "K4 Lite tab bar sits lower than Full's" test "$LITEB" -gt "$FULLB"
+check "K5 Lite tab bar still on screen" test "$LITEB" -le "$SH"
 grep -c '^FAIL' "$SHOTS/results.txt" | sed 's/^/FAILS: /'
 ! grep -q '^FAIL' "$SHOTS/results.txt"
