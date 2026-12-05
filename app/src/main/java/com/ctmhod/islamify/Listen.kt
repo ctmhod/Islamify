@@ -2,9 +2,11 @@ package com.ctmhod.islamify
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import org.json.JSONObject
@@ -107,11 +109,16 @@ class ListenPage(val a: MainActivity) {
         head.addView(names, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
         // repeat cycles off -> surah -> whole list; no stop button (his call: play/pause is enough)
         val rep = Store.listenRepeat(a)
-        val repBtn = circleButton(a, R.drawable.ic_repeat, R.color.psoft, if (rep == 0) R.color.wcard_dim else R.color.wchip, 32)
-        if (rep == 1) (repBtn as FrameLayout).addView(a.text(a.dg(1), 9f, R.color.wchip, 2), FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        // off: soft chip with a dim icon; on: lime chip with a dark icon. Mode "surah" uses the repeat-one icon (the 1 sits inside the arrows).
+        val repBtn = FrameLayout(a).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (rep == 0) R.color.psoft else R.color.wchip)) }
+            addView(ImageView(a).apply { setImageResource(if (rep == 1) R.drawable.ic_repeat_one else R.drawable.ic_repeat); setColorFilter(a.col(if (rep == 0) R.color.wcard_dim else R.color.wchip_ink)) },
+                FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
+            pressable()
+        }
         repBtn.contentDescription = "ln_repeat"
         repBtn.setOnClickListener { Store.setListenRepeat(a, (Store.listenRepeat(a) + 1) % 3); a.openTool("listen") }
-        head.addView(repBtn, LinearLayout.LayoutParams(a.dp(32), a.dp(32)).apply { marginStart = a.dp(12) })
+        head.addView(repBtn, LinearLayout.LayoutParams(a.dp(36), a.dp(36)).apply { marginStart = a.dp(12) })
         card.addView(head)
         // slim seek with lime progress and a small thumb; times sit under the bar ends
         val elapsed = a.text(fmt(ListenCtl.position()), 11f, R.color.wcard_dim).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
@@ -123,7 +130,7 @@ class ListenPage(val a: MainActivity) {
             progressDrawable = androidx.core.content.ContextCompat.getDrawable(a, R.drawable.player_seek)
             thumb = androidx.core.content.ContextCompat.getDrawable(a, R.drawable.player_thumb)
             splitTrack = false
-            setPadding(0, 0, 0, 0)
+            setPadding(a.dp(6), 0, a.dp(6), 0) // room for the whole thumb at both ends
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: android.widget.SeekBar, prog: Int, fromUser: Boolean) { if (fromUser) elapsed.text = fmt(prog) }
@@ -132,7 +139,7 @@ class ListenPage(val a: MainActivity) {
             })
         }
         card.addView(seek, a.lp(top = 18))
-        val times = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+        val times = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding(a.dp(6), 0, a.dp(6), 0) }
         times.addView(elapsed)
         times.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
         times.addView(total)
