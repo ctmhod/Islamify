@@ -110,7 +110,10 @@ class QuranActivity : BaseActivity() {
     companion object {
         // Temporary real-theme reading toggle for this screen only; never stored, reset on close.
         var tempDark: Boolean? = null
+        // Scroll offset carried across the recreate() the mode toggle triggers
+        var keepScroll: Int = -1
     }
+    private var svRef: ScrollView? = null
 
     override fun onDestroy() {
         if (isFinishing) tempDark = null
@@ -153,7 +156,8 @@ class QuranActivity : BaseActivity() {
         tcol.addView(ui.text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }, ui.lp(top = 2))
         top.addView(tcol, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply { marginStart = dp(52); marginEnd = dp(52) })
         val mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface, R.color.title_text, 44)
-        mode.setOnClickListener { tempDark = !effDark; recreate() }
+        mode.contentDescription = "reader_mode"
+        mode.setOnClickListener { keepScroll = svRef?.scrollY ?: -1; android.util.Log.i("QuranScroll", "save $keepScroll"); tempDark = !effDark; recreate() }
         top.addView(mode, FrameLayout.LayoutParams(bs, bs, Gravity.END or Gravity.CENTER_VERTICAL))
         root.addView(top)
 
@@ -195,6 +199,7 @@ class QuranActivity : BaseActivity() {
             clipToPadding = false; isVerticalScrollBarEnabled = false
             isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(56))
         }
+        svRef = sv
         sv.addView(body, FrameLayout.LayoutParams(-1, -2))
         val card = FrameLayout(ui).apply { background = ui.rounded(ui.col(R.color.surface), 28) }
         card.addView(sv, FrameLayout.LayoutParams(-1, -1))
@@ -242,6 +247,18 @@ class QuranActivity : BaseActivity() {
             bottomMargin = dp(28)
         })
         setContentView(root)
+        val want = keepScroll
+        keepScroll = -1
+        if (want > 0) {
+            sv.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    if (body.height <= 0 || sv.height <= 0) return
+                    sv.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                    sv.scrollTo(0, want)
+                    android.util.Log.i("QuranScroll", "restore $want actual ${sv.scrollY}")
+                }
+            })
+        }
     }
 }
 
