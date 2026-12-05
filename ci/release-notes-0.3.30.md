@@ -1,0 +1,1 @@
+- Quran reader: switching between light and dark reading mode keeps your place instead of jumping back to the start of the surah.
