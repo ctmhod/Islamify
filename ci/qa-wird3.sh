@@ -95,9 +95,9 @@ nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 tool_back() { tap_desc tools_back; sleep 1; }
 
-gswipe() { adb shell input swipe 160 520 160 180; sleep 1; }
+gswipe() { adb shell input swipe 160 520 160 180 400; sleep 1.5; }
 no_text() { dump; ! grep -q "$1" /tmp/ui.xml; }
-gswipe() { adb shell input swipe 160 520 160 180; sleep 1; }
+gswipe() { adb shell input swipe 160 520 160 180 400; sleep 1.5; }
 no_text() { dump; ! grep -q "$1" /tmp/ui.xml; }
 D0=$(adb shell date +%Y%m%d | tr -d '\r')
 D1=$(python3 -c "import datetime as d;print((d.datetime.strptime('$D0','%Y%m%d')-d.timedelta(1)).strftime('%Y%m%d'))")
@@ -191,7 +191,19 @@ scen F4-streak-reading-only $PKG en "$ONLYREAD$(qt read $D1 5)$(qt read $D2 5)"
 check "F4 reading-only streak counts past days against the current setting" grep -q "2 days" /tmp/ui.xml
 
 echo "== G. tap = tick, never opens anything"
-nchk() { dump; grep -o 'content-desc="wird_check_on"' /tmp/ui.xml | wc -l; }
+nchk() { adb shell run-as $PKG cat shared_prefs/islamify.xml > /tmp/p.xml; python3 - "$D0" <<'PY3'
+import re,sys
+x=open('/tmp/p.xml',encoding='utf-8',errors='ignore').read(); d=sys.argv[1]
+amt={'read':5,'mem':15,'rev':1,'lis':20}; n=0
+for k in amt:
+    m=re.search(r'name="wird_amt_%s" value="(\d+)"'%k,x); a=int(m.group(1)) if m else amt[k]
+    o=re.search(r'name="wird_on_%s" value="(\w+)"'%k,x)
+    if o and o.group(1)=='false': continue
+    m=re.search(r'name="qt_%s_%s" value="(\d+)"'%(k,d),x)
+    if m and int(m.group(1))>=a: n+=1
+print(n)
+PY3
+}
 scen G0 $PKG en ""
 check "G0 nothing ticked at start" test "$(nchk)" = 0
 tap_desc qt_qt_read; sleep 2; s G1-read-ticked
@@ -203,12 +215,12 @@ tap_desc qt_qt_read; sleep 2; s G4-read-unticked
 check "G4 tapping again unticks it" test "$(nchk)" = 0
 gswipe; tap_desc qt_qt_mem; sleep 2
 check "G5 Memorization tick stays on tracker" has_text "Edit wird"
-tap_desc qt_qt_review; sleep 2
+gswipe; tap_desc qt_qt_review; sleep 2
 check "G6 Review tick stays on tracker" has_text "Edit wird"
-tap_desc qt_qt_listen; sleep 2; s G7-listen-ticked
+gswipe; gswipe; tap_desc qt_qt_listen; sleep 2; s G7-listen-ticked
 check "G7 Listening tick stays on tracker, not the Listen page" no_text "Listen to the Quran"
 check "G8 three ticked" test "$(nchk)" = 3
-tap_desc qt_qt_listen; sleep 2
+gswipe; gswipe; tap_desc qt_qt_listen; sleep 2
 check "G9 listening untick" test "$(nchk)" = 2
 check "G10 no crash" nocrash
 echo "== G2. all ticked completes the day and the streak"
