@@ -90,7 +90,7 @@ qa_listen() { adb shell am start -n $PKG/.MainActivity --es qa_listen "$1" >/dev
 for L in en ar; do
   seed $L
   tap_desc tab_tools; sleep 1
-  for i in 1 2 3 4 5 6; do tap_desc tools_listen && break; tap_text "Listen to the Quran" && break; tap_text "استمع" && break; sc_dn; done; sleep 2
+  for i in 1 2 3 4 5 6; do tap_desc tool_listen && break; tap_text "Listen to the Quran" && break; tap_text "الاستماع للقرآن" && break; sc_dn; done; sleep 2
   tap_desc ln_surah_1; sleep 4
   qa_listen pause; sleep 1
   adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) >/dev/null; sleep 1
