@@ -2,6 +2,7 @@
 SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"
 F=com.ctmhod.islamify; L=com.ctmhod.islamify.lite
 dump() { adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
+adb root >/dev/null 2>&1; sleep 3
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk >/dev/null
 adb install -r lite/build/outputs/apk/debug/lite-debug.apk >/dev/null
 for P in $F $L; do adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; adb shell am force-stop $P; done
