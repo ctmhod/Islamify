@@ -2,9 +2,13 @@ package com.ctmhod.islamify
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import org.json.JSONObject
@@ -107,11 +111,24 @@ class ListenPage(val a: MainActivity) {
         head.addView(names, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
         // repeat cycles off -> surah -> whole list; no stop button (his call: play/pause is enough)
         val rep = Store.listenRepeat(a)
-        val repBtn = circleButton(a, R.drawable.ic_repeat, R.color.psoft, if (rep == 0) R.color.wcard_dim else R.color.wchip, 32)
-        if (rep == 1) (repBtn as FrameLayout).addView(a.text(a.dg(1), 9f, R.color.wchip, 2), FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        // off: soft chip with a dim icon; on: lime chip with a dark icon. Mode "surah" adds a small dark "1" badge in the corner.
+        val repBtn = FrameLayout(a).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (rep == 0) R.color.psoft else R.color.wchip)) }
+            addView(ImageView(a).apply { setImageResource(R.drawable.ic_repeat); setColorFilter(a.col(if (rep == 0) R.color.wcard_dim else R.color.wchip_ink)) },
+                FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
+            if (rep == 1) {
+                val badge = TextView(a).apply {
+                    text = a.dg(1); setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f); setTextColor(a.col(R.color.wchip))
+                    typeface = Fonts.bold(a); includeFontPadding = false; gravity = Gravity.CENTER
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(R.color.wchip_ink)) }
+                }
+                addView(badge, FrameLayout.LayoutParams(a.dp(14), a.dp(14), Gravity.TOP or Gravity.END))
+            }
+            pressable()
+        }
         repBtn.contentDescription = "ln_repeat"
         repBtn.setOnClickListener { Store.setListenRepeat(a, (Store.listenRepeat(a) + 1) % 3); a.openTool("listen") }
-        head.addView(repBtn, LinearLayout.LayoutParams(a.dp(32), a.dp(32)).apply { marginStart = a.dp(12) })
+        head.addView(repBtn, LinearLayout.LayoutParams(a.dp(36), a.dp(36)).apply { marginStart = a.dp(12) })
         card.addView(head)
         // slim seek with lime progress and a small thumb; times sit under the bar ends
         val elapsed = a.text(fmt(ListenCtl.position()), 11f, R.color.wcard_dim).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
