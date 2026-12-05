@@ -94,9 +94,9 @@ for L in en ar; do
   tap_desc ln_surah_1; sleep 4
   qa_listen pause; sleep 1
   adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) >/dev/null; sleep 1
-  s $L-repeat-off
-  tap_desc ln_repeat; sleep 2; s $L-repeat-surah
-  tap_desc ln_repeat; sleep 2; s $L-repeat-all
+  s $L-repeat-A
+  tap_desc ln_repeat; sleep 2; s $L-repeat-B
+  tap_desc ln_repeat; sleep 2; s $L-repeat-C
   tap_desc ln_repeat; sleep 1
 done
 echo "done"
