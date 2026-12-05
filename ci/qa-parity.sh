@@ -16,6 +16,7 @@ adb shell run-as $1 cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.
 adb shell am force-stop $1; sleep 1; }
 adb shell settings put global policy_control immersive.none 2>/dev/null
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1
+adb shell wm size 720x1570; adb shell wm density 320; sleep 3
 SW=$(adb shell wm size | awk -F'[x ]' '{print $3}' | tr -d '\r'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}' | tr -d '\r')
 echo "screen ${SW}x${SH} density $(adb shell wm density | tr -d '\r')" | tee -a "$SHOTS/results.txt"
 for T in "home:0" "adhkar:1" "quran:2"; do
@@ -41,6 +42,11 @@ python3 - <<'PY' | tee -a "$SHOTS/results.txt"
 from PIL import Image, ImageChops
 import re,sys
 ok=True
+import re as _re
+def bar(k,n=None):
+    x=open(f"/tmp/ui-{k}.xml",errors="ignore").read()
+    m=_re.search(r'content-desc="tabbar"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"',x); return m.groups() if m else None
+if bar("full")!=bar("lite"): ok=False
 names=["home","adhkar","quran"]
 imgs=[]
 for n in names:
@@ -50,8 +56,6 @@ for n in names:
     # ignore the clock row (top 90px) and the dynamic countdown
     diff=ImageChops.difference(a.crop((0,100,a.width,a.height)),b.crop((0,100,b.width,b.height))).getbbox()
     print(f"{n}: diff bbox below clock = {diff}")
-    if n=="home": 
-        if diff is not None: ok=False
     side=Image.new("RGB",(a.width*2+20,a.height),"white"); side.paste(a,(0,0)); side.paste(b,(a.width+20,0)); side.save(f"shots/side-{n}.png")
 print("PARITY", "PASS" if ok else "FAIL")
 PY

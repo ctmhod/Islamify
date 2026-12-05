@@ -50,7 +50,10 @@ fun Context.text(s: String, sp: Float, colorRes: Int, weight: Int = 0): TextView
 fun AppCompatActivity.edgePad(root: View) {
     androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
         val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-        v.setPadding(i.left, i.top, i.right, i.bottom)
+        // Bottom: only a tappable nav bar (3-button) takes space; the gesture pill never does,
+        // so both flavors place the tab bar the same distance above the screen edge.
+        val bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.tappableElement()).bottom
+        v.setPadding(i.left, i.top, i.right, bottom)
         androidx.core.view.WindowInsetsCompat.CONSUMED
     }
 }
