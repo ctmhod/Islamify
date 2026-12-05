@@ -1,0 +1,3 @@
+- The daily wird is now a plain checklist. Tap a row to tick it, tap again to untick. Nothing opens and nothing is counted automatically, so reading, memorization, review and listening are ticked by you.
+- You can still choose which types appear and their amount from "Edit wird". The streak and widget follow your ticks.
+- Lite: the bottom tab bar sits lower, closer to the gesture line, like the full app looked before.
