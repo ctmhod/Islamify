@@ -3,12 +3,10 @@ package com.ctmhod.islamify
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.graphics.drawable.GradientDrawable
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.TextView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import org.json.JSONObject
@@ -111,19 +109,11 @@ class ListenPage(val a: MainActivity) {
         head.addView(names, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
         // repeat cycles off -> surah -> whole list; no stop button (his call: play/pause is enough)
         val rep = Store.listenRepeat(a)
-        // off: soft chip with a dim icon; on: lime chip with a dark icon. Mode "surah" adds a small dark "1" badge in the corner.
+        // off: soft chip with a dim icon; on: lime chip with a dark icon. Mode "surah" uses the repeat-one icon (the 1 sits inside the arrows).
         val repBtn = FrameLayout(a).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(if (rep == 0) R.color.psoft else R.color.wchip)) }
-            addView(ImageView(a).apply { setImageResource(R.drawable.ic_repeat); setColorFilter(a.col(if (rep == 0) R.color.wcard_dim else R.color.wchip_ink)) },
-                FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
-            if (rep == 1) {
-                val badge = TextView(a).apply {
-                    text = a.dg(1); setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f); setTextColor(a.col(R.color.wchip))
-                    typeface = Fonts.bold(a); includeFontPadding = false; gravity = Gravity.CENTER
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(a.col(R.color.wchip_ink)) }
-                }
-                addView(badge, FrameLayout.LayoutParams(a.dp(14), a.dp(14), Gravity.TOP or Gravity.END))
-            }
+            addView(ImageView(a).apply { setImageResource(if (rep == 1) R.drawable.ic_repeat_one else R.drawable.ic_repeat); setColorFilter(a.col(if (rep == 0) R.color.wcard_dim else R.color.wchip_ink)) },
+                FrameLayout.LayoutParams(a.dp(22), a.dp(22), Gravity.CENTER))
             pressable()
         }
         repBtn.contentDescription = "ln_repeat"
