@@ -1,0 +1,1 @@
+- Wird review is counted in pages instead of juz (default 5 pages, up to 100). An amount you had saved in juz is converted at 20 pages per juz.
