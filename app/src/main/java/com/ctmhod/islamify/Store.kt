@@ -230,15 +230,24 @@ object Store {
         val key = "qt_" + k + "_" + dayKey(dayOff)
         prefs(c).edit().putInt(key, (qtGet(c, k, dayOff) + v).coerceAtMost(cap)).apply()
     }
-    // flexible wird: each type (read pages, mem verses, rev juz, lis minutes) can be switched off and has its own daily amount
+    // flexible wird: each type (read pages, mem verses, rev pages, lis minutes) can be switched off and has its own daily amount
     val WIRD_KEYS = listOf("read", "mem", "rev", "lis")
-    private fun wirdDef(k: String) = when (k) { "read" -> 5; "mem" -> 15; "rev" -> 1; else -> 20 }
-    fun wirdMax(k: String) = when (k) { "read" -> 100; "mem" -> 200; "rev" -> 30; else -> 600 }
+    private fun wirdDef(k: String) = when (k) { "read" -> 5; "mem" -> 15; "rev" -> 5; else -> 20 }
+    fun wirdMax(k: String) = when (k) { "read" -> 100; "mem" -> 200; "rev" -> 100; else -> 600 }
     fun wirdStep(k: String) = when (k) { "lis" -> 5; else -> 1 }
     fun wirdOn(c: Context, k: String) = prefs(c).getBoolean("wird_on_$k", true)
     fun setWirdOn(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("wird_on_$k", v).apply()
-    fun wirdAmt(c: Context, k: String) = prefs(c).getInt("wird_amt_$k", wirdDef(k)).coerceIn(1, wirdMax(k))
-    fun setWirdAmt(c: Context, k: String, v: Int) = prefs(c).edit().putInt("wird_amt_$k", v.coerceIn(1, wirdMax(k))).apply()
+    // review used to be counted in juz under "wird_amt_rev"; it is pages now under "wird_amt_rev_p" (1 juz = 20 pages)
+    private fun amtKey(k: String) = if (k == "rev") "wird_amt_rev_p" else "wird_amt_$k"
+    fun wirdAmt(c: Context, k: String): Int {
+        val p = prefs(c)
+        if (k == "rev" && !p.contains("wird_amt_rev_p") && p.contains("wird_amt_rev")) {
+            val m = (p.getInt("wird_amt_rev", 1).coerceAtLeast(1) * 20).coerceIn(1, wirdMax(k))
+            p.edit().putInt("wird_amt_rev_p", m).apply()
+        }
+        return p.getInt(amtKey(k), wirdDef(k)).coerceIn(1, wirdMax(k))
+    }
+    fun setWirdAmt(c: Context, k: String, v: Int) = prefs(c).edit().putInt(amtKey(k), v.coerceIn(1, wirdMax(k))).apply()
     fun wirdEnabled(c: Context) = WIRD_KEYS.filter { wirdOn(c, it) }
     /** Listening time is credited in seconds and stored as whole minutes for today. */
     fun qtLisAddSec(c: Context, sec: Int) {
