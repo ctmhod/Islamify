@@ -119,7 +119,7 @@ class MainActivity : BaseActivity() {
         // The bar floats a touch higher above the gesture bar, and page content stops at
         // the bar's bottom edge, so the strip under it stays clean background (scrolled
         // content only ever shows through the bar's glass, never bare below it).
-        val barLift = dp(20)
+        val barLift = if (Store.isLite(this)) dp(6) else dp(20)  // Lite sits closer to the gesture line
         root.addView(content, FrameLayout.LayoutParams(-1, -1).apply { bottomMargin = barLift })
         val corner = dp(32).toFloat()
         val blur = BlurBehindView(this).apply {
