@@ -1,0 +1,1 @@
+- Lite now looks and sits exactly like the full app: same tab bar position and same spacing above the gesture line. The extra Lite-only tab bar offset from 0.3.28 is removed.
