@@ -201,7 +201,7 @@ class QuranActivity : BaseActivity() {
         // opened from the daily wird: a bar with today's progress; reading counts pages as the surah is scrolled,
         // memorization and review have a Done button
         val wk = intent.getStringExtra("wird")
-        if (wk != null && Store.wirdOn(this, wk)) {
+        if (false && wk != null && Store.wirdOn(this, wk)) {
             val amt = Store.wirdAmt(this, wk)
             val bar = LinearLayout(ui).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL

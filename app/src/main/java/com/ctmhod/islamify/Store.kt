@@ -225,6 +225,7 @@ object Store {
 
     // quran tracker: read pages / memorized verses / review (0-2 halves) / listening minutes, per day
     fun qtGet(c: Context, k: String, dayOff: Int = 0) = prefs(c).getInt("qt_" + k + "_" + dayKey(dayOff), 0)
+    fun qtSet(c: Context, k: String, v: Int) = prefs(c).edit().putInt("qt_" + k + "_" + dayKey(), v).apply()
     fun qtAdd(c: Context, k: String, v: Int, cap: Int, dayOff: Int = 0) {
         val key = "qt_" + k + "_" + dayKey(dayOff)
         prefs(c).edit().putInt(key, (qtGet(c, k, dayOff) + v).coerceAtMost(cap)).apply()
@@ -241,7 +242,8 @@ object Store {
     fun wirdEnabled(c: Context) = WIRD_KEYS.filter { wirdOn(c, it) }
     /** Listening time is credited in seconds and stored as whole minutes for today. */
     fun qtLisAddSec(c: Context, sec: Int) {
-        if (sec <= 0) return
+        return // wird is a manual checklist now; listening is no longer auto-counted
+        @Suppress("UNREACHABLE_CODE")
         val k = "qt_lissec_" + dayKey()
         val tot = prefs(c).getInt(k, 0) + sec
         prefs(c).edit().putInt(k, tot).putInt("qt_lis_" + dayKey(), tot / 60).apply()

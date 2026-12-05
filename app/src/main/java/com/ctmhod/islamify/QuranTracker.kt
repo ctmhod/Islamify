@@ -9,7 +9,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 
 /** Quran tracker: daily wird across reading (pages), memorization (verses), review and listening
- *  (minutes), with a streak. Each row taps to log one unit; the CTA logs a full wird day. */
+ *  (minutes), with a streak. Each row is a manual checkbox; the CTA ticks all. */
 /** Daily reading-goal pages; shared by the tracker page and the wird widget. */
 class QuranTrackerPage(val a: MainActivity) {
     private val icons = mapOf("read" to R.drawable.ic_book_open, "mem" to R.drawable.ic_star, "rev" to R.drawable.ic_repeat, "lis" to R.drawable.ic_headset)
@@ -18,13 +18,7 @@ class QuranTrackerPage(val a: MainActivity) {
     fun view(): View { ListenCtl.flushWird(a); return ToolsTab(a).page("tool_qtrack") { body() } }
 
     private fun cur(k: String) = Store.qtGet(a, k).coerceAtMost(Store.wirdAmt(a, k))
-    private fun valueText(k: String) = a.s("qt_amt_v", a.dg(cur(k)), a.dg(Store.wirdAmt(a, k)), a.s("qt_unit_$k"))
-
-    /** Tap on a type opens exactly that wird: the reader for reading, memorization and review, the listen page for listening. */
-    private fun openType(k: String) {
-        if (k == "lis") { a.openTool("listen"); return }
-        a.startActivity(android.content.Intent(a, QuranActivity::class.java).putExtra("n", Store.qLastSurah(a)).putExtra("wird", k))
-    }
+    private fun valueText(k: String) = a.dg(Store.wirdAmt(a, k)) + " " + a.s("qt_unit_$k")
 
     private fun editSheet() {
         Sheet.open(a, a.s("qt_edit")) { sheet, close ->
@@ -109,7 +103,7 @@ class QuranTrackerPage(val a: MainActivity) {
         box.addView(Sheet.button(a, "\u270E  " + a.s("qt_edit"), false) { editSheet() }.apply { contentDescription = "qt_edit" }, a.lp(bottom = 14))
         box.addView(a.text(a.s("qt_today"), 15f, R.color.text_dim), a.lp(bottom = 8))
         if (on.isEmpty()) box.addView(a.text(a.s("qt_none"), 15f, R.color.text_dim), a.lp(bottom = 16))
-        for (k in on) box.addView(row(icons[k]!!, titles[k]!!, valueText(k), cur(k), Store.wirdAmt(a, k)) { openType(k) }, a.lp(bottom = 12))
+        for (k in on) box.addView(row(icons[k]!!, titles[k]!!, valueText(k), cur(k), Store.wirdAmt(a, k)) { Store.qtSet(a, k, if (Store.qtGet(a, k) >= Store.wirdAmt(a, k)) 0 else Store.wirdAmt(a, k)); a.openTool("qtrack") }, a.lp(bottom = 12))
         if (on.isNotEmpty()) box.addView(a.text(a.s("qt_cta"), 17f, R.color.on_cta, 2).apply {
             gravity = Gravity.CENTER
             background = a.rounded(a.col(R.color.cta_bg), 28)
@@ -143,16 +137,22 @@ class QuranTrackerPage(val a: MainActivity) {
         card.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(6) })
         val bar = object : View(a) {
             override fun onDraw(c: Canvas) {
-                val p1 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.track) }
-                val p2 = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.cta_bg) }
-                val h = a.dp(6).toFloat()
-                val y = (height - h) / 2
-                c.drawRoundRect(RectF(0f, y, width.toFloat(), y + h), h / 2, h / 2, p1)
-                val w = width * (cur.toFloat() / cap).coerceIn(0f, 1f)
-                if (w > 0) c.drawRoundRect(RectF(width - w, y, width.toFloat(), y + h), h / 2, h / 2, p2)
+                val d = cur >= cap
+                val r = Math.min(width, height) / 2f - a.dp(2)
+                val cx = width / 2f; val cy = height / 2f
+                if (d) {
+                    c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.cta_bg) })
+                    val pk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.on_cta); style = Paint.Style.STROKE; strokeWidth = a.dp(3).toFloat(); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+                    val path = android.graphics.Path()
+                    path.moveTo(cx - r * 0.45f, cy); path.lineTo(cx - r * 0.1f, cy + r * 0.38f); path.lineTo(cx + r * 0.48f, cy - r * 0.35f)
+                    c.drawPath(path, pk)
+                } else {
+                    c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = a.col(R.color.track); style = Paint.Style.STROKE; strokeWidth = a.dp(3).toFloat() })
+                }
             }
         }
-        card.addView(bar, LinearLayout.LayoutParams(a.dp(58), a.dp(24)))
+        bar.contentDescription = "wird_check_" + (if (cur >= cap) "on" else "off")
+        card.addView(bar, LinearLayout.LayoutParams(a.dp(34), a.dp(34)))
         return card
     }
 }
