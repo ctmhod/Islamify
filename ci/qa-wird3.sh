@@ -118,7 +118,7 @@ adb shell am force-stop $1; sleep 1
 }
 launch() { adb shell am start -n $1/com.ctmhod.islamify.MainActivity --ei tab 3 --es tool qtrack >/dev/null; sleep 4; }
 on() { echo "<boolean name=\"wird_on_$1\" value=\"$2\" />"; }
-amt() { echo "<int name=\"wird_amt_$1\" value=\"$2\" />"; }
+amt() { if [ "$1" = rev ]; then echo "<int name=\"wird_amt_rev_p\" value=\"$2\" />"; else echo "<int name=\"wird_amt_$1\" value=\"$2\" />"; fi; }
 qt() { echo "<int name=\"qt_$1_$2\" value=\"$3\" />"; }
 # scenario NAME PKG LANG XML  then the caller asserts
 scen() { seed "$2" "$3" "$4"; launch "$2"; dump; s "$1"; }
@@ -133,12 +133,12 @@ scen A1-upgrade-defaults $PKG en "$(qt read $D0 3)$(qt mem $D0 4)"
 check "A1 reading default 5 pages, 3 done" grep -q "5 pages" /tmp/ui.xml
 check "A2 memorization default 15 verses, 4 done" grep -q "15 verses" /tmp/ui.xml
 gswipe; dump
-check "A3 review default 1 juz" grep -q "1 juz" /tmp/ui.xml
+check "A3 review default 5 pages" grep -q "5 pages" /tmp/ui.xml
 check "A4 listening default 20 min" grep -q "20 min" /tmp/ui.xml
 check "A5 log button present" grep -q "Log today" /tmp/ui.xml
 
 echo "== B. each type alone"
-for spec in "read:5:pages:Reading" "mem:7:verses:Memorization" "rev:3:juz:Review" "lis:30:min:Listening"; do
+for spec in "read:5:pages:Reading" "mem:7:verses:Memorization" "rev:3:pages:Review" "lis:30:min:Listening"; do
   IFS=: read k v u name <<<"$spec"
   X=""; for t in read mem rev lis; do if [ $t = $k ]; then X="$X$(on $t true)$(amt $t $v)"; else X="$X$(on $t false)"; fi; done
   scen "B-$k-alone" $PKG en "$X"
@@ -182,10 +182,10 @@ check "E7 after turning others off: day complete, streak 1" grep -q "1 days" /tm
 check "E8 turned-off memorization hidden but its saved 3 untouched" no_text "Memorization"
 
 echo "== F. streak and day rollover"
-scen F1-streak2 $PKG en "$(qt read $D1 5)$(qt mem $D1 15)$(qt rev $D1 1)$(qt lis $D1 20)$(qt read $D2 5)$(qt mem $D2 15)$(qt rev $D2 1)$(qt lis $D2 20)"
+scen F1-streak2 $PKG en "$(qt read $D1 5)$(qt mem $D1 15)$(qt rev $D1 5)$(qt lis $D1 20)$(qt read $D2 5)$(qt mem $D2 15)$(qt rev $D2 5)$(qt lis $D2 20)"
 check "F1 yesterday + day before done, today open: streak 2" grep -q "2 days" /tmp/ui.xml
 check "F2 yesterday's counts do not leak into today" grep -q "5 pages" /tmp/ui.xml
-scen F3-gap $PKG en "$(qt read $D2 5)$(qt mem $D2 15)$(qt rev $D2 1)$(qt lis $D2 20)"
+scen F3-gap $PKG en "$(qt read $D2 5)$(qt mem $D2 15)$(qt rev $D2 5)$(qt lis $D2 20)"
 check "F3 a missed day breaks the streak: 0" grep -q "0 days" /tmp/ui.xml
 scen F4-streak-reading-only $PKG en "$ONLYREAD$(qt read $D1 5)$(qt read $D2 5)"
 check "F4 reading-only streak counts past days against the current setting" grep -q "2 days" /tmp/ui.xml
@@ -194,9 +194,9 @@ echo "== G. tap = tick, never opens anything"
 nchk() { adb shell run-as $PKG cat shared_prefs/islamify.xml > /tmp/p.xml; python3 - "$D0" <<'PY3'
 import re,sys
 x=open('/tmp/p.xml',encoding='utf-8',errors='ignore').read(); d=sys.argv[1]
-amt={'read':5,'mem':15,'rev':1,'lis':20}; n=0
+amt={'read':5,'mem':15,'rev':5,'lis':20}; n=0
 for k in amt:
-    m=re.search(r'name="wird_amt_%s" value="(\d+)"'%k,x); a=int(m.group(1)) if m else amt[k]
+    m=re.search(r'name="wird_amt_%s" value="(\d+)"'%(k+'_p' if k=='rev' else k),x); a=int(m.group(1)) if m else amt[k]
     o=re.search(r'name="wird_on_%s" value="(\w+)"'%k,x)
     if o and o.group(1)=='false': continue
     m=re.search(r'name="qt_%s_%s" value="(\d+)"'%(k,d),x)
@@ -224,9 +224,14 @@ gswipe; gswipe; tap_desc qt_qt_listen; sleep 2
 check "G9 listening untick" test "$(nchk)" = 2
 check "G10 no crash" nocrash
 echo "== G2. all ticked completes the day and the streak"
-scen G11 $PKG en "$(qt read $D0 5)$(qt mem $D0 15)$(qt rev $D0 1)$(qt lis $D0 20)"
+scen G11 $PKG en "$(qt read $D0 5)$(qt mem $D0 15)$(qt rev $D0 5)$(qt lis $D0 20)"
 check "G11 four ticked" test "$(nchk)" = 4
 check "G12 streak 1" grep -q "1 days" /tmp/ui.xml
+echo "== H. migration juz to pages"
+scen H1 $PKG en "<int name=\"wird_amt_rev\" value=\"2\" />"
+gswipe; dump
+check "H1 old 2 juz becomes 40 pages" grep -q "40 pages" /tmp/ui.xml
+check "H2 no juz text left" no_text "juz"
 echo "== G3. playing audio does not tick listening"
 scen G13 $PKG en ""
 check "G13 listening not auto-counted" test "$(nchk)" = 0
