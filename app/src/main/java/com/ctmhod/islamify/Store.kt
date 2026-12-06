@@ -81,7 +81,7 @@ object Store {
     /** Azkar text: fixed size, the size setting is for the Quran only. */
     fun arabicSp(c: Context) = 29f
     /** Quran reader text size, from the Quran text size setting. */
-    fun quranSp(c: Context) = when (sizeChoice(c)) { 0 -> 22f; 2 -> 33f; else -> 27f }
+    fun quranSp(c: Context) = when (sizeChoice(c)) { 0 -> 24f; 2 -> 33f; else -> 27f }
 
     // language: "ar" or "en". Default follows the phone, Arabic only if the phone is Arabic.
     fun lang(c: Context): String = prefs(c).getString("lang", null) ?: (if (Locale.getDefault().language == "ar") "ar" else "en")

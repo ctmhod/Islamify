@@ -233,6 +233,20 @@ class QuranActivity : BaseActivity() {
             }
             return sb
         }
+        val fitPage = Store.sizeChoice(this) == 0
+        // Small size: shrink the text per page until the whole page fits on screen with no scrolling
+        fun fitText(tv: TextView, sv: ScrollView) {
+            val w = sv.width; val h = sv.height
+            if (w <= 0 || h <= 0) return
+            var z = sp
+            while (z > 11f) {
+                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, z)
+                tv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                if (tv.measuredHeight <= h) break
+                z -= 0.5f
+            }
+            tv.requestLayout()
+        }
         val pager = androidx.viewpager2.widget.ViewPager2(ui).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             offscreenPageLimit = 1
@@ -249,7 +263,7 @@ class QuranActivity : BaseActivity() {
                     gravity = Gravity.CENTER_HORIZONTAL
                     breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
                     hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
-                    setPadding(dp(20), dp(20), dp(20), dp(28))
+                    if (fitPage) setPadding(dp(14), dp(10), dp(14), dp(10)) else setPadding(dp(20), dp(20), dp(20), dp(28))
                 }
                 val sv = ScrollView(ui).apply { isVerticalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_LTR }
                 sv.addView(tv, FrameLayout.LayoutParams(-1, -2))
@@ -259,8 +273,10 @@ class QuranActivity : BaseActivity() {
             override fun onBindViewHolder(h: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
                 val sv = h.itemView as ScrollView
                 val tvp = sv.getChildAt(0) as TextView
+                tvp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
                 tvp.text = pageText(position + 1)
                 sv.scrollTo(0, 0)
+                if (fitPage) sv.post { fitText(tvp, sv) }
                 if (jumpOnce && position + 1 == startPage) {
                     jumpOnce = false
                     val hdr = (if (ar2) "سورة " + allSurahs[n - 1].ar else allSurahs[n - 1].en)
