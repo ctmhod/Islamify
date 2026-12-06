@@ -1,0 +1,1 @@
+- Quran reader title: shows the names of all surahs on the page (for example Al-Ikhlas, Al-Falaq, An-Nas), without the word "Surah". Long titles shrink to fit. The page and juz line stays under it.

@@ -1,7 +1,7 @@
 name: Islamify Quran pages QA
 on:
   push:
-    branches: [islamify-pages]
+    branches: [islamify-pages3]
   workflow_dispatch:
 jobs:
   qa:
