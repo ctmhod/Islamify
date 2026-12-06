@@ -99,7 +99,7 @@ object T {
         "digits" to ("Number format" to "شكل الأرقام"),
         "digits_latin" to ("1 2 3 (Arabic numerals)" to "1 2 3 (أرقام لاتينية)"),
         "digits_hindi" to ("١ ٢ ٣ (Hindi numerals)" to "١ ٢ ٣ (أرقام هندية)"),
-        "text_size" to ("Arabic text size" to "حجم الخط العربي"),
+        "text_size" to ("Quran text size" to "حجم خط القرآن"),
         "small" to ("Small" to "صغير"),
         "medium" to ("Medium" to "متوسط"),
         "large" to ("Large" to "كبير"),

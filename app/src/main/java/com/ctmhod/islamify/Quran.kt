@@ -202,7 +202,7 @@ class QuranActivity : BaseActivity() {
         root.addView(top)
 
         val ar2 = ar
-        val sp = Store.arabicSp(this) * 25f / 29f
+        val sp = Store.quranSp(this)
         val pageCount = 604
         val allSurahs = Quran.surahs(this)
         val startPage = (if (keepPage > 0) keepPage else intent.getIntExtra("page", Quran.pageOfSurah(this, n))).coerceIn(1, pageCount)

@@ -43,5 +43,19 @@ open --ei n 36; chk INFO yasin "$(texts)"
 setlang en
 open --ei n 1; shot en-p1-light
 open --ei n 18; shot en-kahf-light
+setlang ar
+tapdesc() { adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  c=$(python3 - "$1" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+m=re.search(r'content-desc="%s"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'%sys.argv[1],x)
+print((int(m.group(1))+int(m.group(3)))//2,(int(m.group(2))+int(m.group(4)))//2) if m else print("")
+PY
+); echo "tap $1 at '$c'"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
+tapdesc tab_tools; tapdesc tools_settings; shot settings-top
+adb shell input swipe $((WW/2)) $((HH*3/4)) $((WW/2)) $((HH/4)) 300; sleep 1; shot settings-scrolled
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; tapdesc tab_adhkar; shot adhkar
+open --ei n 2 --ei page 300; shot p300-medium
 adb logcat -d -s AndroidRuntime:E | head -20 > "$SHOTS/crash.txt"
 ! grep -q FATAL "$SHOTS/crash.txt"
