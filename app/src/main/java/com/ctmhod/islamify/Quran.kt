@@ -209,43 +209,69 @@ class QuranActivity : BaseActivity() {
         val jumpFlag = !intent.hasExtra("page") && keepPage <= 0
         var jumpOnce = jumpFlag
         keepPage = -1
-        fun pageText(p: Int): CharSequence {
-            val sb = SpannableStringBuilder()
+        val fitPage = Store.sizeChoice(this) == 0
+        val bismillahText = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
+        fun quranTv(kind: Int, surah: Int): TextView = TextView(ui).apply {
+            setTextColor(ui.col(if (kind == 0) R.color.accent else R.color.text))
+            typeface = if (kind == 0) Fonts.medium(ui) else Fonts.quran(context)
+            setLineSpacing(0f, if (kind == 2) 1.25f else 1.1f)
+            textDirection = View.TEXT_DIRECTION_RTL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_HORIZONTAL
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+            tag = intArrayOf(kind, surah)
+        }
+        fun applySize(box: LinearLayout, z: Float) {
+            for (k in 0 until box.childCount) {
+                val tv = box.getChildAt(k) as TextView
+                val kind = (tv.tag as IntArray)[0]
+                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, if (kind == 0) z * 0.8f else z)
+            }
+        }
+        fun buildPage(box: LinearLayout, p: Int) {
+            box.removeAllViews()
+            var run: SpannableStringBuilder? = null
+            fun flush() {
+                val r = run ?: return
+                val tv = quranTv(2, 0); tv.text = r
+                box.addView(tv, LinearLayout.LayoutParams(-1, -2))
+                run = null
+            }
             for (v in Quran.pageVerses(this, p)) {
                 val s0 = allSurahs[v[0] - 1]
                 if (v[1] == 1) {
-                    val h = sb.length
-                    sb.append(if (ar2) "سورة " + s0.ar else s0.en).append('\n')
-                    sb.setSpan(android.text.style.RelativeSizeSpan(0.85f), h, sb.length - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), h, sb.length - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), h, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    flush()
+                    val b = quranTv(0, v[0]); b.text = if (ar2) "سورة " + s0.ar else s0.en
+                    b.background = ui.rounded(androidx.core.graphics.ColorUtils.setAlphaComponent(ui.col(R.color.lime), 90), 16)
+                    b.setPadding(dp(12), dp(8), dp(12), dp(8))
+                    box.addView(b, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(6) })
                     if (s0.bismillah) {
-                        val b0 = sb.length
-                        sb.append("بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ").append('\n')
-                        sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), b0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        val bm = quranTv(1, v[0]); bm.text = bismillahText
+                        box.addView(bm, LinearLayout.LayoutParams(-1, -2))
                     }
                 }
+                val sb = run ?: SpannableStringBuilder().also { run = it }
                 sb.append(Quran.ayahs(this, v[0])[v[1] - 1]).append('\u00A0')
                 val st = sb.length
                 sb.append('\u00A0')
                 sb.setSpan(AyahSpan(Quran.arDigits(v[1]), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 sb.append(' ')
             }
-            return sb
+            flush()
         }
-        val fitPage = Store.sizeChoice(this) == 0
         // Small size: shrink the text per page until the whole page fits on screen with no scrolling
-        fun fitText(tv: TextView, sv: ScrollView) {
+        fun fitText(box: LinearLayout, sv: ScrollView) {
             val w = sv.width; val h = sv.height
             if (w <= 0 || h <= 0) return
             var z = sp
             while (z > 11f) {
-                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, z)
-                tv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-                if (tv.measuredHeight <= h) break
+                applySize(box, z)
+                box.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                if (box.measuredHeight <= h) break
                 z -= 0.5f
             }
-            tv.requestLayout()
+            box.requestLayout()
         }
         val pager = androidx.viewpager2.widget.ViewPager2(ui).apply {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -254,34 +280,29 @@ class QuranActivity : BaseActivity() {
         pager.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
             override fun getItemCount() = pageCount
             override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
-                val tv = TextView(ui).apply {
-                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-                    setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context)
-                    setLineSpacing(0f, 1.25f)
-                    textDirection = View.TEXT_DIRECTION_RTL
+                val box = LinearLayout(ui).apply {
+                    orientation = LinearLayout.VERTICAL
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
-                    hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
-                    if (fitPage) setPadding(dp(14), dp(10), dp(14), dp(10)) else setPadding(dp(20), dp(20), dp(20), dp(28))
+                    if (fitPage) setPadding(dp(14), dp(8), dp(14), dp(8)) else setPadding(dp(20), dp(14), dp(20), dp(28))
                 }
                 val sv = ScrollView(ui).apply { isVerticalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_LTR }
-                sv.addView(tv, FrameLayout.LayoutParams(-1, -2))
+                sv.addView(box, FrameLayout.LayoutParams(-1, -2))
                 sv.layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -1)
                 return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(sv) {}
             }
             override fun onBindViewHolder(h: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
                 val sv = h.itemView as ScrollView
-                val tvp = sv.getChildAt(0) as TextView
-                tvp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-                tvp.text = pageText(position + 1)
+                val box = sv.getChildAt(0) as LinearLayout
+                buildPage(box, position + 1)
+                applySize(box, sp)
                 sv.scrollTo(0, 0)
-                if (fitPage) sv.post { fitText(tvp, sv) }
+                if (fitPage) sv.post { fitText(box, sv) }
                 if (jumpOnce && position + 1 == startPage) {
                     jumpOnce = false
-                    val hdr = (if (ar2) "سورة " + allSurahs[n - 1].ar else allSurahs[n - 1].en)
-                    val off = tvp.text.toString().indexOf(hdr)
-                    if (off > 0) tvp.post { tvp.layout?.let { sv.scrollTo(0, (it.getLineTop(it.getLineForOffset(off)) + tvp.paddingTop - dp(8)).coerceAtLeast(0)) } }
+                    for (k in 0 until box.childCount) {
+                        val t = box.getChildAt(k).tag as IntArray
+                        if (t[0] == 0 && t[1] == n && k > 0) { val c = box.getChildAt(k); sv.post { sv.scrollTo(0, (c.top - dp(8)).coerceAtLeast(0)) } }
+                    }
                 }
             }
         }
