@@ -206,6 +206,8 @@ class QuranActivity : BaseActivity() {
         val pageCount = 604
         val allSurahs = Quran.surahs(this)
         val startPage = (if (keepPage > 0) keepPage else intent.getIntExtra("page", Quran.pageOfSurah(this, n))).coerceIn(1, pageCount)
+        val jumpFlag = !intent.hasExtra("page") && keepPage <= 0
+        var jumpOnce = jumpFlag
         keepPage = -1
         fun pageText(p: Int): CharSequence {
             val sb = SpannableStringBuilder()
@@ -256,8 +258,15 @@ class QuranActivity : BaseActivity() {
             }
             override fun onBindViewHolder(h: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
                 val sv = h.itemView as ScrollView
-                (sv.getChildAt(0) as TextView).text = pageText(position + 1)
+                val tvp = sv.getChildAt(0) as TextView
+                tvp.text = pageText(position + 1)
                 sv.scrollTo(0, 0)
+                if (jumpOnce && position + 1 == startPage) {
+                    jumpOnce = false
+                    val hdr = (if (ar2) "سورة " + allSurahs[n - 1].ar else allSurahs[n - 1].en)
+                    val off = tvp.text.toString().indexOf(hdr)
+                    if (off > 0) tvp.post { tvp.layout?.let { sv.scrollTo(0, (it.getLineTop(it.getLineForOffset(off)) + tvp.paddingTop - dp(8)).coerceAtLeast(0)) } }
+                }
             }
         }
         val card = FrameLayout(ui).apply { background = ui.rounded(ui.col(R.color.surface), 28) }
@@ -265,7 +274,7 @@ class QuranActivity : BaseActivity() {
         val pageRows = Quran.pages(this)
         fun onPage(p: Int) {
             curPage = p
-            val first = Quran.pageVerses(this, p)[0][0]
+            val first = Quran.pageVerses(this, p).last()[0]
             val sx = allSurahs[first - 1]
             titleView?.text = if (ar2) s("surah_n", sx.ar) else sx.en
             subView?.text = if (ar2) "صفحة " + Quran.arDigits(p) + " - الجزء " + Quran.arDigits(pageRows[p - 1][3])
