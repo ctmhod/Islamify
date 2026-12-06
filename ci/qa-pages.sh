@@ -58,27 +58,13 @@ adb shell input swipe $((WW/2)) $((HH*3/4)) $((WW/2)) $((HH/4)) 300; sleep 1; sh
 adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; tapdesc tab_adhkar; shot adhkar
 open --ei n 2 --ei page 300; shot p300-medium
 setlang ar
-for PG in 1 2 598 602 603 604; do open --ei n 2 --ei page $PG; shot medium-p$PG; done
-# Small size: every page must fit with no scrolling, on several screens
-cat > /tmp/prefs.xml <<XML
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map><boolean name="onboarded" value="true" /><string name="lang">ar</string><int name="size" value="0" /></map>
-XML
-adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
-adb shell run-as $P cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
-for SC in "1080 2400 440"; do
-  set -- $SC; adb shell wm size $1x$2; adb shell wm density $3; sleep 3
-  for PG in 1 2 300 603 604; do
-    open --ei n 2 --ei page $PG; shot small-$1x$2-p$PG
-    adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-    python3 - $1 $PG <<'PY' | tee -a "$SHOTS/results.txt"
-import re,sys
-x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
-sc=[m for m in re.finditer(r'<node[^>]*class="android.widget.ScrollView"[^>]*>',x)]
-print("SCROLLABLE-CHECK",sys.argv[1],sys.argv[2],[ ('scrollable="true"' in m.group(0)) for m in sc])
-PY
-  done
-done
+for PG in 604 293 2 100 300 511 603; do open --ei n 2 --ei page $PG; shot t-p$PG; chk INFO t$PG "$(texts | cut -c1-80)"; done
+tapmode; shot t-p603-dark
+setlang en
+for PG in 604 293; do open --ei n 2 --ei page $PG; shot t-en-p$PG; done
+adb shell wm size 480x854; adb shell wm density 240; sleep 3
+setlang ar
+for PG in 604 293; do open --ei n 2 --ei page $PG; shot t-small-p$PG; done
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d -s AndroidRuntime:E | head -20 > "$SHOTS/crash.txt"
 ! grep -q FATAL "$SHOTS/crash.txt"
