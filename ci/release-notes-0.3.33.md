@@ -1,0 +1,2 @@
+- Quran reader: the Quran is now 604 mushaf pages. Swipe left or right to turn the page; the title shows the surah and the page and juz number.
+- The surah list stays the same: tapping a surah opens its first page. The app remembers the last page you read.

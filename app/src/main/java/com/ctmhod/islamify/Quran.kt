@@ -53,6 +53,44 @@ object Quran {
         return lines!![n] ?: emptyList()
     }
 
+    /** Madani mushaf pages: page|surah|ayah|juz|verse count. Returns rows of [page, surah, ayah, juz, count]. */
+    private var pageRows: List<IntArray>? = null
+    fun pages(c: android.content.Context): List<IntArray> {
+        pageRows?.let { return it }
+        val out = ArrayList<IntArray>()
+        c.assets.open("pages.txt").bufferedReader(Charsets.UTF_8).useLines { seq ->
+            for (l in seq) { val p = l.trim().split('|'); if (p.size >= 5) out.add(IntArray(5) { p[it].toInt() }) }
+        }
+        pageRows = out
+        return out
+    }
+
+    private var flat: List<IntArray>? = null  // [surah, ayah] for all 6236 verses in order
+    private fun flatVerses(c: android.content.Context): List<IntArray> {
+        flat?.let { return it }
+        val out = ArrayList<IntArray>(6236)
+        for (s in surahs(c)) for (a in 1..ayahs(c, s.n).size) out.add(intArrayOf(s.n, a))
+        flat = out
+        return out
+    }
+
+    /** The verses on a page (1..604) as [surah, ayah] pairs. */
+    fun pageVerses(c: android.content.Context, page: Int): List<IntArray> {
+        val rows = pages(c)
+        var start = 0
+        for (i in 0 until page - 1) start += rows[i][4]
+        return flatVerses(c).subList(start, start + rows[page - 1][4])
+    }
+
+    /** First page that contains the start of a surah. */
+    fun pageOfSurah(c: android.content.Context, n: Int): Int {
+        var idx = 0
+        for (s in surahs(c)) { if (s.n == n) break; idx += ayahs(c, s.n).size }
+        var acc = 0
+        for (r in pages(c)) { acc += r[4]; if (acc > idx) return r[0] }
+        return 604
+    }
+
     private val strip = Regex("[\\u064B-\\u065F\\u0670\\u0640]")
     private val junk = Regex("[^\\p{L}\\p{N}]")
     fun norm(s: String): String = strip.replace(s.lowercase(), "")
@@ -111,9 +149,11 @@ class QuranActivity : BaseActivity() {
         // Temporary real-theme reading toggle for this screen only; never stored, reset on close.
         var tempDark: Boolean? = null
         // Scroll offset carried across the recreate() the mode toggle triggers
-        var keepScroll: Int = -1
+        var keepPage: Int = -1
     }
-    private var svRef: ScrollView? = null
+    private var titleView: TextView? = null
+    private var subView: TextView? = null
+    private var curPage = 1
 
     override fun onDestroy() {
         if (isFinishing) tempDark = null
@@ -123,10 +163,8 @@ class QuranActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val n = intent.getIntExtra("n", 1).coerceIn(1, 114)
-        Store.setQLastSurah(this, n)
         val sur = Quran.surahs(this)[n - 1]
         Store.markQuranOpened(this)
-        if (n == 18) Store.markKahf(this)
         val effDark = tempDark ?: nightNow()
         val ui = if (tempDark == null) this else dayNight(effDark)
         val root = LinearLayout(ui).apply {
@@ -150,115 +188,103 @@ class QuranActivity : BaseActivity() {
         top.addView(back, FrameLayout.LayoutParams(bs, bs, Gravity.START or Gravity.CENTER_VERTICAL))
         val ar = Store.lang(this) == "ar"
         val tcol = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        tcol.addView(ui.text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.title_text, 2).apply {
+        titleView = ui.text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.title_text, 2).apply {
             gravity = Gravity.CENTER; setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END
-        })
-        tcol.addView(ui.text(s(if (sur.meccan) "meccan" else "medinan") + " - " + s("verses_n", dg(sur.count)), 13f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }, ui.lp(top = 2))
+        }
+        tcol.addView(titleView)
+        subView = ui.text("", 13f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }
+        tcol.addView(subView, ui.lp(top = 2))
         top.addView(tcol, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply { marginStart = dp(52); marginEnd = dp(52) })
         val mode = circleButton(ui, if (effDark) R.drawable.ic_sun else R.drawable.ic_moon, R.color.surface, R.color.title_text, 44)
         mode.contentDescription = "reader_mode"
-        mode.setOnClickListener { keepScroll = svRef?.scrollY ?: -1; android.util.Log.i("QuranScroll", "save $keepScroll"); tempDark = !effDark; recreate() }
+        mode.setOnClickListener { keepPage = curPage; tempDark = !effDark; recreate() }
         top.addView(mode, FrameLayout.LayoutParams(bs, bs, Gravity.END or Gravity.CENTER_VERTICAL))
         root.addView(top)
 
-        val ay = Quran.ayahs(this, n)
+        val ar2 = ar
         val sp = Store.arabicSp(this) * 25f / 29f
-        // the text column that scrolls inside the fixed card
-        val body = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(28)) }
-        if (sur.bismillah) {
-            body.addView(TextView(ui).apply {
-                text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-                setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context); gravity = Gravity.CENTER
-            }, ui.lp(bottom = 10))
-        }
-        val sb = SpannableStringBuilder()
-        for ((i, t) in ay.withIndex()) {
-            sb.append(t).append('\u00A0')
-            val st = sb.length
-            sb.append('\u00A0')
-            sb.setSpan(AyahSpan(Quran.arDigits(i + 1), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.append(' ')
-        }
-        val tv = TextView(ui).apply {
-            text = sb
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
-            setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context)
-            setLineSpacing(0f, 1.25f)
-            textDirection = View.TEXT_DIRECTION_RTL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER_HORIZONTAL
-            breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
-            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
-            setTextIsSelectable(false)
-        }
-        body.addView(tv, ui.lp())
-        // one wide fixed card: the soft rounded top and bottom edges stay put
-        // while the verses scroll inside it with a soft fade at both edges
-        val sv = ScrollView(ui).apply {
-            clipToPadding = false; isVerticalScrollBarEnabled = false
-            isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(56))
-        }
-        svRef = sv
-        sv.addView(body, FrameLayout.LayoutParams(-1, -2))
-        val card = FrameLayout(ui).apply { background = ui.rounded(ui.col(R.color.surface), 28) }
-        card.addView(sv, FrameLayout.LayoutParams(-1, -1))
-        // opened from the daily wird: a bar with today's progress; reading counts pages as the surah is scrolled,
-        // memorization and review have a Done button
-        val wk = intent.getStringExtra("wird")
-        if (false && wk != null && Store.wirdOn(this, wk)) {
-            val amt = Store.wirdAmt(this, wk)
-            val bar = LinearLayout(ui).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                background = ui.rounded(ui.col(R.color.card_b), 22)
-                setPadding(dp(16), dp(10), dp(12), dp(10))
-            }
-            val label = ui.text("", 14f, R.color.on_accent, 2)
-            bar.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
-            val names = mapOf("read" to "qt_read", "mem" to "qt_mem", "rev" to "qt_review")
-            fun refreshBar() {
-                val cur = Store.qtGet(this, wk).coerceAtMost(amt)
-                label.text = s("qt_today_wird", s(names[wk] ?: "qt_read")) + "  -  " + s("qt_amt_v", dg(cur), dg(amt), s("qt_unit_$wk"))
-            }
-            refreshBar()
-            if (wk == "read") {
-                val pagesInSurah = (sur.count / 10.3f).coerceAtLeast(0.3f)
-                var awarded = 0
-                fun check() {
-                    val range = body.height - sv.height
-                    val frac = if (range <= 0) 1f else (sv.scrollY.toFloat() / range).coerceIn(0f, 1f)
-                    val target = if (frac >= 0.97f) Math.ceil(pagesInSurah.toDouble()).toInt().coerceAtLeast(1) else Math.round(frac * pagesInSurah)
-                    if (target > awarded) { Store.qtAdd(this, "read", target - awarded, amt); awarded = target; refreshBar() }
-                    if (frac >= 0.97f && n < 114) Store.setQLastSurah(this, n + 1)
+        val pageCount = 604
+        val allSurahs = Quran.surahs(this)
+        val startPage = (if (keepPage > 0) keepPage else intent.getIntExtra("page", Quran.pageOfSurah(this, n))).coerceIn(1, pageCount)
+        keepPage = -1
+        fun pageText(p: Int): CharSequence {
+            val sb = SpannableStringBuilder()
+            for (v in Quran.pageVerses(this, p)) {
+                val s0 = allSurahs[v[0] - 1]
+                if (v[1] == 1) {
+                    val h = sb.length
+                    sb.append(if (ar2) "سورة " + s0.ar else s0.en).append('\n')
+                    sb.setSpan(android.text.style.RelativeSizeSpan(0.85f), h, sb.length - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), h, sb.length - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), h, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (s0.bismillah) {
+                        val b0 = sb.length
+                        sb.append("بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ").append('\n')
+                        sb.setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), b0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
-                sv.viewTreeObserver.addOnScrollChangedListener { check() }
-                sv.post { check() }
-            } else {
-                bar.addView(Sheet.button(this, s("qt_done_btn"), true) {
-                    Store.qtAdd(this, wk, amt, amt); refreshBar()
-                    android.widget.Toast.makeText(this, s("qt_done_msg"), android.widget.Toast.LENGTH_SHORT).show()
-                }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+                sb.append(Quran.ayahs(this, v[0])[v[1] - 1]).append('\u00A0')
+                val st = sb.length
+                sb.append('\u00A0')
+                sb.setSpan(AyahSpan(Quran.arDigits(v[1]), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.append(' ')
             }
-            root.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(14); marginEnd = dp(14); topMargin = dp(2); bottomMargin = dp(6) })
+            return sb
         }
+        val pager = androidx.viewpager2.widget.ViewPager2(ui).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            offscreenPageLimit = 1
+        }
+        pager.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+            override fun getItemCount() = pageCount
+            override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
+                val tv = TextView(ui).apply {
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+                    setTextColor(ui.col(R.color.text)); typeface = Fonts.quran(context)
+                    setLineSpacing(0f, 1.25f)
+                    textDirection = View.TEXT_DIRECTION_RTL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+                    hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+                    setPadding(dp(20), dp(20), dp(20), dp(28))
+                }
+                val sv = ScrollView(ui).apply { isVerticalScrollBarEnabled = false; layoutDirection = View.LAYOUT_DIRECTION_LTR }
+                sv.addView(tv, FrameLayout.LayoutParams(-1, -2))
+                sv.layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -1)
+                return object : androidx.recyclerview.widget.RecyclerView.ViewHolder(sv) {}
+            }
+            override fun onBindViewHolder(h: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
+                val sv = h.itemView as ScrollView
+                (sv.getChildAt(0) as TextView).text = pageText(position + 1)
+                sv.scrollTo(0, 0)
+            }
+        }
+        val card = FrameLayout(ui).apply { background = ui.rounded(ui.col(R.color.surface), 28) }
+        card.addView(pager, FrameLayout.LayoutParams(-1, -1))
+        val pageRows = Quran.pages(this)
+        fun onPage(p: Int) {
+            curPage = p
+            val first = Quran.pageVerses(this, p)[0][0]
+            val sx = allSurahs[first - 1]
+            titleView?.text = if (ar2) s("surah_n", sx.ar) else sx.en
+            subView?.text = if (ar2) "صفحة " + Quran.arDigits(p) + " - الجزء " + Quran.arDigits(pageRows[p - 1][3])
+                            else "Page $p - Juz ${pageRows[p - 1][3]}"
+            Store.setQLastSurah(this, first)
+            Store.setQLastPage(this, p)
+            if (Quran.pageVerses(this, p).any { it[0] == 18 }) Store.markKahf(this)
+        }
+        pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) { onPage(position + 1) }
+        })
+        pager.setCurrentItem(startPage - 1, false)
+        onPage(startPage)
         root.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4)
             // Lift the card's bottom edge a touch so it clears the gesture bar
             bottomMargin = dp(28)
         })
         setContentView(root)
-        val want = keepScroll
-        keepScroll = -1
-        if (want > 0) {
-            sv.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
-                override fun onGlobalLayout() {
-                    if (body.height <= 0 || sv.height <= 0) return
-                    sv.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                    sv.scrollTo(0, want)
-                    android.util.Log.i("QuranScroll", "restore $want actual ${sv.scrollY}")
-                }
-            })
-        }
     }
 }
 
