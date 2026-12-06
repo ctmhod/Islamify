@@ -1,1 +1,2 @@
 - Quran reader title: shows the names of all surahs on the page (for example Al-Ikhlas, Al-Falaq, An-Nas), without the word "Surah". Long titles shrink to fit. The page and juz line stays under it.
+- Quran search: typing a number also finds the mushaf page. The page result is first, then the surah with that number. Tapping the page opens it.

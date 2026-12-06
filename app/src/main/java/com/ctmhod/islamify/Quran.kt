@@ -316,7 +316,7 @@ class QuranActivity : BaseActivity() {
             val first = Quran.pageVerses(this, p).last()[0]
             // all surahs on the page, in page order, names only
             val onPageSurahs = Quran.pageVerses(this, p).map { it[0] }.distinct().map { allSurahs[it - 1] }
-            titleView?.text = if (ar2) onPageSurahs.mapIndexed { i, x -> (if (i > 0) "و" else "") + x.ar }.joinToString("")
+            titleView?.text = if (ar2) onPageSurahs.mapIndexed { i, x -> (if (i > 0) " و" else "") + x.ar }.joinToString("")
                               else onPageSurahs.joinToString(", ") { it.en }
             subView?.text = if (ar2) "صفحة " + Quran.arDigits(p) + " - الجزء " + Quran.arDigits(pageRows[p - 1][3])
                             else "Page $p - Juz ${pageRows[p - 1][3]}"
