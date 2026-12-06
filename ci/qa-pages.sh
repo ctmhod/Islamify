@@ -57,6 +57,8 @@ tapdesc tab_tools; tapdesc tools_settings; shot settings-top
 adb shell input swipe $((WW/2)) $((HH*3/4)) $((WW/2)) $((HH/4)) 300; sleep 1; shot settings-scrolled
 adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; tapdesc tab_adhkar; shot adhkar
 open --ei n 2 --ei page 300; shot p300-medium
+setlang ar
+for PG in 1 2 598 602 603 604; do open --ei n 2 --ei page $PG; shot medium-p$PG; done
 # Small size: every page must fit with no scrolling, on several screens
 cat > /tmp/prefs.xml <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
@@ -66,7 +68,7 @@ adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
 adb shell run-as $P cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
 for SC in "720 1280 320" "1080 2400 440" "480 854 240"; do
   set -- $SC; adb shell wm size $1x$2; adb shell wm density $3; sleep 3
-  for PG in 2 50 66 282 300 440 604; do
+  for PG in 1 2 50 66 282 300 440 598 602 603 604; do
     open --ei n 2 --ei page $PG; shot small-$1x$2-p$PG
     adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
     python3 - $1 $PG <<'PY' | tee -a "$SHOTS/results.txt"
