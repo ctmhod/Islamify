@@ -65,6 +65,32 @@ for PG in 604 293; do open --ei n 2 --ei page $PG; shot t-en-p$PG; done
 adb shell wm size 480x854; adb shell wm density 240; sleep 3
 setlang ar
 for PG in 604 293; do open --ei n 2 --ei page $PG; shot t-small-p$PG; done
-adb shell wm size reset; adb shell wm density reset
+adb shell wm size reset; adb shell wm density reset; sleep 3
+# search by page number
+tapxy() { adb shell input tap $1 $2; sleep 2; }
+findtap() { adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  c=$(python3 - "$1" "$2" <<'PY'
+import re,sys
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    if sys.argv[1] in n and (sys.argv[2]=="" or sys.argv[2] in n):
+        b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+        print((int(b.group(1))+int(b.group(3)))//2,(int(b.group(2))+int(b.group(4)))//2); break
+PY
+); echo "tap '$c'"; [ -n "$c" ] && adb shell input tap $c; sleep 2; }
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
+tapdesc tab_quran; findtap 'class="android.widget.EditText"' ""
+adb shell input text 82; sleep 2; shot search-82
+adb shell input keyevent KEYCODE_BACK; sleep 1
+findtap 'text="صفحة' ""; sleep 2; shot search-82-opened; chk INFO s82 "$(texts | cut -c1-80)"
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
+tapdesc tab_quran; findtap 'class="android.widget.EditText"' ""
+adb shell input text 604; sleep 2; shot search-604
+adb shell input keyevent KEYCODE_BACK; sleep 1
+findtap 'text="صفحة' ""; sleep 2; shot search-604-opened; chk INFO s604 "$(texts | cut -c1-80)"
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
+tapdesc tab_quran; findtap 'class="android.widget.EditText"' ""
+adb shell input text 1; sleep 2; shot search-1
 adb logcat -d -s AndroidRuntime:E | head -20 > "$SHOTS/crash.txt"
 ! grep -q FATAL "$SHOTS/crash.txt"

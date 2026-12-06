@@ -348,6 +348,29 @@ class QuranTab(private val a: MainActivity) {
 
     private fun open(s: Surah) { a.startActivity(Intent(a, QuranActivity::class.java).putExtra("n", s.n)) }
 
+    /** A search result for a mushaf page number: shows the page, its surah(s) and juz; opens that page. */
+    private fun pageRow(p: Int): View {
+        val ar = Store.lang(a) == "ar"
+        val vs = Quran.pageVerses(a, p)
+        val names = vs.map { it[0] }.distinct().map { Quran.surahs(a)[it - 1] }
+        val juz = Quran.pages(a)[p - 1][3]
+        val r = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(a.dp(14), a.dp(8), a.dp(14), a.dp(8))
+            pressable(); setOnClickListener {
+                a.startActivity(Intent(a, QuranActivity::class.java).putExtra("n", vs[0][0]).putExtra("page", p))
+            }
+        }
+        r.addView(medallion(a.dg(p)), LinearLayout.LayoutParams(a.dp(44), a.dp(44)))
+        val t = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        t.addView(a.text(if (ar) "صفحة " + Quran.arDigits(p) else "Page $p", 19f, R.color.text, 2))
+        val sub = (if (ar) names.joinToString(" - ") { it.ar } else names.joinToString(", ") { it.en }) +
+            (if (ar) " - الجزء " + Quran.arDigits(juz) else " - Juz $juz")
+        t.addView(a.text(sub, 13f, R.color.text_dim, 1), a.lp(top = 2))
+        r.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(14); marginEnd = a.dp(8) })
+        return r
+    }
+
     private fun row(s: Surah, big: Boolean): View {
         val r = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -387,7 +410,10 @@ class QuranTab(private val a: MainActivity) {
                 val q = e?.toString() ?: ""
                 if (q.isBlank()) { sug.visibility = View.GONE; return }
                 val hits = Quran.search(a, q)
-                if (hits.isEmpty()) sug.addView(a.text(a.s("no_results"), 15f, R.color.text_dim, 1).apply { setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(14)) })
+                // a number 1..604 is also a mushaf page: the page result goes on top
+                val pg = Quran.latinDigits(q.trim()).let { t -> if (t.isNotEmpty() && t.all { it.isDigit() } && t.length <= 3) t.toInt() else 0 }
+                if (pg in 1..604) sug.addView(pageRow(pg))
+                if (hits.isEmpty() && pg !in 1..604) sug.addView(a.text(a.s("no_results"), 15f, R.color.text_dim, 1).apply { setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(14)) })
                 else for (h in hits) sug.addView(row(h, false))
                 sug.visibility = View.VISIBLE
             }

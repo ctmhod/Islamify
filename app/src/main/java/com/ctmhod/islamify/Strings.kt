@@ -265,7 +265,7 @@ object T {
         "cancel" to ("Cancel" to "إلغاء"),
         "install_fail" to ("Could not start the install" to "تعذر بدء التثبيت"),
         "need_internet_loc" to ("An internet connection is required to detect your location." to "يلزم اتصال بالإنترنت لتحديد موقعك"),
-        "quran_search" to ("Search by surah name or number" to "ابحث باسم السورة أو رقمها"),
+        "quran_search" to ("Search by surah name, number or page" to "ابحث باسم السورة أو رقمها أو رقم الصفحة"),
         "verses_n" to ("%1\$s verses" to "%1\$s آيات"),
         "meccan" to ("Meccan" to "مكية"), "medinan" to ("Medinan" to "مدنية"),
         "surah_n" to ("Surah %1\$s" to "سورة %1\$s"),
