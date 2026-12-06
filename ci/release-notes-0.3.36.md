@@ -1,0 +1,1 @@
+- Quran reader title: when a page has several surahs, all the names show in full (smaller text, up to two centered lines) instead of being cut.

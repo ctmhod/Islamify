@@ -189,9 +189,8 @@ class QuranActivity : BaseActivity() {
         val ar = Store.lang(this) == "ar"
         val tcol = LinearLayout(ui).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         titleView = ui.text(if (ar) s("surah_n", sur.ar) else sur.en, 22f, R.color.title_text, 2).apply {
-            gravity = Gravity.CENTER; setSingleLine(true); ellipsize = android.text.TextUtils.TruncateAt.END
-            // long titles (several surahs on one page) shrink to fit instead of being cut
-            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 13, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            // a title with several surah names may use two centered lines; it is never cut
+            gravity = Gravity.CENTER; setSingleLine(false); maxLines = 2
         }
         tcol.addView(titleView)
         subView = ui.text("", 13f, R.color.text_dim, 1).apply { gravity = Gravity.CENTER }
@@ -318,6 +317,10 @@ class QuranActivity : BaseActivity() {
             val onPageSurahs = Quran.pageVerses(this, p).map { it[0] }.distinct().map { allSurahs[it - 1] }
             titleView?.text = if (ar2) onPageSurahs.mapIndexed { i, x -> (if (i > 0) " و" else "") + x.ar }.joinToString("")
                               else onPageSurahs.joinToString(", ") { it.en }
+            titleView?.let { tv ->
+                val len = tv.text.length
+                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, if (len <= 14) 22f else if (len <= 24) 18f else 16f)
+            }
             subView?.text = if (ar2) "صفحة " + Quran.arDigits(p) + " - الجزء " + Quran.arDigits(pageRows[p - 1][3])
                             else "Page $p - Juz ${pageRows[p - 1][3]}"
             Store.setQLastSurah(this, first)
