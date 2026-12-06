@@ -1,2 +1,2 @@
 - Settings: "Arabic text size" is now "Quran text size" and changes only the Quran reader text. Azkar text keeps a fixed size.
-- Quran pages: slightly larger text at the default size.
+- Quran pages: a surah header banner on its own line for every surah that starts on a page, then the basmala. Small, medium and large sizes keep the text easy to read; a page can scroll.

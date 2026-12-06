@@ -209,7 +209,7 @@ class QuranActivity : BaseActivity() {
         val jumpFlag = !intent.hasExtra("page") && keepPage <= 0
         var jumpOnce = jumpFlag
         keepPage = -1
-        val fitPage = Store.sizeChoice(this) == 0
+        val fitPage = false  // small size just uses a smaller font; pages may scroll
         val bismillahText = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
         fun quranTv(kind: Int, surah: Int): TextView = TextView(ui).apply {
             setTextColor(ui.col(if (kind == 0) R.color.accent else R.color.text))
