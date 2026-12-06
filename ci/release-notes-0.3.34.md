@@ -1,0 +1,2 @@
+- Settings: "Arabic text size" is now "Quran text size" and changes only the Quran reader text. Azkar text keeps a fixed size.
+- Quran pages: slightly larger text at the default size.
