@@ -128,6 +128,8 @@ object Store {
     fun markQuranOpened(c: Context) = prefs(c).edit().putString("quran_open_day", today()).apply()
     /** Last surah opened in the reader; the wird widget's "continue reading" resumes there. */
     fun qLastSurah(c: Context) = prefs(c).getInt("q_last_surah", 1)
+    fun setQLastPage(c: Context, p: Int) = prefs(c).edit().putInt("q_last_page", p).apply()
+    fun qLastPage(c: Context): Int = prefs(c).getInt("q_last_page", 1)
     fun setQLastSurah(c: Context, n: Int) = prefs(c).edit().putInt("q_last_surah", n).apply()
 
     fun quranOpenedToday(c: Context) = prefs(c).getString("quran_open_day", "") == today()
