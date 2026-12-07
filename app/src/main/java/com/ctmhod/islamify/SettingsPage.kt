@@ -622,14 +622,13 @@ class SettingsPage(private val a: MainActivity) {
                         val x = assets.getJSONObject(i)
                         val n = x.getString("name")
                         if (!n.endsWith(".apk")) continue
-                        // current releases ship ONE full APK: Islamify-<version>.apk (works on any device)
-                        if (isLite()) { if (n.contains("lite")) apk = x.getString("browser_download_url") }
-                        else if (n == "Islamify-$tag.apk") apk = x.getString("browser_download_url")
+                        // current releases ship ONE APK: Islamify-<version>.apk (works on any device)
+                        if (n == "Islamify-$tag.apk") apk = x.getString("browser_download_url")
                         else if (n.contains(abi) && apk == null) apk = x.getString("browser_download_url")
                         else if (n.contains("arm64-v8a")) arm64 = x.getString("browser_download_url")
                         else if (n.contains("universal")) universal = x.getString("browser_download_url")
                     }
-                    if (apk == null && !isLite()) apk = arm64 ?: universal
+                    if (apk == null) apk = arm64 ?: universal
                 } catch (e: java.io.IOException) {
                     // GitHub's API has a low anonymous rate limit. Fall back to the release page redirect.
                     val c = URL("https://github.com/ctmhod/Islamify/releases/latest").openConnection() as HttpURLConnection
@@ -638,7 +637,7 @@ class SettingsPage(private val a: MainActivity) {
                     val t = loc.substringAfterLast("/tag/", "")
                     if (t.isEmpty()) throw e
                     tag = t.trimStart('v', 'V'); page = loc
-                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag${if (isLite()) "-lite" else ""}.apk"
+                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag.apk"
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
