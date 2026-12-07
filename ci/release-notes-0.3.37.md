@@ -1,3 +1,7 @@
+## What's new
+
+**Full-screen adhan screen.** At prayer time a calm full-screen adhan page appears over other apps (prayer name, time, dismiss button), so the adhan is impossible to miss. It needs the "display over other apps" grant, which onboarding now asks for alongside the other permissions, and there is an "Adhan screen" switch in the prayer alerts sheet.
+
 ## What's fixed
 
 **Notifications now arrive.** This was the big one: prayer alerts, approaching-prayer and iqama reminders could be delayed by up to an hour or never arrive. Root causes fixed:

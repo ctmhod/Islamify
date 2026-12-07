@@ -17,6 +17,7 @@ adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SH
 
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 if [ "$SDK" -ge 33 ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS; fi
+adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
 # root: deterministic clock + prefs seeding
@@ -76,9 +77,27 @@ adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1
 check "N2 voice prayer channel created" grep -q 'rma_prayer_voice_maghrib' "$SHOTS/dumpsys-channels.txt"
 check "N3 quran channel created" grep -q 'rma_quran_silent' "$SHOTS/dumpsys-channels.txt"
 
-# 3: wait for the real timed reminders: adhan at maghrib (+2min), quran (+4min), iqama (+7min)
+# 3: wait for the real timed reminders: adhan at maghrib (+2min), quran (+4min), iqama (+7min).
+# Go home first: the adhan screen must appear over other apps, not over Islamify itself.
 echo "waiting for maghrib adhan + quran + iqama timed reminders (~7.5 min)..." | tee -a "$SHOTS/results.txt"
-sleep 465
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 150
+shot adhan-overlay.png
+python3 - "$SHOTS/adhan-overlay.png" > "$SHOTS/overlay-pixels.txt" 2>&1 <<'PYEOF'
+import sys
+from PIL import Image, ImageStat
+im = Image.open(sys.argv[1]).convert("RGB")
+st = ImageStat.Stat(im)
+print("mean", [round(m,1) for m in st.mean], "stddev", [round(d,1) for d in st.stddev])
+# the adhan screen is one calm cream card page: bright overall, low variance;
+# a launcher or app page behind it would be far busier
+bright = sum(st.mean) / 3 > 175
+calm = sum(st.stddev) / 3 < 60
+print("overlay:", "shown" if (bright and calm) else "NOT shown")
+PYEOF
+cat "$SHOTS/overlay-pixels.txt" | tee -a "$SHOTS/results.txt"
+check "N10 adhan screen shown over apps" grep -q 'overlay: shown' "$SHOTS/overlay-pixels.txt"
+sleep 315
 adb shell dumpsys notification > "$SHOTS/dumpsys-notification.txt" 2>&1
 recs "$SHOTS/dumpsys-notification.txt" | tee -a "$SHOTS/results.txt"
 check "N8 timed maghrib ADHAN notification fired" sh -c "recs '$SHOTS/dumpsys-notification.txt' | grep -q 'id=203 .*channel=rma_prayer_voice_maghrib'"
