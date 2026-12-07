@@ -263,7 +263,7 @@ class AdhkarActivity : BaseActivity() {
                 h.ar!!.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
                 h.ar!!.gravity = Gravity.CENTER_HORIZONTAL
                 h.ar!!.setLineSpacing(0f, 1.25f)
-                h.ar!!.breakStrategy = android.text.LineBreaker.BREAK_STRATEGY_BALANCED
+                h.ar!!.breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
                 h.ar!!.hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
                 h.ar!!.layoutDirection = View.LAYOUT_DIRECTION_RTL
                 val sb = android.text.SpannableStringBuilder()

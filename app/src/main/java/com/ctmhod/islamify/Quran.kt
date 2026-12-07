@@ -219,7 +219,7 @@ class QuranActivity : BaseActivity() {
             textDirection = View.TEXT_DIRECTION_RTL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_HORIZONTAL
-            breakStrategy = android.text.LineBreaker.BREAK_STRATEGY_BALANCED
+            breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
             hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
             tag = intArrayOf(kind, surah)
         }
