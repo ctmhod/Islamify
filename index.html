@@ -63,11 +63,11 @@ html[data-theme=dark] footer{color:#6f8a7e}
 <a class="gh" data-i="gh" href="https://github.com/ctmhod/Islamify">View on GitHub</a>
 </div>
 <div id="qrov"><div class="qr"><img src="qr.svg" alt="QR code to this page" width="160" height="160"><span data-i="scan">Scan to download</span></div></div>
-<footer><span data-i="foot">Open source · Android 10+ · Made with care</span></footer>
+<footer><span data-i="foot">No ads · Open source · Android 10+</span></footer>
 </main>
 <script>
-const T={en:{tag:"Your Islamic companion on Android. Free, open source, no ads.",dl:"Download for Android",full:"APK · Full version",gh:"View on GitHub",scan:"Scan to download",showqr:"Show QR code",foot:"Open source · Android 10+ · Made with care",badge:"Latest release",btn:"العربية",title:"Islamify - Download"},
-ar:{tag:"رفيقك الإسلامي على أندرويد. مجاني، مفتوح المصدر، بدون إعلانات.",dl:"تحميل للأندرويد",full:"ملف APK · النسخة الكاملة",gh:"عرض على GitHub",scan:"امسح الرمز للتحميل",showqr:"عرض رمز QR",foot:"مفتوح المصدر · أندرويد 10+ · صُنع بعناية",badge:"أحدث إصدار",btn:"English",title:"إسلاميفاي - تحميل"}};
+const T={en:{tag:"Your Islamic companion on Android. Free, open source, no ads.",dl:"Download for Android",full:"APK · Full version",gh:"View on GitHub",scan:"Scan to download",showqr:"Show QR code",foot:"No ads · Open source · Android 10+",badge:"Latest release",btn:"العربية",title:"Islamify - Download"},
+ar:{tag:"رفيقك الإسلامي على أندرويد. مجاني، مفتوح المصدر، بدون إعلانات.",dl:"تحميل للأندرويد",full:"ملف APK · النسخة الكاملة",gh:"عرض على GitHub",scan:"امسح الرمز للتحميل",showqr:"عرض رمز QR",foot:"بلا إعلانات · مفتوح المصدر · أندرويد 10+",badge:"أحدث إصدار",btn:"English",title:"إسلاميفاي - تحميل"}};
 let tagName="";
 function setLang(l){const t=T[l];document.documentElement.lang=l;document.documentElement.dir=l=="ar"?"rtl":"ltr";
  document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t[e.dataset.i]);
