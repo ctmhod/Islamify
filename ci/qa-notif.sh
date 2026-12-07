@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Notification delivery QA (API 29 + API 36) with Mahmoud's exact settings
-# (prayer alerts on for all prayers, reminder type Voice, muezzin 12, short
-# adhan clip, "prayer approaching" 15 min on, "iqama" 5 min on): prove the
-# whole pipeline - alarm scheduled, receiver fired, notification posted.
-# Optional: APK_URL env = also install-test that release APK at the end.
+# Notification delivery QA (API 29 + API 36), Mahmoud's exact scenario:
+# a city (Cairo), his settings (voice adhan, muezzin 12, approach 15 min,
+# iqama 5 min), then the emulator clock is set to 2 minutes before the real
+# computed maghrib and we watch the adhan notification fire on its own.
+# Also: direct-broadcast approach reminder, timed quran reminder, channels,
+# alarms, error log. Optional: APK_URL env = install-test that release APK last.
 set -uo pipefail
 SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"
 PKG=com.ctmhod.islamify
 shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
+recs() { grep "NotificationRecord(.*pkg=$PKG" "$1" 2>/dev/null || true; }
 
 echo "== Notification delivery (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
@@ -17,20 +19,29 @@ SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 if [ "$SDK" -ge 33 ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS; fi
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
-# root: deterministic prefs seeding (run-as is flaky on some emulator images)
+# root: deterministic clock + prefs seeding
 adb root >/dev/null 2>&1 || true
 sleep 2
 adb wait-for-device
 
-# Mahmoud's exact reminder setup, plus the Quran reminder two minutes ahead
-H=$(adb shell date '+%H' | tr -d '\r'); M=$(adb shell date '+%M' | tr -d '\r')
-QM=$(( (10#$H * 60 + 10#$M + 2) % 1440 ))
-echo "device time $H:$M, quran reminder at minute $QM" | tee -a "$SHOTS/results.txt"
+# set the clock to 2 minutes before real computed maghrib in Cairo
+eval "$(python3 ci/prayertimes.py 30.0444 31.2357 Africa/Cairo)"
+echo "computed maghrib (Cairo) $MAGHRIB, setting clock to $DATE_ARG, quran reminder at minute $QURAN_MIN" | tee -a "$SHOTS/results.txt"
+adb shell setprop persist.sys.timezone Africa/Cairo
+adb shell "date $DATE_ARG" | tee -a "$SHOTS/results.txt"
+sleep 1
+
+# Mahmoud's exact reminder setup + Cairo as the city
 printf "%s\n" \
   "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
   "<map>" \
   "    <boolean name=\"onboarded\" value=\"true\" />" \
-  "    <int name=\"quran_min\" value=\"$QM\" />" \
+  "    <string name=\"city_name\">Cairo</string>" \
+  "    <long name=\"city_lat\" value=\"$CITY_LAT_BITS\" />" \
+  "    <long name=\"city_lon\" value=\"$CITY_LON_BITS\" />" \
+  "    <string name=\"city_tz\">Africa/Cairo</string>" \
+  "    <string name=\"city_method\">EGY</string>" \
+  "    <int name=\"quran_min\" value=\"$QURAN_MIN\" />" \
   "    <int name=\"remtype_prayer\" value=\"1\" />" \
   "    <int name=\"muezzin\" value=\"12\" />" \
   "    <boolean name=\"approach_on\" value=\"true\" />" \
@@ -42,7 +53,6 @@ adb shell "mkdir -p /data/data/$PKG/shared_prefs"
 adb push /tmp/prefs.xml /data/data/$PKG/shared_prefs/islamify.xml
 AUID=$(adb shell stat -c '%u' /data/data/$PKG | tr -d '\r')
 adb shell "chown $AUID.$AUID /data/data/$PKG/shared_prefs/islamify.xml; chmod 660 /data/data/$PKG/shared_prefs/islamify.xml"
-adb shell "cat /data/data/$PKG/shared_prefs/islamify.xml" | tee -a "$SHOTS/results.txt"
 adb shell "cat /data/data/$PKG/shared_prefs/islamify.xml" | grep -q 'onboarded' || { echo "FAIL N0 prefs seeding failed" | tee -a "$SHOTS/results.txt"; exit 1; }
 adb shell am force-stop $PKG
 
@@ -55,7 +65,6 @@ adb shell "cat /data/data/$PKG/shared_prefs/islamify.xml" > "$SHOTS/prefs-after-
 adb shell dumpsys alarm > "$SHOTS/dumpsys-alarm.txt" 2>&1
 check "N1 alarms scheduled for app" grep -q "$PKG" "$SHOTS/dumpsys-alarm.txt"
 grep -A2 "$PKG" "$SHOTS/dumpsys-alarm.txt" | head -30 >> "$SHOTS/results.txt" || true
-# exactness: an exact alarm has no batching window
 if grep -A2 "$PKG.*ReminderReceiver" "$SHOTS/dumpsys-alarm.txt" | grep -q 'window=+0ms'; then
   echo "INFO exact alarms in use" | tee -a "$SHOTS/results.txt"
 else
@@ -67,31 +76,29 @@ adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1
 check "N2 voice prayer channel created" grep -q 'rma_prayer_voice_maghrib' "$SHOTS/dumpsys-channels.txt"
 check "N3 quran channel created" grep -q 'rma_quran_silent' "$SHOTS/dumpsys-channels.txt"
 
-# 3: fire each reminder kind straight at the receiver, as AlarmManager would
-for kind in prayer approach iqama; do
-  adb shell am broadcast -n $PKG/.ReminderReceiver --es kind $kind --es extra maghrib >/dev/null 2>&1
-  sleep 3
-done
-adb logcat -d -v brief > "$SHOTS/logcat.txt" 2>&1 || true
+# 3: wait for the real timed reminders: adhan at maghrib (+2min), quran (+4min), iqama (+7min)
+echo "waiting for maghrib adhan + quran + iqama timed reminders (~7.5 min)..." | tee -a "$SHOTS/results.txt"
+sleep 465
 adb shell dumpsys notification > "$SHOTS/dumpsys-notification.txt" 2>&1
-check "N4 prayer notification posted" grep -q "pkg=$PKG" "$SHOTS/dumpsys-notification.txt"
-COUNT=$(grep -c "NotificationRecord(.*pkg=$PKG" "$SHOTS/dumpsys-notification.txt" || true)
-echo "posted notifications for $PKG: $COUNT" | tee -a "$SHOTS/results.txt"
-check "N5 prayer+approach+iqama all posted" sh -c "[ '$COUNT' -ge 3 ]"
+recs "$SHOTS/dumpsys-notification.txt" | tee -a "$SHOTS/results.txt"
+check "N8 timed maghrib ADHAN notification fired" sh -c "recs '$SHOTS/dumpsys-notification.txt' | grep -q 'id=203 .*channel=rma_prayer_voice_maghrib'"
+check "N6 timed quran reminder fired" sh -c "recs '$SHOTS/dumpsys-notification.txt' | grep -q 'id=202 '"
+check "N9 timed iqama notification fired" sh -c "recs '$SHOTS/dumpsys-notification.txt' | grep -q 'id=205 .*channel=rma_iqama_voice_maghrib'"
 
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2
+shot shade-timed.png
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+
+# 4: approach reminder fired straight at the receiver, as AlarmManager would
+adb shell am broadcast -n $PKG/.ReminderReceiver --es kind approach --es extra maghrib >/dev/null 2>&1
+sleep 3
+adb logcat -d -v brief > "$SHOTS/logcat.txt" 2>&1 || true
+adb shell dumpsys notification > "$SHOTS/dumpsys-notification2.txt" 2>&1
+recs "$SHOTS/dumpsys-notification2.txt" | tee -a "$SHOTS/results.txt"
+check "N5 approach notification posted" sh -c "recs '$SHOTS/dumpsys-notification2.txt' | grep -q 'id=204 .*channel=rma_approach_voice_maghrib'"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2
 shot shade.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true
-
-# 4: the timed Quran reminder fires on its own in about two minutes
-BEFORE=$COUNT
-sleep 210
-adb shell dumpsys notification > "$SHOTS/dumpsys-notification2.txt" 2>&1
-AFTER=$(grep -c "NotificationRecord(.*pkg=$PKG" "$SHOTS/dumpsys-notification2.txt" || true)
-echo "after timer: $AFTER" | tee -a "$SHOTS/results.txt"
-check "N6 timed quran reminder fired" sh -c "[ '$AFTER' -gt '$BEFORE' ]"
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2
-shot shade-timed.png
 
 # app-side error log (notify/schedule failures land here)
 adb shell "cat /data/data/$PKG/files/error.log" > "$SHOTS/error.log" 2>/dev/null || true
