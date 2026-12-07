@@ -42,6 +42,7 @@ launch
 tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 3; shot settings
 find_scroll "Check updates"; tap "Check updates"; sleep 1
 shot online-check; sleep 4; shot online-result
+tap Close; sleep 1
 echo "--- network off" | tee -a "$SHOTS/results.txt"
 adb shell svc wifi disable; adb shell svc data disable; sleep 4
 tap "Check updates"; sleep 6; shot offline-result
