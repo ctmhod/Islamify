@@ -4,6 +4,8 @@
 
 **Adhan is always the full adhan.** The short-excerpt option is gone: the adhan sound now always plays the complete adhan by your chosen muezzin, and the muezzin preview plays the full recording. The app is about 7 MB lighter.
 
+**New voice reminders.** All spoken reminders (prayer time, approaching prayer, iqama, morning and evening adhkar, daily wird) are re-recorded in one clear voice at one comfortable volume. The iqama reminder now says "قد قامت الصلاة" with the prayer name.
+
 **Adhkar page trimmed.** The wake-up, sleep and after-prayer cards are gone; the page now has Morning and Evening adhkar only.
 
 ## What's fixed
