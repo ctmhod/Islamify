@@ -137,8 +137,8 @@ object Reminders {
     /** Channel id for a reminder kind under the current type choice. */
     fun channelId(c: Context, kind: String, extra: String = ""): String = when (kind) {
         "prayer" -> when (effType(c, extra)) {
-            1 -> "rma_prayer_voice_$extra"
-            2 -> "rma_prayer_silent"
+            1 -> "rma_prayer_voiceh_$extra"   // HIGH importance: heads-up + full-screen intent (the old DEFAULT channels cannot be raised in place)
+            2 -> "rma_prayer_alert"
             else -> "rma_prayer_silent"
         }
         "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_silent"
@@ -159,8 +159,11 @@ object Reminders {
         }
         val low = NotificationManager.IMPORTANCE_LOW; val def = NotificationManager.IMPORTANCE_DEFAULT
         mk("rma_prayer_silent", c.s("prayer"), low)
+        val high = NotificationManager.IMPORTANCE_HIGH
+        mk("rma_prayer_alert", c.s("prayer"), high)  // adhan played by the service: silent channel, but heads-up/full-screen
+        for (p in prayers) try { nm.deleteNotificationChannel("rma_prayer_voice_$p") } catch (e: Throwable) {}
         for (p in prayers) {
-            mk("rma_prayer_voice_$p", c.s("prayer") + " - " + c.s(p), def, raw(c, "voice_$p"))
+            mk("rma_prayer_voiceh_$p", c.s("prayer") + " - " + c.s(p), high, raw(c, "voice_$p"))
             mk("rma_approach_voice_$p", c.s("approach") + " - " + c.s(p), def, raw(c, "approach_$p"))
             mk("rma_iqama_voice_$p", c.s("iqama") + " - " + c.s(p), def, raw(c, "iqama_$p"))
         }
