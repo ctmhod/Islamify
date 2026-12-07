@@ -31,6 +31,8 @@ adb wait-for-device
 eval "$(python3 ci/prayertimes.py 30.0444 31.2357 Africa/Cairo)"
 echo "computed maghrib (Cairo) $MAGHRIB, setting clock to $DATE_ARG, quran reminder at minute $QURAN_MIN" | tee -a "$SHOTS/results.txt"
 adb shell setprop persist.sys.timezone Africa/Cairo
+adb shell cmd alarm set-timezone Africa/Cairo >/dev/null 2>&1 || adb shell service call alarm 3 s16 Africa/Cairo >/dev/null 2>&1 || true
+adb shell getprop persist.sys.timezone | tee -a "$SHOTS/results.txt"
 adb shell "date $DATE_ARG" | tee -a "$SHOTS/results.txt"
 sleep 1
 
@@ -75,7 +77,7 @@ else
 fi
 
 # 2: notification channels exist, voice channel for maghrib included
-adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1
+for i in 1 2 3 4 5 6 7 8; do adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1; grep -q rma_quran_silent "$SHOTS/dumpsys-channels.txt" && grep -q rma_prayer_voice_maghrib "$SHOTS/dumpsys-channels.txt" && break; sleep 4; done
 check "N2 voice prayer channel created" grep -q 'rma_prayer_voice_maghrib' "$SHOTS/dumpsys-channels.txt"
 check "N3 quran channel created" grep -q 'rma_quran_silent' "$SHOTS/dumpsys-channels.txt"
 
