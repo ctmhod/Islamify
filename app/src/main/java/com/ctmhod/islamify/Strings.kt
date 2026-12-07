@@ -5,6 +5,10 @@ import android.content.Context
 object T {
     private val m: Map<String, Pair<String, String>> = mapOf(
         "on" to ("On" to "مفعّل"), "off" to ("Off" to "معطّل"),
+        "dismiss" to ("Dismiss" to "إغلاق"),
+        "adhan_word" to ("Adhan" to "الأذان"),
+        "adhan_screen" to ("Adhan screen" to "شاشة الأذان"),
+        "adhan_screen_sub" to ("Full screen over apps at adhan time" to "شاشة كاملة فوق التطبيقات وقت الأذان"),
         
         "rem_quran" to ("Quran alerts" to "تنبيهات القرآن"),
         "rem_adhkar" to ("Adhkar alerts" to "تنبيهات الأذكار"),

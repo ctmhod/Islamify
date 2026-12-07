@@ -430,6 +430,34 @@ class SettingsPage(private val a: MainActivity) {
         }
         extraCard("approach")
         extraCard("iqama")
+        // full-screen adhan over other apps (needs the overlay grant when enabled)
+        run {
+            val card = LinearLayout(a).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                background = a.rounded(a.col(R.color.surface_soft), 20)
+                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+            }
+            val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            txt.addView(a.text(a.s("adhan_screen"), 16f, R.color.text, 1))
+            txt.addView(a.text(a.s("adhan_screen_sub"), 13f, R.color.text_dim), a.lp(top = 4))
+            card.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
+            val tglBox = FrameLayout(a)
+            fun paintScreen() {
+                tglBox.removeAllViews()
+                val p = a.settingsPill(Store.adhanScreenOn(a)); p.pressable()
+                p.contentDescription = "tgl_adhan_screen"
+                p.setOnClickListener {
+                    val nv = !Store.adhanScreenOn(a)
+                    Store.setAdhanScreenOn(a, nv)
+                    if (nv && !AdhanOverlay.available(a)) AdhanOverlay.ask(a)
+                    paintScreen()
+                }
+                tglBox.addView(p)
+            }
+            paintScreen()
+            card.addView(tglBox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(10) })
+            sheetBox.addView(card, a.lp(top = 12))
+        }
     }
 
     /** One alert card's sheet: the on/off switch, plus the daily time for the Quran alert.
@@ -577,6 +605,8 @@ class SettingsPage(private val a: MainActivity) {
         Thread {
             try {
                 var tag = ""; var page = ""; var apk: String? = null
+                // no universal build anymore: pick the APK for this phone's own processor, arm64 as fallback
+                val abi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
                 try {
                     val c = URL("https://api.github.com/repos/ctmhod/Islamify/releases/latest").openConnection() as HttpURLConnection
                     c.connectTimeout = 8000; c.readTimeout = 8000
@@ -587,10 +617,16 @@ class SettingsPage(private val a: MainActivity) {
                     tag = j.getString("tag_name").trimStart('v', 'V')
                     page = j.getString("html_url")
                     val assets = j.getJSONArray("assets")
+                    var arm64: String? = null
                     for (i in 0 until assets.length()) {
                         val x = assets.getJSONObject(i)
-                        if (x.getString("name").let { it.endsWith(".apk") && it.contains(if (isLite()) "lite" else "universal") }) apk = x.getString("browser_download_url")
+                        val n = x.getString("name")
+                        if (!n.endsWith(".apk")) continue
+                        if (isLite()) { if (n.contains("lite")) apk = x.getString("browser_download_url") }
+                        else if (n.contains(abi)) apk = x.getString("browser_download_url")
+                        else if (n.contains("arm64-v8a")) arm64 = x.getString("browser_download_url")
                     }
+                    if (apk == null && !isLite()) apk = arm64
                 } catch (e: java.io.IOException) {
                     // GitHub's API has a low anonymous rate limit. Fall back to the release page redirect.
                     val c = URL("https://github.com/ctmhod/Islamify/releases/latest").openConnection() as HttpURLConnection
@@ -599,7 +635,7 @@ class SettingsPage(private val a: MainActivity) {
                     val t = loc.substringAfterLast("/tag/", "")
                     if (t.isEmpty()) throw e
                     tag = t.trimStart('v', 'V'); page = loc
-                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag-${if (isLite()) "lite" else "universal"}.apk"
+                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag-${if (isLite()) "lite" else abi}.apk"
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
