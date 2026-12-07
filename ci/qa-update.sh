@@ -39,7 +39,7 @@ launch() { adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6; }
 find_scroll() { # text: scroll down until present in the UI dump
   for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q "text=\"$1\"" /tmp/u.xml && return 0; adb shell input swipe 160 500 160 150 300; sleep 1; done; return 1; }
 launch
-tap tab_tools; sleep 1; tap "Settings"; sleep 2; shot settings
+tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 3; shot settings
 find_scroll "Check updates"; tap "Check updates"; sleep 1
 shot online-check; sleep 4; shot online-result
 echo "--- network off" | tee -a "$SHOTS/results.txt"
