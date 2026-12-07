@@ -13,7 +13,7 @@ check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else e
 recs() { grep "NotificationRecord(.*pkg=$PKG" "$1" 2>/dev/null || true; }
 
 echo "== Notification delivery (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
-adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | tee -a "$SHOTS/results.txt"
 
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 if [ "$SDK" -ge 33 ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS; fi
