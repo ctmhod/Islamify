@@ -42,10 +42,44 @@ object Updater {
         val f = pending ?: return
         if (a.packageManager.canRequestPackageInstalls()) { pending = null; launch(a, f) }
     }
+    /** Set by the settings page: shows the failure with the download-page fallback. */
+    var onFail: ((String) -> Unit)? = null
+
+    /** Install through the system PackageInstaller session so a failure comes back with its exact reason. */
+    private fun session(a: BaseActivity, f: File): Boolean = try {
+        val pi = a.packageManager.packageInstaller
+        val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setSize(f.length())
+        val id = pi.createSession(params)
+        pi.openSession(id).use { ses ->
+            f.inputStream().use { input -> ses.openWrite("Islamify.apk", 0, f.length()).use { o -> input.copyTo(o); ses.fsync(o) } }
+            val action = a.packageName + ".INSTALL_RESULT"
+            val rcv = object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: android.content.Context, i: Intent) {
+                    val st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1)
+                    val msg = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
+                    when (st) {
+                        android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                            @Suppress("DEPRECATION") val it = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                            try { if (it != null) c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Throwable) { onFail?.invoke("status $st: $e") }
+                        }
+                        android.content.pm.PackageInstaller.STATUS_SUCCESS -> try { c.unregisterReceiver(this) } catch (e: Throwable) {}
+                        else -> { try { c.unregisterReceiver(this) } catch (e: Throwable) {}; ErrorLog.write(c, "install status $st", RuntimeException(msg)); onFail?.invoke("status $st: $msg") }
+                    }
+                }
+            }
+            androidx.core.content.ContextCompat.registerReceiver(a, rcv, android.content.IntentFilter(action), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+            val pend = android.app.PendingIntent.getBroadcast(a, id, Intent(action).setPackage(a.packageName), android.app.PendingIntent.FLAG_MUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            ses.commit(pend.intentSender)
+        }
+        true
+    } catch (e: Throwable) { ErrorLog.write(a, "install session", e); false }
+
     fun launch(a: BaseActivity, f: File) {
         if (launched) return
         launched = true
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launched = false }, 4000)
+        if (session(a, f)) return
         val uri = FileProvider.getUriForFile(a, "${a.packageName}.fileprovider", f)
         a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -593,6 +627,12 @@ class SettingsPage(private val a: MainActivity) {
         }
     }
 
+    private val RELEASES_PAGE = "https://github.com/ctmhod/Islamify/releases/latest"
+
+    /** Fallback for any failed update step: say what went wrong and offer the download page. */
+    private fun updateFailed(msgKey: String, page: String = RELEASES_PAGE) =
+        Sheet.message(a, a.s("check_updates"), a.s(msgKey), listOf(a.s("open_page") to { open(page) }, a.s("close") to {}))
+
     private fun checkUpdates() {
         Toast.makeText(a, a.s("checking"), Toast.LENGTH_SHORT).show()
         Thread {
@@ -634,24 +674,26 @@ class SettingsPage(private val a: MainActivity) {
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
-                        Sheet.message(a, a.s("check_updates"), a.s("new_version"), listOf(
-                            (if (apk != null) a.s("download") else a.s("open_page")) to { if (apk != null) download(apk, tag) else open(page) },
-                            a.s("close") to {}))
+                        val btns = ArrayList<Pair<String, () -> Unit>>()
+                        if (apk != null) btns.add(a.s("download") to { download(apk, tag, page) })
+                        btns.add(a.s("open_page") to { open(page) })
+                        btns.add(a.s("close") to {})
+                        Sheet.message(a, a.s("check_updates"), a.s("new_version"), btns)
                     } else upToDate()
                 }
             } catch (e: Throwable) {
                 ErrorLog.write(a, "update check", e)
-                a.runOnUiThread { Toast.makeText(a, a.s("cant_check"), Toast.LENGTH_LONG).show() }
+                a.runOnUiThread { updateFailed("cant_check") }
             }
         }.start()
     }
 
-    private fun download(url: String, tag: String) {
+    private fun download(url: String, tag: String, page: String = RELEASES_PAGE) {
         if (Updater.busy) { Toast.makeText(a, a.s("downloading", "").removeSuffix("%"), Toast.LENGTH_SHORT).show(); return }
         val dir0 = File(a.cacheDir, "update"); dir0.mkdirs()
         val ready = File(dir0, "Islamify-$tag.apk")
         dir0.listFiles()?.forEach { if (it.name != ready.name) it.delete() }
-        if (ready.exists() && ready.length() > 100_000) { install(ready); return }
+        if (ready.exists() && ready.length() > 100_000) { install(ready, page); return }
         ready.delete()
         Updater.busy = true
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -692,19 +734,22 @@ class SettingsPage(private val a: MainActivity) {
                         }
                     }
                 }
+                // a short or interrupted file would give "package appears to be invalid": refuse it
+                if (conn.responseCode != 200 || (total > 0 && out.length() != total) || out.length() < 100_000) throw java.io.IOException("incomplete download ${out.length()}/$total")
                 val fin = File(dir, "Islamify-$tag.apk"); out.renameTo(fin)
                 Updater.busy = false
-                a.runOnUiThread { dialog.dismiss(); install(fin) }
+                a.runOnUiThread { dialog.dismiss(); install(fin, page) }
             } catch (e: Throwable) {
                 ErrorLog.write(a, "update download", e)
                 Updater.busy = false
                 File(a.cacheDir, "update").listFiles()?.forEach { if (it.name.endsWith(".part")) it.delete() }
-                a.runOnUiThread { dialog.dismiss(); if (!cancelled.get()) Toast.makeText(a, a.s("dl_failed"), Toast.LENGTH_LONG).show() }
+                a.runOnUiThread { dialog.dismiss(); if (!cancelled.get()) updateFailed("dl_failed", page) }
             }
         }.start()
     }
 
-    private fun install(f: File) {
+    private fun install(f: File, page: String = RELEASES_PAGE) {
+        Updater.onFail = { why -> a.runOnUiThread { Sheet.message(a, a.s("check_updates"), a.s("install_fail") + "\n\n" + why, listOf(a.s("open_page") to { open(page) }, a.s("close") to {})) } }
         try {
             if (!a.packageManager.canRequestPackageInstalls()) {
                 Updater.pending = f
@@ -717,7 +762,7 @@ class SettingsPage(private val a: MainActivity) {
             Updater.launch(a, f)
         } catch (e: Throwable) {
             ErrorLog.write(a, "install", e)
-            Toast.makeText(a, a.s("install_fail"), Toast.LENGTH_LONG).show()
+            updateFailed("install_fail", page)
         }
     }
 
