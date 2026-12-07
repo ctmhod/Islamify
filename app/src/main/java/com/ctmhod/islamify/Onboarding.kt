@@ -89,7 +89,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             when (step) {
                 0 -> go(1)
                 1 -> go(2)
-                2 -> if (Store.uiKinds.any { Store.remindUi(a, it) }) askNotifPermission { askExact { askOverlay { askBattery { go(3) } } } } else { Reminders.scheduleAll(a); go(3) }
+                2 -> if (Store.uiKinds.any { Store.remindUi(a, it) }) askNotifPermission { askExact { askBattery { go(3) } } } else { Reminders.scheduleAll(a); go(3) }
                 else -> { Store.setOnboarded(a); Reminders.scheduleAll(a); finish() }
             }
         }, a.lp(top = 12))

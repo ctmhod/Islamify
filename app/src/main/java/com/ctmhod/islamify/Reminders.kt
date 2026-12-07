@@ -233,9 +233,15 @@ object Reminders {
             try { ContextCompat.startForegroundService(c, Intent(c, AdhanService::class.java).putExtra("muezzin", effMuezzin(c, extra)).putExtra("title", title)) } catch (e: Throwable) { ErrorLog.write(c, "adhan", e) }
         }
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = NotificationCompat.Builder(c, channelId(c, kind, extra))
+        val nb = NotificationCompat.Builder(c, channelId(c, kind, extra))
             .setSmallIcon(R.drawable.ic_prayer).setPriority(NotificationCompat.PRIORITY_DEFAULT).setContentTitle(title).setContentText(body)
-            .setContentIntent(open).setAutoCancel(true).build()
+            .setContentIntent(open).setAutoCancel(true)
+        if (kind == "prayer") {
+            // works without the overlay grant: a full-screen intent wakes the screen and opens the app at prayer time
+            val full = PendingIntent.getActivity(c, 8, Intent(c, MainActivity::class.java).putExtra("adhan_full", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            nb.setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_ALARM).setFullScreenIntent(full, true)
+        }
+        val n = nb.build()
         try { c.getSystemService(NotificationManager::class.java).notify(200 + kinds.indexOf(kind), n) } catch (e: Throwable) { ErrorLog.write(c, "notify", e) }
         if (kind == "prayer" && Store.adhanScreenOn(c)) AdhanOverlay.show(c, extra, title, body)
     }

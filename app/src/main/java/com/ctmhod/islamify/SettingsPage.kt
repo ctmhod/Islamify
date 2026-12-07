@@ -476,7 +476,12 @@ class SettingsPage(private val a: MainActivity) {
                 p.setOnClickListener {
                     val nv = !Store.adhanScreenOn(a)
                     Store.setAdhanScreenOn(a, nv)
-                    if (nv && !AdhanOverlay.available(a)) AdhanOverlay.ask(a)
+                    if (nv && !AdhanOverlay.available(a)) {
+                        // optional extra: explain first, and let the user skip it
+                        Sheet.message(a, a.s("ovl_why_t"), a.s("ovl_why"), listOf(
+                            a.s("continue_btn") to { AdhanOverlay.ask(a) },
+                            a.s("not_now") to { Store.setAdhanScreenOn(a, false); paintScreen() }))
+                    }
                     paintScreen()
                 }
                 tglBox.addView(p)

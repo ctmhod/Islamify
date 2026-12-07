@@ -49,6 +49,7 @@ printf "%s\n" \
   "    <int name=\"quran_min\" value=\"$QURAN_MIN\" />" \
   "    <int name=\"remtype_prayer\" value=\"1\" />" \
   "    <int name=\"muezzin\" value=\"12\" />" \
+  "    <boolean name=\"adhan_screen\" value=\"true\" />" \
   "    <boolean name=\"approach_on\" value=\"true\" />" \
   "    <int name=\"approach_min\" value=\"15\" />" \
   "    <boolean name=\"iqama_on\" value=\"true\" />" \

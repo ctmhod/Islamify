@@ -27,7 +27,26 @@ object AdhanOverlay {
 
     fun available(c: Context) = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c)
 
+    /** Set when the user was sent to the overlay screen; checked when the app comes back. */
+    @JvmField var checkAfter = false
+
+    fun appInfo(a: Activity) {
+        try { a.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))) } catch (e: Throwable) {}
+    }
+
+    /** Back from the overlay screen: if Android still blocks it, explain the restricted-settings steps. */
+    fun resumed(a: Activity, off: () -> Unit) {
+        if (!checkAfter) return
+        checkAfter = false
+        if (available(a)) return
+        off()
+        Sheet.message(a as BaseActivity, a.s("ovl_blocked_t"), a.s("ovl_blocked"), listOf(
+            a.s("open_app_info") to { appInfo(a) },
+            a.s("not_now") to {}))
+    }
+
     fun ask(a: Activity) {
+        checkAfter = true
         val pkg = Uri.parse("package:" + a.packageName)
         val tries = listOf(
             Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
@@ -39,7 +58,7 @@ object AdhanOverlay {
     private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
 
     fun show(c: Context, prayer: String, title: String, body: String) {
-        if (!available(c)) { ErrorLog.write(c, "adhan screen: overlay grant missing"); return }
+        if (!available(c)) return  // optional: the notification and sound already work without it
         try {
             remove(c)
             val wm = c.getSystemService(Context.WINDOW_SERVICE) as WindowManager

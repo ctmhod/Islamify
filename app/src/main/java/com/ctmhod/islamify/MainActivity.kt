@@ -22,6 +22,7 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra("adhan_full", false)) { setShowWhenLocked(true); setTurnScreenOn(true) }
         // debug-only QA hook: --es fs_debug_hijri 1448-1-12 renders/schedules as if today were that date
         if (0 != (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)) intent.getStringExtra("fs_debug_hijri")?.let { Store.setFsDebugHijri(this, if (it == "off") "" else it) }
         tab = savedInstanceState?.getInt("tab", 0) ?: 0
@@ -88,6 +89,7 @@ class MainActivity : BaseActivity() {
         super.onResume()
         Hooks.onResume(this)
         CityPicker.resumed(this)
+        AdhanOverlay.resumed(this) { Store.setAdhanScreenOn(this, false) }
         QiblaPage.active?.resumed()
         ob?.resumed()
         Updater.resumed(this)
