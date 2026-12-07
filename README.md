@@ -21,7 +21,7 @@ A calm Android app for the daily adhkar, with prayer times computed on your phon
 
 Requires Android 10 or later.
 
-**[Download the APK (universal)](https://github.com/ctmhod/Islamify/releases/latest)**, the universal build works on all phones. Other builds (arm64-v8a, armeabi-v7a, x86, x86_64) are on the [Releases](https://github.com/ctmhod/Islamify/releases) page.
+**[Download the APK](https://github.com/ctmhod/Islamify/releases/latest)**: one file, Islamify-vX.Y.Z.apk, works on every device.
 
  Developer: Telegram @ctmhod.
 
