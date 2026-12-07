@@ -105,11 +105,9 @@ object Store {
     // reminder sound per ui kind: adhkar/quran 0 silent, 1 voice; prayer 0 silent, 1 voice, 2 adhan
     fun remType(c: Context, k: String) = prefs(c).getInt("remtype_$k", 0)
     fun setRemType(c: Context, k: String, v: Int) = prefs(c).edit().putInt("remtype_$k", v).apply()
-    // chosen muezzin 1..15 and adhan length (false = short excerpt, true = full)
+    // chosen muezzin 1..15
     fun muezzin(c: Context) = prefs(c).getInt("muezzin", 1).coerceIn(1, 15)
     fun setMuezzin(c: Context, v: Int) = prefs(c).edit().putInt("muezzin", v).apply()
-    fun adhanFull(c: Context) = prefs(c).getBoolean("adhan_full", false)
-    fun setAdhanFull(c: Context, v: Boolean) = prefs(c).edit().putBoolean("adhan_full", v).apply()
     // adhkar reminder times (minutes of day); -1 = automatic (Fajr+20 / Asr+10)
     fun adhkarMin(c: Context, k: String) = prefs(c).getInt("adhkar_min_$k", -1)
     fun setAdhkarMin(c: Context, k: String, v: Int) = prefs(c).edit().putInt("adhkar_min_$k", v).apply()
@@ -182,8 +180,6 @@ object Store {
     fun setRemTypeP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("remtype_p_$p", v).apply()
     fun muezzinP(c: Context, p: String) = prefs(c).getInt("muezzin_p_$p", 0)
     fun setMuezzinP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("muezzin_p_$p", v).apply()
-    fun adhanFullP(c: Context, p: String) = prefs(c).getInt("adhanfull_p_$p", -1)
-    fun setAdhanFullP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("adhanfull_p_$p", v).apply()
     fun approachOnP(c: Context, p: String) = prefs(c).getInt("approach_on_p_$p", -1)
     fun setApproachOnP(c: Context, p: String, v: Int) = prefs(c).edit().putInt("approach_on_p_$p", v).apply()
     fun approachMinP(c: Context, p: String) = prefs(c).getInt("approach_min_p_$p", 0)

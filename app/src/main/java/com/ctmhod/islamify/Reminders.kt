@@ -23,7 +23,6 @@ object Reminders {
     fun effOn(c: Context, p: String) = when (Store.remOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.remind(c, "prayer") }
     fun effType(c: Context, p: String) = Store.remTypeP(c, p).let { if (it in 0..2) it else Store.remType(c, "prayer") }
     fun effMuezzin(c: Context, p: String) = Store.muezzinP(c, p).let { if (it in 1..15) it else Store.muezzin(c) }
-    fun effAdhanFull(c: Context, p: String) = when (Store.adhanFullP(c, p)) { 0 -> false; 1 -> true; else -> Store.adhanFull(c) }
     fun effApprOn(c: Context, p: String) = when (Store.approachOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.approachOn(c) }
     fun effApprMin(c: Context, p: String) = Store.approachMinP(c, p).let { if (it > 0) it else Store.approachMin(c) }
     fun effIqamaOn(c: Context, p: String) = when (Store.iqamaOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.iqamaOn(c) }
@@ -133,14 +132,13 @@ object Reminders {
         "علي ملا", "رعد الكردي", "منصور الزهراني")
     private fun raw(c: Context, name: String) = c.resources.getIdentifier(name, "raw", c.packageName)
     fun adhanFullRes(c: Context, i: Int) = raw(c, "adhan_full_$i")
-    fun adhanExRes(c: Context, i: Int) = raw(c, "adhan_ex_$i")
     private fun uri(c: Context, res: Int) = android.net.Uri.parse("android.resource://${c.packageName}/$res")
 
     /** Channel id for a reminder kind under the current type choice. */
     fun channelId(c: Context, kind: String, extra: String = ""): String = when (kind) {
         "prayer" -> when (effType(c, extra)) {
             1 -> "rma_prayer_voice_$extra"
-            2 -> if (effAdhanFull(c, extra)) "rma_prayer_silent" else "rma_prayer_adhan_${effMuezzin(c, extra)}"
+            2 -> "rma_prayer_silent"
             else -> "rma_prayer_silent"
         }
         "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_silent"
@@ -166,7 +164,6 @@ object Reminders {
             mk("rma_approach_voice_$p", c.s("approach") + " - " + c.s(p), def, raw(c, "approach_$p"))
             mk("rma_iqama_voice_$p", c.s("iqama") + " - " + c.s(p), def, raw(c, "iqama_$p"))
         }
-        for (i in 1..15) mk("rma_prayer_adhan_$i", c.s("prayer") + " - " + MUEZZINS[i - 1], NotificationManager.IMPORTANCE_HIGH, adhanExRes(c, i))
         mk("rma_adhkar_silent", c.s("adhkar"), low)
         mk("rma_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
         mk("rma_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
@@ -230,7 +227,7 @@ object Reminders {
             else -> c.s("n_prayer_t", c.s(extra)) to c.s("n_prayer_b")
         }
         val ui = if (kind == "prayer") "prayer" else if (kind == "quran") "quran" else "adhkar"
-        if (kind == "prayer" && effType(c, extra) == 2 && effAdhanFull(c, extra)) {
+        if (kind == "prayer" && effType(c, extra) == 2) {
             try { ContextCompat.startForegroundService(c, Intent(c, AdhanService::class.java).putExtra("muezzin", effMuezzin(c, extra)).putExtra("title", title)) } catch (e: Throwable) { ErrorLog.write(c, "adhan", e) }
         }
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

@@ -2,6 +2,8 @@
 
 **Full-screen adhan screen.** At prayer time a calm full-screen adhan page appears over other apps (prayer name, time, dismiss button), so the adhan is impossible to miss. It needs the "display over other apps" grant, which onboarding now asks for alongside the other permissions, and there is an "Adhan screen" switch in the prayer alerts sheet.
 
+**Adhan is always the full adhan.** The short-excerpt option is gone: the adhan sound now always plays the complete adhan by your chosen muezzin, and the muezzin preview plays the full recording. The app is about 7 MB lighter.
+
 ## What's fixed
 
 **Notifications now arrive.** This was the big one: prayer alerts, approaching-prayer and iqama reminders could be delayed by up to an hour or never arrive. Root causes fixed:
