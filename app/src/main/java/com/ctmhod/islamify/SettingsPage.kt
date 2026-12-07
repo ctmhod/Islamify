@@ -288,6 +288,7 @@ class SettingsPage(private val a: MainActivity) {
             p.contentDescription = "tgl_master_prayer"
             p.setOnClickListener {
                 pp.setOn(!pp.on())
+                if (pp.on()) Reminders.ensurePerms(a)
                 Reminders.scheduleAll(a)
                 refreshPill()
                 onToggle()
@@ -418,6 +419,7 @@ class SettingsPage(private val a: MainActivity) {
                 p.setOnClickListener {
                     val now = if (kind == "approach") pp.apprOn() else pp.iqOn()
                     if (kind == "approach") pp.setApprOn(!now) else pp.setIqOn(!now)
+                    if (!now) Reminders.ensurePerms(a)
                     Reminders.scheduleAll(a); paintPill()
                 }
                 tglBox.addView(p)
@@ -446,6 +448,7 @@ class SettingsPage(private val a: MainActivity) {
                 p.contentDescription = "tgl_master_$k"
                 p.setOnClickListener {
                     Store.setRemindUi(a, k, !Store.remindUi(a, k))
+                    if (Store.remindUi(a, k)) Reminders.ensurePerms(a)
                     Reminders.scheduleAll(a)
                     refreshPill()
                     build()

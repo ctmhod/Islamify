@@ -15,8 +15,10 @@ object PrayerModeCtl {
     private const val ACTION_END = "com.ctmhod.islamify.PM_END"
     private const val ACTION_REFRESH = "com.ctmhod.islamify.PM_REFRESH"
 
+    // explicit component: the manifest receiver has no intent-filter, so an action-only intent
+    // (even with the package set) resolves to nothing and the alarm is silently dropped
     private fun pi(c: Context, action: String, req: Int): PendingIntent =
-        PendingIntent.getBroadcast(c, 4000 + req, Intent(action).setPackage(c.packageName), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        PendingIntent.getBroadcast(c, 4000 + req, Intent(action).setClass(c, PrayerModeReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     fun cancelAll(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -32,6 +34,11 @@ object PrayerModeCtl {
         cancelAll(c)
         if (!Store.pmOn(c)) return
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val exact = android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        fun arm(t: Long, p: PendingIntent) {
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p)
+        }
         val now = System.currentTimeMillis()
         val day = Prayer.day(c)
         for ((i, kt) in day.list().withIndex()) {
@@ -39,12 +46,12 @@ object PrayerModeCtl {
             if (!Store.pmPrayer(c, k)) continue
             val end = t + Store.pmMins(c) * 60000L
             if (end <= now) continue
-            if (t <= now) applySilence(c) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi(c, ACTION_START, i * 2))
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, pi(c, ACTION_END, i * 2 + 1))
+            if (t <= now) applySilence(c) else arm(t, pi(c, ACTION_START, i * 2))
+            arm(end, pi(c, ACTION_END, i * 2 + 1))
         }
         // re-arm for tomorrow just after midnight
         val cal = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, 1); set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 3); set(java.util.Calendar.SECOND, 0) }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi(c, ACTION_REFRESH, 99))
+        arm(cal.timeInMillis, pi(c, ACTION_REFRESH, 99))
     }
 
     fun applySilence(c: Context) {
