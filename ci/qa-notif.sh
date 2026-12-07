@@ -111,8 +111,8 @@ if [ -n "${APK_URL:-}" ]; then
   AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1)
   if [ -n "$AAPT" ]; then "$AAPT" dump badging /tmp/rel.apk 2>&1 | head -6 | tee "$SHOTS/release-badging.txt" -a "$SHOTS/results.txt"; fi
   adb uninstall $PKG >/dev/null 2>&1 || true
-  OUT=$(adb install /tmp/rel.apk 2>&1); echo "$OUT" | tee -a "$SHOTS/results.txt"
-  check "R1 release APK installs" sh -c "echo \"\$OUT\" | grep -q Success"
+  OUT=$(adb install /tmp/rel.apk 2>&1); echo "$OUT" | tee "$SHOTS/release-install.txt" -a "$SHOTS/results.txt"
+  check "R1 release APK installs" grep -q Success "$SHOTS/release-install.txt"
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
   sleep 6
   shot release-home.png

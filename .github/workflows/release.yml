@@ -56,7 +56,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=${{ github.event.inputs.version }}
-          { echo "**Download: [Islamify-$V-universal.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-universal.apk)** (works on all phones). **Islamify Lite: [Islamify-$V-lite.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-lite.apk)** (display-only: prayer times, adhkar and the full Quran, nothing in the background). Other builds: arm64-v8a, armeabi-v7a, x86, x86_64, listed below."; echo; cat ci/release-notes-$V.md; } > /tmp/notes.md
+          { echo "**Download: [Islamify-$V-universal.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-universal.apk)** (works on all phones). **Islamify Lite: [Islamify-$V-lite.apk](https://github.com/ctmhod/Islamify/releases/download/v$V/Islamify-$V-lite.apk)** (display-only: prayer times, adhkar and the full Quran, nothing in the background). Other builds: arm64-v8a, armeabi-v7a, x86, x86_64, listed below."; echo; cat ci/release-notes-$V.md; echo; echo "SHA-256 checksums (verify your download if an install reports an invalid package):"; echo '```'; (cd out && sha256sum *); echo '```'; } > /tmp/notes.md
           if gh release view "v$V" >/dev/null 2>&1; then
             # release already exists (e.g. re-run to add assets): upload everything, keep the notes
             gh release upload "v$V" out/* --clobber
