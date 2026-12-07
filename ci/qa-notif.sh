@@ -18,6 +18,8 @@ adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | tee -a "$SH
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 if [ "$SDK" -ge 33 ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS; fi
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
+adb shell appops get $PKG SYSTEM_ALERT_WINDOW 2>&1 | head -2 | tee -a "$SHOTS/results.txt"
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
 # root: deterministic clock + prefs seeding
@@ -83,6 +85,7 @@ echo "waiting for maghrib adhan + quran + iqama timed reminders (~7.5 min)..." |
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 sleep 150
 shot adhan-overlay.png
+adb shell dumpsys window windows > "$SHOTS/windows.txt" 2>&1; grep -i "islamify" "$SHOTS/windows.txt" | head -4 | tee -a "$SHOTS/results.txt"
 python3 - "$SHOTS/adhan-overlay.png" > "$SHOTS/overlay-pixels.txt" 2>&1 <<'PYEOF'
 import sys
 from PIL import Image, ImageStat
@@ -100,9 +103,9 @@ check "N10 adhan screen shown over apps" grep -q 'overlay: shown' "$SHOTS/overla
 sleep 315
 adb shell dumpsys notification > "$SHOTS/dumpsys-notification.txt" 2>&1
 recs "$SHOTS/dumpsys-notification.txt" | tee -a "$SHOTS/results.txt"
-check "N8 timed maghrib ADHAN notification fired" sh -c "recs '$SHOTS/dumpsys-notification.txt' | grep -q 'id=203 .*channel=rma_prayer_voice_maghrib'"
-check "N6 timed quran reminder fired" sh -c "recs '$SHOTS/dumpsys-notification.txt' | grep -q 'id=202 '"
-check "N9 timed iqama notification fired" sh -c "recs '$SHOTS/dumpsys-notification.txt' | grep -q 'id=205 .*channel=rma_iqama_voice_maghrib'"
+check "N8 timed maghrib ADHAN notification fired" grep -q 'id=203 .*channel=rma_prayer_voice_maghrib' "$SHOTS/dumpsys-notification.txt"
+check "N6 timed quran reminder fired" grep -q 'id=202 ' "$SHOTS/dumpsys-notification.txt"
+check "N9 timed iqama notification fired" grep -q 'id=205 .*channel=rma_iqama_voice_maghrib' "$SHOTS/dumpsys-notification.txt"
 
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2
 shot shade-timed.png
@@ -114,7 +117,7 @@ sleep 3
 adb logcat -d -v brief > "$SHOTS/logcat.txt" 2>&1 || true
 adb shell dumpsys notification > "$SHOTS/dumpsys-notification2.txt" 2>&1
 recs "$SHOTS/dumpsys-notification2.txt" | tee -a "$SHOTS/results.txt"
-check "N5 approach notification posted" sh -c "recs '$SHOTS/dumpsys-notification2.txt' | grep -q 'id=204 .*channel=rma_approach_voice_maghrib'"
+check "N5 approach notification posted" grep -q 'id=204 .*channel=rma_approach_voice_maghrib' "$SHOTS/dumpsys-notification2.txt"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2
 shot shade.png
 adb shell input keyevent 4 >/dev/null 2>&1 || true

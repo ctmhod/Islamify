@@ -39,7 +39,7 @@ object AdhanOverlay {
     private fun dp(c: Context, v: Int) = (v * c.resources.displayMetrics.density).toInt()
 
     fun show(c: Context, prayer: String, title: String, body: String) {
-        if (!available(c)) return
+        if (!available(c)) { ErrorLog.write(c, "adhan screen: overlay grant missing"); return }
         try {
             remove(c)
             val wm = c.getSystemService(Context.WINDOW_SERVICE) as WindowManager

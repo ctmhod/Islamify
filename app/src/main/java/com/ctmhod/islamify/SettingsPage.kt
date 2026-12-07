@@ -201,7 +201,7 @@ class SettingsPage(private val a: MainActivity) {
                     val was = playing
                     stopPreview(); playing = -1
                     if (was != i) try {
-                        val afd = a.resources.openRawResourceFd(Reminders.adhanExRes(a, i + 1))
+                        val afd = a.resources.openRawResourceFd(Reminders.adhanFullRes(a, i + 1))
                         val mp = android.media.MediaPlayer()
                         mp.setAudioAttributes(
                             android.media.AudioAttributes.Builder()
@@ -229,7 +229,6 @@ class SettingsPage(private val a: MainActivity) {
         fun on(): Boolean; fun setOn(v: Boolean)
         fun type(): Int; fun setType(v: Int)
         fun muezzin(): Int; fun setMuezzin(v: Int)
-        fun full(): Boolean; fun setFull(v: Boolean)
         fun apprOn(): Boolean; fun setApprOn(v: Boolean)
         fun apprMin(): Int; fun setApprMin(v: Int)
         fun iqOn(): Boolean; fun setIqOn(v: Boolean)
@@ -243,8 +242,6 @@ class SettingsPage(private val a: MainActivity) {
         override fun setType(v: Int) = Store.setRemType(a, "prayer", v)
         override fun muezzin() = Store.muezzin(a)
         override fun setMuezzin(v: Int) = Store.setMuezzin(a, v)
-        override fun full() = Store.adhanFull(a)
-        override fun setFull(v: Boolean) = Store.setAdhanFull(a, v)
         override fun apprOn() = Store.approachOn(a)
         override fun setApprOn(v: Boolean) = Store.setApproachOn(a, v)
         override fun apprMin() = Store.approachMin(a)
@@ -263,8 +260,6 @@ class SettingsPage(private val a: MainActivity) {
         override fun setType(v: Int) = Store.setRemTypeP(a, p, v)
         override fun muezzin() = Reminders.effMuezzin(a, p)
         override fun setMuezzin(v: Int) = Store.setMuezzinP(a, p, v)
-        override fun full() = Reminders.effAdhanFull(a, p)
-        override fun setFull(v: Boolean) = Store.setAdhanFullP(a, p, if (v) 1 else 0)
         override fun apprOn() = Reminders.effApprOn(a, p)
         override fun setApprOn(v: Boolean) = Store.setApproachOnP(a, p, if (v) 1 else 0)
         override fun apprMin() = Reminders.effApprMin(a, p)
@@ -358,7 +353,7 @@ class SettingsPage(private val a: MainActivity) {
         }
     }
 
-    /** The prayer reminder controls: sound type, muezzin, adhan length and the two extra voice
+    /** The prayer reminder controls: sound type, muezzin and the two extra voice
      *  reminders (plus the master switch when [withMaster]). Shared by the all-prayers sheet
      *  (global settings) and each per-prayer sheet, per the approved mockups. */
     private fun prayerControls(sheetBox: LinearLayout, pp: PP, withMaster: Boolean, onMaster: () -> Unit) {
@@ -376,8 +371,6 @@ class SettingsPage(private val a: MainActivity) {
         }
         mr.addView(a.text(a.s("muezzin"), 16f, R.color.text, 1)); mr.addView(mz, a.lp(top = 4))
         sheetBox.addView(mr, a.lp(bottom = 12))
-        sheetBox.addView(a.text(a.s("adhan_len"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
-        chips(sheetBox, listOf(a.s("adhan_short"), a.s("adhan_full")), if (pp.full()) 1 else 0) { w -> pp.setFull(w == 1) }
         // extra voice reminders: "prayer approaching" and "iqama" (approved mockups)
         sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 0))
         fun extraCard(kind: String) {
