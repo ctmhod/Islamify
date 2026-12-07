@@ -116,6 +116,11 @@ object Store {
     fun hasCity(c: Context) = prefs(c).contains("city_lat")
     fun cityName(c: Context) = prefs(c).getString("city_name", "") ?: ""
     /** Marker saved for a GPS location, so the name is translated when shown, not when saved. */
+    /** True when the phone's system Location switch (quick settings) is off. */
+    fun locationOff(c: Context): Boolean = try {
+        val lm = c.getSystemService(android.location.LocationManager::class.java); lm != null && !lm.isLocationEnabled
+    } catch (e: Throwable) { false }
+    fun usesGps(c: Context) = hasCity(c) && cityName(c).let { it == MYLOC || it == "My location" || it == "موقعي" || it == "موقعي الحالي" }
     const val MYLOC = "\u0001myloc"
     fun cityDisplay(c: Context): String {
         val n = cityName(c)

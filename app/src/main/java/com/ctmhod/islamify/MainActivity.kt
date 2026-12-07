@@ -88,6 +88,7 @@ class MainActivity : BaseActivity() {
         super.onResume()
         Hooks.onResume(this)
         CityPicker.resumed(this)
+        QiblaPage.active?.resumed()
         ob?.resumed()
         Updater.resumed(this)
         if (Store.onboarded(this) && ::content.isInitialized) try { render() } catch (e: Throwable) { ErrorLog.write(this, "render", e) }
@@ -273,6 +274,28 @@ class MainActivity : BaseActivity() {
     private fun prayerPage(): View {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
         root.addView(homeHeader(), lp(bottom = 24))
+        if (Store.usesGps(this) && Store.locationOff(this)) {
+            // Times were computed from a GPS position; with Location off they could be stale. Say so instead.
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                background = rounded(col(R.color.surface), 28)
+                setPadding(dp(24), dp(28), dp(24), dp(28))
+            }
+            card.addView(text(s("loc_is_off"), 22f, R.color.text, 2).apply { gravity = Gravity.CENTER }, lp(bottom = 10))
+            card.addView(text(s("loc_is_off_hint"), 14f, R.color.text_dim).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) }, lp(bottom = 20))
+            card.addView(text(s("turn_on_loc"), 15f, R.color.on_lime, 1).apply {
+                gravity = Gravity.CENTER; background = rounded(col(R.color.lime), 20)
+                setPadding(dp(22), dp(14), dp(22), dp(14)); pressable()
+                setOnClickListener { try { startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (e: Throwable) {} }
+            })
+            card.addView(text(s("choose_city"), 15f, R.color.text, 1).apply {
+                gravity = Gravity.CENTER; background = rounded(col(R.color.nav_sel), 20)
+                setPadding(dp(22), dp(14), dp(22), dp(14)); pressable()
+                setOnClickListener { CityPicker.show(this@MainActivity) { render() } }
+            }, lp(top = 12))
+            root.addView(card, lp(bottom = 12))
+            return scrollRoot(root)
+        }
         val now = System.currentTimeMillis()
         val d = Prayer.day(this)
         val nx = Prayer.next(this, now)
