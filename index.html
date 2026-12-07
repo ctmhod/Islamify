@@ -57,7 +57,7 @@ html[data-theme=dark] footer{color:#6f8a7e}
 <h1>Islamify</h1>
 <p class="tag" data-i="tag">Your Islamic companion on Android. Free, open source, no ads.</p>
 <span class="badge">Latest release</span>
-<a class="btn" id="dl" href="https://github.com/ctmhod/Islamify/releases/latest"><span data-i="dl">Download for Android</span><small data-i="full">APK · Full version</small></a>
+<a class="btn" id="dl" download href="https://github.com/ctmhod/Islamify/releases/download/v0.3.36/Islamify-0.3.36.apk"><span data-i="dl">Download for Android</span><small data-i="full">APK · Full version</small></a>
 <div class="links">
 
 <a class="gh" data-i="gh" href="https://github.com/ctmhod/Islamify">View on GitHub</a>
@@ -78,7 +78,7 @@ lang.onclick=()=>setLang(lang.dataset.l=="ar"?"en":"ar");
 // Resolve newest APK assets at load time (no backend needed)
 fetch("https://api.github.com/repos/ctmhod/Islamify/releases/latest").then(r=>r.json()).then(j=>{
  const a=j.assets||[];const t=(j.tag_name||"").replace(/^v/i,"");
- const u=a.find(x=>x.name==="Islamify-"+t+".apk")||a.find(x=>/arm64-v8a\.apk$/.test(x.name))||a.find(x=>/universal\.apk$/.test(x.name));
+ const u=a.find(x=>/\.apk$/.test(x.name));
  if(u)dl.href=u.browser_download_url;
  if(j.tag_name){tagName=j.tag_name;setLang(lang.dataset.l)}
 }).catch(()=>{});
