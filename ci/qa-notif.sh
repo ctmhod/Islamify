@@ -3,6 +3,7 @@
 # (prayer alerts on for all prayers, reminder type Voice, muezzin 12, short
 # adhan clip, "prayer approaching" 15 min on, "iqama" 5 min on): prove the
 # whole pipeline - alarm scheduled, receiver fired, notification posted.
+# Optional: APK_URL env = also install-test that release APK at the end.
 set -uo pipefail
 SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"
 PKG=com.ctmhod.islamify
@@ -16,11 +17,15 @@ SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 if [ "$SDK" -ge 33 ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS; fi
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 
+# root: deterministic prefs seeding (run-as is flaky on some emulator images)
+adb root >/dev/null 2>&1 || true
+sleep 2
+adb wait-for-device
+
 # Mahmoud's exact reminder setup, plus the Quran reminder two minutes ahead
 H=$(adb shell date '+%H' | tr -d '\r'); M=$(adb shell date '+%M' | tr -d '\r')
 QM=$(( (10#$H * 60 + 10#$M + 2) % 1440 ))
-echo "device time $H:$M, quran reminder at minute $QM"
-adb shell run-as $PKG mkdir -p /data/data/$PKG/shared_prefs
+echo "device time $H:$M, quran reminder at minute $QM" | tee -a "$SHOTS/results.txt"
 printf "%s\n" \
   "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" \
   "<map>" \
@@ -33,16 +38,29 @@ printf "%s\n" \
   "    <boolean name=\"iqama_on\" value=\"true\" />" \
   "    <int name=\"iqama_min\" value=\"5\" />" \
   "</map>" > /tmp/prefs.xml
-adb shell run-as $PKG sh -c "cat > /data/data/$PKG/shared_prefs/islamify.xml" < /tmp/prefs.xml
-adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml | tee -a "$SHOTS/results.txt"
+adb shell "mkdir -p /data/data/$PKG/shared_prefs"
+adb push /tmp/prefs.xml /data/data/$PKG/shared_prefs/islamify.xml
+AUID=$(adb shell stat -c '%u' /data/data/$PKG | tr -d '\r')
+adb shell "chown $AUID.$AUID /data/data/$PKG/shared_prefs/islamify.xml; chmod 660 /data/data/$PKG/shared_prefs/islamify.xml"
+adb shell "cat /data/data/$PKG/shared_prefs/islamify.xml" | tee -a "$SHOTS/results.txt"
+adb shell "cat /data/data/$PKG/shared_prefs/islamify.xml" | grep -q 'onboarded' || { echo "FAIL N0 prefs seeding failed" | tee -a "$SHOTS/results.txt"; exit 1; }
+adb shell am force-stop $PKG
 
+adb logcat -c 2>/dev/null || true
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
 shot home.png
+adb shell "cat /data/data/$PKG/shared_prefs/islamify.xml" > "$SHOTS/prefs-after-launch.txt" 2>&1 || true
 
 # 1: alarms really scheduled with AlarmManager
 adb shell dumpsys alarm > "$SHOTS/dumpsys-alarm.txt" 2>&1
 check "N1 alarms scheduled for app" grep -q "$PKG" "$SHOTS/dumpsys-alarm.txt"
 grep -A2 "$PKG" "$SHOTS/dumpsys-alarm.txt" | head -30 >> "$SHOTS/results.txt" || true
+# exactness: an exact alarm has no batching window
+if grep -A2 "$PKG.*ReminderReceiver" "$SHOTS/dumpsys-alarm.txt" | grep -q 'window=+0ms'; then
+  echo "INFO exact alarms in use" | tee -a "$SHOTS/results.txt"
+else
+  echo "INFO alarms carry a batching window (inexact)" | tee -a "$SHOTS/results.txt"
+fi
 
 # 2: notification channels exist, voice channel for maghrib included
 adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1
@@ -54,6 +72,7 @@ for kind in prayer approach iqama; do
   adb shell am broadcast -n $PKG/.ReminderReceiver --es kind $kind --es extra maghrib >/dev/null 2>&1
   sleep 3
 done
+adb logcat -d -v brief > "$SHOTS/logcat.txt" 2>&1 || true
 adb shell dumpsys notification > "$SHOTS/dumpsys-notification.txt" 2>&1
 check "N4 prayer notification posted" grep -q "pkg=$PKG" "$SHOTS/dumpsys-notification.txt"
 COUNT=$(grep -c "NotificationRecord(.*pkg=$PKG" "$SHOTS/dumpsys-notification.txt" || true)
@@ -75,8 +94,22 @@ adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2
 shot shade-timed.png
 
 # app-side error log (notify/schedule failures land here)
-adb shell run-as $PKG cat /data/data/$PKG/files/error.log > "$SHOTS/error.log" 2>/dev/null || true
+adb shell "cat /data/data/$PKG/files/error.log" > "$SHOTS/error.log" 2>/dev/null || true
 check "N7 no errors logged" sh -c "! grep -q . '$SHOTS/error.log'"
+
+# 5: optional release APK install test (runs last: it replaces the debug app)
+if [ -n "${APK_URL:-}" ]; then
+  echo "== Release install test: $APK_URL" | tee -a "$SHOTS/results.txt"
+  curl -sL "$APK_URL" -o /tmp/rel.apk && ls -la /tmp/rel.apk | tee -a "$SHOTS/results.txt"
+  AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1)
+  if [ -n "$AAPT" ]; then "$AAPT" dump badging /tmp/rel.apk 2>&1 | head -6 | tee "$SHOTS/release-badging.txt" -a "$SHOTS/results.txt"; fi
+  adb uninstall $PKG >/dev/null 2>&1 || true
+  OUT=$(adb install /tmp/rel.apk 2>&1); echo "$OUT" | tee -a "$SHOTS/results.txt"
+  check "R1 release APK installs" sh -c "echo \"\$OUT\" | grep -q Success"
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  sleep 6
+  shot release-home.png
+fi
 
 echo "done"
 ! grep -q '^FAIL' "$SHOTS/results.txt"

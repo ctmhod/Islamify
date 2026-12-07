@@ -177,13 +177,43 @@ object Reminders {
         // the old shared "reminders" channel is left alone on upgrade; it just stops being used
     }
 
+    /** Exact alarms keep prayer reminders on time even while the device idles; granted by default
+     *  before Android 12, afterwards the user allows "Alarms & reminders" once (ensurePerms).
+     *  Without it we still schedule, inexactly, so nothing silently stops. */
+    fun exactMissing(c: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return false
+        return !(c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+    }
+
+    fun notifMissing(c: Context) = Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private var askedExact = false
+
+    /** Ask for whatever a just-enabled reminder still needs: the notification permission (Android
+     *  13+) and, once per session, the Alarms & reminders screen (Android 12+) so reminders fire
+     *  exactly at the prayer time instead of whenever a batched window opens. */
+    fun ensurePerms(a: android.app.Activity) {
+        if (notifMissing(a)) {
+            try { a.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 77) } catch (e: Throwable) {}
+        }
+        if (!askedExact && exactMissing(a)) {
+            askedExact = true
+            try { a.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + a.packageName))) }
+            catch (e: Throwable) { try { a.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) } catch (e2: Throwable) {} }
+        }
+    }
+
     fun scheduleAll(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val exact = !exactMissing(c)
         for (k in kinds) {
             try {
                 if (!enabled(c, k)) { pi(c, k, null)?.let { am.cancel(it) }; continue }
                 val n = nextTime(c, k) ?: continue
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.first, pi(c, k, n.second)!!)
+                val p = pi(c, k, n.second)!!
+                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.first, p)
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.first, p)
             } catch (e: Throwable) { ErrorLog.write(c, "schedule $k", e) }
         }
     }
@@ -211,10 +241,19 @@ object Reminders {
     }
 }
 
+/** Reschedules reminders when wall-clock time moves (time/timezone/date change) or the app is
+ *  updated, so prayer alarms never fire at stale times. Boot is handled by ReminderReceiver. */
+class ReminderRefreshReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        try { Reminders.scheduleAll(c) } catch (e: Throwable) { ErrorLog.write(c, "refresh", e) }
+        try { PrayerModeCtl.reschedule(c) } catch (e: Throwable) { ErrorLog.write(c, "refresh pmode", e) }
+    }
+}
+
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         try {
-            if (i.action == Intent.ACTION_BOOT_COMPLETED) { Reminders.scheduleAll(c); return }
+            if (i.action == Intent.ACTION_BOOT_COMPLETED) { Reminders.scheduleAll(c); try { PrayerModeCtl.reschedule(c) } catch (e: Throwable) {} ; return }
             val kind = i.getStringExtra("kind") ?: return
             if (kind !in Reminders.kinds) return
             val extra = i.getStringExtra("extra") ?: ""

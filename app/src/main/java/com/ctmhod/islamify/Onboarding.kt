@@ -89,7 +89,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             when (step) {
                 0 -> go(1)
                 1 -> go(2)
-                2 -> if (Store.uiKinds.any { Store.remindUi(a, it) }) askNotifPermission { askBattery { go(3) } } else { Reminders.scheduleAll(a); go(3) }
+                2 -> if (Store.uiKinds.any { Store.remindUi(a, it) }) askNotifPermission { askExact { askBattery { go(3) } } } else { Reminders.scheduleAll(a); go(3) }
                 else -> { Store.setOnboarded(a); Reminders.scheduleAll(a); finish() }
             }
         }, a.lp(top = 12))
@@ -187,6 +187,19 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             a.requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 12)
             afterNotif = next
         } else { Reminders.scheduleAll(a); next() }
+    }
+    /** Android 12+: reminders need the "Alarms & reminders" grant to fire exactly on time.
+     *  Same go-and-come-back pattern as the battery screen. */
+    private fun askExact(next: () -> Unit) {
+        if (Build.VERSION.SDK_INT < 31 || !Reminders.exactMissing(a)) { next(); return }
+        val pkg = android.net.Uri.parse("package:" + a.packageName)
+        val tries = listOf(
+            android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg),
+            android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM),
+        )
+        afterBattery = next; sawPause = false
+        for (i in tries) { try { a.startActivity(i); return } catch (e: Throwable) {} }
+        afterBattery = null; next()
     }
     private var afterBattery: (() -> Unit)? = null
     /** Asks Android to leave Islamify unrestricted so reminders arrive on time. Same approach as Stationify, with a settings fallback. */
