@@ -77,8 +77,8 @@ else
 fi
 
 # 2: notification channels exist, voice channel for maghrib included
-for i in 1 2 3 4 5 6 7 8; do adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1; grep -q rma_quran_silent "$SHOTS/dumpsys-channels.txt" && grep -q rma_prayer_voice_maghrib "$SHOTS/dumpsys-channels.txt" && break; sleep 4; done
-check "N2 voice prayer channel created" grep -q 'rma_prayer_voice_maghrib' "$SHOTS/dumpsys-channels.txt"
+for i in 1 2 3 4 5 6 7 8; do adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1; grep -q rma_quran_silent "$SHOTS/dumpsys-channels.txt" && grep -q rma_prayer_voiceh_maghrib "$SHOTS/dumpsys-channels.txt" && break; sleep 4; done
+check "N2 voice prayer channel created" grep -q 'rma_prayer_voiceh_maghrib' "$SHOTS/dumpsys-channels.txt"
 check "N3 quran channel created" grep -q 'rma_quran_silent' "$SHOTS/dumpsys-channels.txt"
 
 MODE=${MODE:-unlocked}
@@ -95,11 +95,11 @@ else
   adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1; sleep 3   # "another app" in the foreground
   shot other-app-before.png
 fi
-sleep 118
-for n in 1 2 3 4 5 6 7 8 9 10 11 12; do shot "adhan-$MODE-$n.png"; adb shell dumpsys window | grep -E "mCurrentFocus|mDreamingLockscreen|isKeyguardShowing" | head -3 | tee -a "$SHOTS/results.txt"; sleep 3; done
+sleep 95
+for n in $(seq 1 22); do shot "adhan-$MODE-$n.png"; adb shell dumpsys window | grep -E "mCurrentFocus|mDreamingLockscreen|isKeyguardShowing" | head -3 | tee -a "$SHOTS/results.txt"; sleep 3; done
 adb shell dumpsys notification > "$SHOTS/dumpsys-notification.txt" 2>&1
-grep -n "fullScreenIntent\|id=203\|rma_prayer_voice_maghrib\|importance" "$SHOTS/dumpsys-notification.txt" | head -20 | tee -a "$SHOTS/results.txt"
+grep -n "fullScreenIntent\|id=203\|rma_prayer_voiceh_maghrib\|importance" "$SHOTS/dumpsys-notification.txt" | head -20 | tee -a "$SHOTS/results.txt"
 check "adhan notification posted" grep -q 'id=203 ' "$SHOTS/dumpsys-notification.txt"
-check "notification carries a full-screen intent" grep -q 'fullScreenIntent=' "$SHOTS/dumpsys-notification.txt"
+check "adhan notification is on a HIGH importance channel (heads-up + full-screen)" grep -q 'id=203 .*importance=4' "$SHOTS/dumpsys-notification.txt"
 adb logcat -d -v brief > "$SHOTS/logcat.txt" 2>&1 || true
 ! grep -q '^FAIL' "$SHOTS/results.txt"

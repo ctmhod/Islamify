@@ -78,8 +78,8 @@ else
 fi
 
 # 2: notification channels exist, voice channel for maghrib included
-for i in 1 2 3 4 5 6 7 8; do adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1; grep -q rma_quran_silent "$SHOTS/dumpsys-channels.txt" && grep -q rma_prayer_voice_maghrib "$SHOTS/dumpsys-channels.txt" && break; sleep 4; done
-check "N2 voice prayer channel created" grep -q 'rma_prayer_voice_maghrib' "$SHOTS/dumpsys-channels.txt"
+for i in 1 2 3 4 5 6 7 8; do adb shell dumpsys notification > "$SHOTS/dumpsys-channels.txt" 2>&1; grep -q rma_quran_silent "$SHOTS/dumpsys-channels.txt" && grep -q rma_prayer_voiceh_maghrib "$SHOTS/dumpsys-channels.txt" && break; sleep 4; done
+check "N2 voice prayer channel created" grep -q 'rma_prayer_voiceh_maghrib' "$SHOTS/dumpsys-channels.txt"
 check "N3 quran channel created" grep -q 'rma_quran_silent' "$SHOTS/dumpsys-channels.txt"
 
 # 3: wait for the real timed reminders: adhan at maghrib (+2min), quran (+4min), iqama (+7min).
@@ -106,7 +106,7 @@ check "N10 adhan screen shown over apps" grep -q 'overlay: shown' "$SHOTS/overla
 sleep 315
 adb shell dumpsys notification > "$SHOTS/dumpsys-notification.txt" 2>&1
 recs "$SHOTS/dumpsys-notification.txt" | tee -a "$SHOTS/results.txt"
-check "N8 timed maghrib ADHAN notification fired" grep -q 'id=203 .*channel=rma_prayer_voice_maghrib' "$SHOTS/dumpsys-notification.txt"
+check "N8 timed maghrib ADHAN notification fired" grep -q 'id=203 .*channel=rma_prayer_voiceh_maghrib' "$SHOTS/dumpsys-notification.txt"
 check "N6 timed quran reminder fired" grep -q 'id=202 ' "$SHOTS/dumpsys-notification.txt"
 check "N9 timed iqama notification fired" grep -q 'id=205 .*channel=rma_iqama_voice_maghrib' "$SHOTS/dumpsys-notification.txt"
 
