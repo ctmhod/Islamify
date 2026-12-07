@@ -65,7 +65,7 @@ object AdhanOverlay {
             card.addView(tv(c.s(prayer), 46f, col(R.color.title_text), true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 8) })
             card.addView(tv(title, 19f, col(R.color.text), false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 14) })
             card.addView(tv(body, 15f, col(R.color.text_dim), false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 6) })
-            val time = java.text.DateFormat.getTimeFormat(c).format(java.util.Date())
+            val time = fmtTime(c, System.currentTimeMillis())
             card.addView(tv(time, 15f, col(R.color.text_dim), false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(c, 10) })
             val dismiss = tv(c.s("dismiss"), 16f, col(R.color.on_lime), true).apply {
                 background = round(col(R.color.lime), 24)
