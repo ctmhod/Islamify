@@ -126,9 +126,6 @@ object T {
         "tool_pmode_sub" to ("Auto-silence at prayer time" to "كتم تلقائي وقت الصلاة"),
         "tool_extras" to ("Screen extras" to "إضافات الشاشة"),
         "tool_extras_sub" to ("Display options while reading" to "خيارات العرض أثناء القراءة"),
-        "after_prayer" to ("After-prayer Adhkar" to "أذكار بعد الصلاة"),
-        "sleep" to ("Sleep Adhkar" to "أذكار النوم"),
-        "wake_up" to ("Wake-up Adhkar" to "أذكار الاستيقاظ"),
         // qibla
         "qibla" to ("Qibla" to "القبلة"),
         "qibla_now" to ("Your heading now %1\$s°" to "اتجاهك الآن %1\$s°"),

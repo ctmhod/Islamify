@@ -207,7 +207,9 @@ object Reminders {
         for (k in kinds) {
             try {
                 if (!enabled(c, k)) { pi(c, k, null)?.let { am.cancel(it) }; continue }
-                val n = nextTime(c, k) ?: continue
+                val n = nextTime(c, k)
+                android.util.Log.i("IslamifySched", "kind=$k next=${n?.first} extra=${n?.second} exact=$exact")
+                if (n == null) continue
                 val p = pi(c, k, n.second)!!
                 if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.first, p)
                 else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, n.first, p)
