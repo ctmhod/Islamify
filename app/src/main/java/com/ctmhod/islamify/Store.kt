@@ -10,7 +10,7 @@ import java.util.Locale
 class Dhikr(val id: String, val ar: String, val count: Int, val note: String?, val surah: Int = 0)
 
 object Store {
-    val ADHKAR_TYPES = listOf("morning", "evening", "after_prayer", "sleep", "wake_up")
+    val ADHKAR_TYPES = listOf("morning", "evening")
 
     private fun prefs(c: Context) = c.getSharedPreferences("islamify", Context.MODE_PRIVATE)
 

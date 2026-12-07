@@ -205,16 +205,9 @@ tool_back
 # screen, so check the visible top cards first and scroll for the lower ones.
 tap_desc tab_adhkar; sleep 2
 s adhkar-5
-check "adhkar wake up" has_text "Wake-up Adhkar"
 check "adhkar morning" has_text "Morning Adhkar"
 check "adhkar evening" has_text "Evening Adhkar"
-seek_text() { local lbl="$1"; for i in 1 2 3 4 5 6; do dump; grep -q "$lbl" /tmp/ui.xml && return 0; gswipe; done; return 1; }
-check "adhkar sleep" seek_text "Sleep Adhkar"
-check "adhkar after prayer" seek_text "After-prayer Adhkar"
-tap_row "After-prayer Adhkar"; sleep 2
-s adhkar-after-prayer
-check "after prayer reader" nocrash
-back; sleep 1
+check "no removed cards" bash -c '! grep -q "Sleep Adhkar\|After-prayer\|Wake-up" /tmp/ui.xml'
 s adhkar-scrolled
 
 check "no crash overall" nocrash

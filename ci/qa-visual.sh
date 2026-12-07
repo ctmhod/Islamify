@@ -192,18 +192,9 @@ for T in 1 2; do
   tap_desc tab_adhkar; sleep 2; shot_at "app-$TH-03-adhkar.png" text "أذكار الصباح" $PKG
   tap_text "أذكار الصباح"; sleep 2; shot_at "app-$TH-04-adhkar-reader.png" desc reader_back $PKG
   tap_desc reader_back; sleep 2
-  # sleep session: count through to the two full-surah cards (Sajdah pos 14, Mulk pos 15)
-  tap_row "أذكار النوم"; sleep 2; shot_at "app-$TH-04b-adhkar-sleep.png" desc reader_back $PKG
-  for i in $(seq 1 19); do adb shell input tap $((SW/2)) $((SH/2)); sleep 1; done
-  shot_at "app-$TH-04c-sleep-sajdah.png" text "سورة السجدة" $PKG
-  adb shell input swipe $((SW/2)) $((SH*2/3)) $((SW/2)) $((SH/3)) 500; sleep 1
-  shot_at "app-$TH-04d-sleep-sajdah-scrolled.png" desc reader_back $PKG
-  adb shell input tap $((SW/2)) $((SH/2)); sleep 2
-  shot_at "app-$TH-04e-sleep-mulk.png" text "سورة الملك" $PKG
-  tap_desc reader_back; sleep 2
-  # completion card: count through the wake-up set (4 cards, count 1) and shoot the done state
-  tap_row "أذكار الاستيقاظ"; sleep 2
-  for i in 1 2 3 4 5; do adb shell input tap $((SW/2)) $((SH/2)); sleep 1; done
+  # completion card: count through the morning set and shoot the done state
+  tap_text "أذكار الصباح"; sleep 2
+  for i in $(seq 1 26); do adb shell input tap $((SW/2)) $((SH/2)); sleep 1; done
   shot_at "app-$TH-04f-adhkar-done.png" text "أحسنت" $PKG
   tap_desc reader_back; sleep 2
   tap_desc tab_quran; sleep 2; shot_at "app-$TH-05-quran-list.png" text "الفاتحة" $PKG

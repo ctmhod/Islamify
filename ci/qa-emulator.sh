@@ -59,7 +59,7 @@ check "home shows Isha" has_texts "Isha"
 tap_desc tab_adhkar; sleep 2
 s 03-adhkar
 check "adhkar tab" has_text "Morning Adhkar"
-check "adhkar five cards" has_texts "Wake-up Adhkar"
+check "adhkar evening card" has_text "Evening Adhkar"
 for i in 1 2 3 4 5; do has_text "Morning Adhkar" && break; sc_up; done
 tap_text "Morning Adhkar"; sleep 2
 s 04-adhkar-reader
