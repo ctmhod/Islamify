@@ -57,7 +57,7 @@ class QiblaPage(val a: MainActivity) {
         active = this
         val h = FrameLayout(a)
         holder = h
-        if (granted()) { useStored(); fetchGps() }
+        if (granted() && !Store.locationOff(a)) { useStored(); fetchGps() }
         refresh()
         return ToolsTab(a).page("tool_qibla") { h }
     }
@@ -72,6 +72,7 @@ class QiblaPage(val a: MainActivity) {
 
     private fun body(): View = when {
         !granted() -> permState()
+        Store.locationOff(a) -> offState()
         !hasLoc && !locDone -> infoState(a.s("locating"), null)
         !hasLoc -> infoState(a.s("qibla_no_loc"), a.s("choose_city") to { CityPicker.show(a) { refresh() } })
         else -> compassView()
@@ -105,6 +106,26 @@ class QiblaPage(val a: MainActivity) {
         }, a.lp(bottom = 12))
         if (denied) box.addView(pill(a.s("choose_city"), false) { CityPicker.show(a) { refresh() } })
         return box
+    }
+
+    /** System Location switch is off: no direction from a stale or saved position. */
+    private fun offState(): View {
+        val box = stateBox()
+        box.addView(a.icon(R.drawable.ic_compass, R.color.title_text, 56), LinearLayout.LayoutParams(a.dp(56), a.dp(56)).apply { bottomMargin = a.dp(18) })
+        box.addView(a.text(a.s("loc_is_off"), 20f, R.color.text, 2).apply { gravity = Gravity.CENTER }, a.lp(bottom = 10))
+        box.addView(a.text(a.s("loc_is_off_hint"), 14f, R.color.text_dim).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) }, a.lp(bottom = 20))
+        box.addView(pill(a.s("turn_on_loc"), true) {
+            try { a.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (e: Throwable) {}
+        })
+        return box
+    }
+
+    /** Back from the phone settings (or any resume): re-check the Location switch. */
+    fun resumed() {
+        if (holder == null || !granted()) return
+        if (Store.locationOff(a)) { hasLoc = false; locDone = false }
+        else if (!hasLoc) { locDone = false; useStored(); fetchGps() }
+        refresh()
     }
 
     private fun infoState(msg: String, action: Pair<String, () -> Unit>?): View {
