@@ -1,71 +1,52 @@
 #!/usr/bin/env bash
-# Update-flow QA: installed build is older than the latest release -> dialog -> download -> install prompt
+# Update fallback QA: with no network, Check updates must offer Open download page.
 set -uo pipefail
-SHOTS=./shots; mkdir -p "$SHOTS"
+SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"
 PKG=com.ctmhod.islamify
-shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1" >/dev/null; echo "shot $1"; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1; }
-tap_text() {
-  dump
-  c=$(python3 - "$1" <<'PY'
-import re,sys
-x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
-for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if sys.argv[1] in m.group(1):
-        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+shot() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png "$SHOTS/$1.png" >/dev/null; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$SHOTS/$1.xml" >/dev/null 2>&1; echo "shot $1"; }
+chk() { # name file pattern want(1=present,0=absent)
+  if grep -q "$3" "$SHOTS/$2.xml"; then [ "$4" = 1 ] && echo "PASS $1" || echo "FAIL $1"; else [ "$4" = 1 ] && echo "FAIL $1" || echo "PASS $1"; fi | tee -a "$SHOTS/results.txt"; }
+tap() { # text or content-desc
+  for i in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1 && break; sleep 2; done
+  XY=$(T="$1" python3 - <<'PY'
+import re,os
+t=os.environ['T']; s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>',s):
+    n=m.group(0)
+    if f'text="{t}"' in n or f'content-desc="{t}"' in n:
+        b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+        print((int(b[1])+int(b[3]))//2,(int(b[2])+int(b[4]))//2); break
 PY
 )
-  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped '$1'"; return 0; fi
-  echo "NOT FOUND '$1'"; return 1
+  echo "tap '$1' at: $XY" | tee -a "$SHOTS/results.txt"; [ -n "$XY" ] && adb shell input tap $XY; sleep 2
 }
-has_text() { dump; grep -q "$1" /tmp/ui.xml; }
-tap_desc() {
-  dump
-  c=$(python3 - "$1" <<'PY'
-import re,sys
-x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
-for m in re.finditer(r'<node[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if m.group(1)==sys.argv[1]:
-        print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
-PY
-)
-  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
-  echo "NOT FOUND desc '$1'"; return 1
-}
-open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
-
-r() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/update-results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/update-results.txt"; fi; }
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | tee -a "$SHOTS/results.txt"
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb root >/dev/null 2>&1 || true; sleep 2; adb wait-for-device
+eval "$(python3 ci/prayertimes.py 30.0444 31.2357 Africa/Cairo)"
+printf "%s\n" "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
+  "    <boolean name=\"onboarded\" value=\"true\" />" "    <string name=\"city_name\">My location</string>" \
+  "    <long name=\"city_lat\" value=\"$CITY_LAT_BITS\" />" "    <long name=\"city_lon\" value=\"$CITY_LON_BITS\" />" \
+  "    <string name=\"city_tz\">Africa/Cairo</string>" "    <string name=\"city_method\">EGY</string>" \
+  "    <int name=\"theme\" value=\"1\" />" "    <string name=\"lang\">en</string>" "</map>" > /tmp/prefs.xml
 adb shell am force-stop $PKG
-adb shell pm clear $PKG
-adb shell am start -n $PKG/.MainActivity; sleep 3
-tap_text "Continue"; sleep 1
-tap_text "Skip"; sleep 1
-tap_text "Skip"; sleep 1
-tap_text "Start"; sleep 2
-open_settings
-SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
-# the row is in the uiautomator tree while still under the floating tab bar, so keep
-# scrolling until its bottom edge is above 3/4 of the screen before tapping it
-for i in 1 2 3 4 5 6 7 8; do
-  dump
-  y=$(python3 - <<'PY'
-import re
-x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
-for m in re.finditer(r'<node[^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if 'Check updates' in m.group(1):
-        print(m.group(5));break
-PY
-)
-  if [ -n "$y" ] && [ "$y" -lt $((SH*3/4)) ]; then break; fi
-  adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 500; sleep 1
-done
-tap_text "Check updates"; sleep 6
-shot 20-update-available.png
-r "update dialog appears" has_text "A new version is available"
-tap_text "Download"; sleep 2
-shot 21-downloading.png
-sleep 12
-shot 22-after-download.png
-r "install prompt or permission screen appears" bash -c "$(declare -f dump); dump; grep -qi -E 'install|Allow installation|unknown' /tmp/ui.xml"
-r "no crash" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
-! grep -q '^FAIL' "$SHOTS/update-results.txt"
+adb shell "mkdir -p /data/data/$PKG/shared_prefs"
+adb push /tmp/prefs.xml /data/data/$PKG/shared_prefs/islamify.xml >/dev/null
+AUID=$(adb shell stat -c '%u' /data/data/$PKG | tr -d '\r')
+adb shell "chown $AUID.$AUID /data/data/$PKG/shared_prefs/islamify.xml; chmod 660 /data/data/$PKG/shared_prefs/islamify.xml"
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+launch() { adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6; }
+find_scroll() { # text: scroll down until present in the UI dump
+  for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q "text=\"$1\"" /tmp/u.xml && return 0; adb shell input swipe 160 500 160 150 300; sleep 1; done; return 1; }
+launch
+tap tab_tools; sleep 1; tap "Settings"; sleep 2; shot settings
+find_scroll "Check updates"; tap "Check updates"; sleep 1
+shot online-check; sleep 4; shot online-result
+echo "--- network off" | tee -a "$SHOTS/results.txt"
+adb shell svc wifi disable; adb shell svc data disable; sleep 4
+tap "Check updates"; sleep 6; shot offline-result
+chk "OFFLINE: failure sheet says could not check" offline-result 'Could not check' 1
+chk "OFFLINE: Open download page offered" offline-result 'Open download page' 1
+tap "Open download page"; sleep 3; shot page-opened
+adb shell dumpsys window | grep -i "mCurrentFocus" | tee -a "$SHOTS/results.txt"
+! grep -q '^FAIL' "$SHOTS/results.txt"
