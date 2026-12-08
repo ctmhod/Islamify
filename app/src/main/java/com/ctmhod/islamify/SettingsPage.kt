@@ -460,39 +460,6 @@ class SettingsPage(private val a: MainActivity) {
         }
         extraCard("approach")
         extraCard("iqama")
-        // full-screen adhan over other apps (needs the overlay grant when enabled)
-        run {
-            val card = LinearLayout(a).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                background = a.rounded(a.col(R.color.surface_soft), 20)
-                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
-            }
-            val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            txt.addView(a.text(a.s("adhan_screen"), 16f, R.color.text, 1))
-            txt.addView(a.text(a.s("adhan_screen_sub"), 13f, R.color.text_dim), a.lp(top = 4))
-            card.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
-            val tglBox = FrameLayout(a)
-            fun paintScreen() {
-                tglBox.removeAllViews()
-                val p = a.settingsPill(Store.adhanScreenOn(a)); p.pressable()
-                p.contentDescription = "tgl_adhan_screen"
-                p.setOnClickListener {
-                    val nv = !Store.adhanScreenOn(a)
-                    Store.setAdhanScreenOn(a, nv)
-                    if (nv && !AdhanOverlay.available(a)) {
-                        // optional extra: explain first, and let the user skip it
-                        Sheet.message(a, a.s("ovl_why_t"), a.s("ovl_why"), listOf(
-                            a.s("continue_btn") to { AdhanOverlay.ask(a) },
-                            a.s("not_now") to { Store.setAdhanScreenOn(a, false); paintScreen() }))
-                    }
-                    paintScreen()
-                }
-                tglBox.addView(p)
-            }
-            paintScreen()
-            card.addView(tglBox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(10) })
-            sheetBox.addView(card, a.lp(top = 12))
-        }
     }
 
     /** One alert card's sheet: the on/off switch, plus the daily time for the Quran alert.
