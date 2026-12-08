@@ -22,7 +22,7 @@ object Reminders {
     // settings apply (the per-prayer sheets write overrides only for the controls the user touches).
     fun effOn(c: Context, p: String) = when (Store.remOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.remind(c, "prayer") }
     fun effType(c: Context, p: String) = Store.remTypeP(c, p).let { if (it in 0..2) it else Store.remType(c, "prayer") }
-    fun effMuezzin(c: Context, p: String) = Store.muezzinP(c, p).let { if (it in 1..15) it else Store.muezzin(c) }
+    fun effMuezzin(c: Context, p: String) = Store.muezzinP(c, p).let { if (it in 1..17) it else Store.muezzin(c) }
     fun effApprOn(c: Context, p: String) = when (Store.approachOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.approachOn(c) }
     fun effApprMin(c: Context, p: String) = Store.approachMinP(c, p).let { if (it > 0) it else Store.approachMin(c) }
     fun effIqamaOn(c: Context, p: String) = when (Store.iqamaOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.iqamaOn(c) }
@@ -129,7 +129,7 @@ object Reminders {
 
     val MUEZZINS = listOf("محمد قصاص", "عمر هشام", "ناصر القطامي", "محمد جازي", "عبدالله الزيلعي", "مشاري العفاسي",
         "سيد النقشبندي", "محمد صديق", "نصر الدين", "عبد الباسط عبد الصمد", "محمد رفعت", "إسلام صبحي",
-        "علي ملا", "رعد الكردي", "منصور الزهراني")
+        "علي ملا", "رعد الكردي", "منصور الزهراني", "محمود خليل الحصري", "عبدالمجيد السريحي")
     private fun raw(c: Context, name: String) = c.resources.getIdentifier(name, "raw", c.packageName)
     fun adhanFullRes(c: Context, i: Int) = raw(c, "adhan_full_$i")
     private fun uri(c: Context, res: Int) = android.net.Uri.parse("android.resource://${c.packageName}/$res")

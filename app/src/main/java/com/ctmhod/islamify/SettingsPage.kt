@@ -212,7 +212,7 @@ class SettingsPage(private val a: MainActivity) {
     private var preview: android.media.MediaPlayer? = null
     private fun stopPreview() { try { preview?.stop() } catch (e: Throwable) {}; try { preview?.release() } catch (e: Throwable) {}; preview = null }
 
-    /** The 15-muezzin chooser: tap a row to choose, tap its play button to preview the excerpt.
+    /** The 17-muezzin chooser: tap a row to choose, tap its play button to preview the excerpt.
      *  [cur]/[setM] read and write the backing choice (the global setting or one prayer's override). */
     private fun muezzinSheet(cur: () -> Int, setM: (Int) -> Unit, done: () -> Unit) {
         Sheet.open(a, a.s("muezzin_pick")) { box, close ->

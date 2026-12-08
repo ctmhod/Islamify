@@ -50,7 +50,13 @@ chk "adhan: Muezzin row shown" alerts-adhan 'text="Muezzin"' 1
 for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q 'tgl_iqama' /tmp/u.xml && break; adb shell input swipe 160 500 160 150 300; sleep 1; done
 shot alerts-adhan-bottom
 chk "adhan screen toggle gone from sheet" alerts-adhan-bottom 'tgl_adhan_screen' 0
-adb shell input keyevent KEYCODE_BACK; sleep 2
+shot alerts-adhan-top
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+tap "Muezzin"; sleep 2; shot picker-top
+adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; sleep 1; shot picker-bottom
+chk "picker has Al-Husary" picker-bottom 'محمود خليل الحصري' 1
+chk "picker has Al-Suraihi" picker-bottom 'عبدالمجيد السريحي' 1
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
 tap tab_tools; sleep 1; tap "Screen extras"; sleep 3; shot extras
 chk "extras has Adhan screen row" extras 'tgl_adhan_screen' 1
