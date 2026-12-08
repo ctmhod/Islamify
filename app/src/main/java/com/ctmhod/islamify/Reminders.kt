@@ -15,7 +15,7 @@ import java.util.Calendar
 
 object Reminders {
     // order is stable: PendingIntent request codes and notification ids derive from the index
-    val kinds = listOf("morning", "evening", "quran", "prayer", "approach", "iqama", "fast")
+    val kinds = listOf("morning", "evening", "quran", "prayer", "approach", "iqama", "fast", "wake_up", "sleep")
     val prayers = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     // Effective per-prayer settings: an explicit override wins, otherwise the global prayer
@@ -62,11 +62,11 @@ object Reminders {
                     return eve to ""
                 }
             }
-            "morning", "evening" -> for (off in 0..2) {
+            "morning", "evening", "wake_up", "sleep" -> for (off in 0..2) {
                 val d = Prayer.day(c, off, now)
                 val cm = Store.adhkarMin(c, kind)
                 val t = if (cm >= 0) Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, off); set(Calendar.HOUR_OF_DAY, cm / 60); set(Calendar.MINUTE, cm % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
-                    else if (kind == "morning") d.fajr + 20 * 60000L else d.asr + 10 * 60000L
+                    else when (kind) { "morning" -> d.fajr + 20 * 60000L; "wake_up" -> d.fajr; "sleep" -> d.isha + 60 * 60000L; else -> d.asr + 10 * 60000L }
                 if (t > now) return t to ""
             }
             "quran" -> {
@@ -107,6 +107,7 @@ object Reminders {
         "approach" -> prayers.any { effOn(c, it) && effApprOn(c, it) }
         "iqama" -> prayers.any { effOn(c, it) && effIqamaOn(c, it) }
         "fast" -> Store.remind(c, "fast") && (Store.fastMonThu(c) || Store.fastWhite(c) || Store.fastRamadan(c))
+        "wake_up", "sleep" -> !Store.isLite(c) && Store.remind(c, k)
         else -> Store.remind(c, k)
     }
 
@@ -146,7 +147,7 @@ object Reminders {
             2 -> "rma_prayer_alert"
             else -> "rma_prayer_silent"
         }
-        "morning", "evening" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_silent"
+        "morning", "evening", "wake_up", "sleep" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_silent"
         "approach", "iqama" -> "rma_${kind}_voice_$extra"
         "fast" -> "rma_fast_silent"
         else -> if (Store.remType(c, "quran") == 1) "rma_quran_voice" else "rma_quran_silent"
@@ -175,6 +176,8 @@ object Reminders {
         mk("rma_adhkar_silent", c.s("adhkar"), low)
         mk("rma_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
         mk("rma_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
+        mk("rma_wake_up_voice", c.s("wake_up"), def, raw(c, "voice_morning"))
+        mk("rma_sleep_voice", c.s("sleep"), def, raw(c, "voice_evening"))
         mk("rma_quran_silent", c.s("quran"), low)
         mk("rma_fast_silent", c.s("rem_fast"), low)
         mk("rma_quran_voice", c.s("quran"), def, raw(c, "voice_wird"))
@@ -233,6 +236,8 @@ object Reminders {
         val (title, body) = when (kind) {
             "morning" -> c.s("n_morning_t") to c.s("n_morning_b")
             "evening" -> c.s("n_evening_t") to c.s("n_evening_b")
+            "wake_up" -> c.s("n_wake_up_t") to c.s("n_wake_up_b")
+            "sleep" -> c.s("n_sleep_t") to c.s("n_sleep_b")
             "quran" -> c.s("n_quran_t") to c.s("n_quran_b")
             "fast" -> c.s("n_fast_t") to c.s("n_fast_b")
             "approach" -> c.s("n_approach_t", c.s(extra)) to c.s("n_approach_b", mins(c, effApprMin(c, extra)))

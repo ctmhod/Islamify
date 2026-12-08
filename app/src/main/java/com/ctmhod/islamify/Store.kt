@@ -10,7 +10,7 @@ import java.util.Locale
 class Dhikr(val id: String, val ar: String, val count: Int, val note: String?, val surah: Int = 0)
 
 object Store {
-    val ADHKAR_TYPES = listOf("morning", "evening")
+    val ADHKAR_TYPES = listOf("morning", "evening", "sleep", "wake_up")
 
     private fun prefs(c: Context) = c.getSharedPreferences("islamify", Context.MODE_PRIVATE)
 
@@ -154,9 +154,10 @@ object Store {
     // reminders: morning, evening, quran, prayer
     /** The reminder switches shown to the user: one for adhkar (morning and evening together), Quran, prayer. */
     val uiKinds = listOf("adhkar", "quran", "prayer", "fast")
-    fun remindUi(c: Context, k: String) = if (k == "adhkar") remind(c, "morning") || remind(c, "evening") else remind(c, k)
+    fun remindUi(c: Context, k: String) = if (k == "adhkar") adhkarKinds.any { remind(c, it) } else remind(c, k)
+    val adhkarKinds = listOf("morning", "evening", "wake_up", "sleep")
     fun setRemindUi(c: Context, k: String, v: Boolean) {
-        if (k == "adhkar") { setRemind(c, "morning", v); setRemind(c, "evening", v) } else setRemind(c, k, v)
+        if (k == "adhkar") { for (x in adhkarKinds) setRemind(c, x, v) } else setRemind(c, k, v)
     }
     fun remind(c: Context, k: String) = prefs(c).getBoolean("rem_$k", true)
     fun setRemind(c: Context, k: String, v: Boolean) = prefs(c).edit().putBoolean("rem_$k", v).apply()

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Adhkar data gate: section counts and card integrity for assets/adhkar.json (morning and evening only)."""
+"""Adhkar data gate: section counts and card integrity for assets/adhkar.json (morning, evening, sleep, wake-up)."""
 import json, sys
 
 d = json.load(open('app/src/main/assets/adhkar.json', encoding='utf-8'))
-want = {'morning': 24, 'evening': 24}
+want = {'morning': 24, 'evening': 24, 'sleep': 16, 'wake_up': 4}
 bad = []
 for sec, n in want.items():
     got = len(d.get(sec, []))
@@ -23,4 +23,4 @@ if d['morning'][13]['id'] != 'm24':
 if bad:
     print('; '.join(bad))
     sys.exit(1)
-print('adhkar.json ok: 24/24')
+print('adhkar.json ok: 24/24/16/4')
