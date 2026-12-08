@@ -94,6 +94,7 @@ gms() {
 }
 echo "== Azkar x4 (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk | tee -a "$SHOTS/results.txt"
+adb shell pm grant com.ctmhod.islamify android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c
 fresh
 skipob
