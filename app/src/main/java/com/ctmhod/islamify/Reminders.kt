@@ -181,7 +181,10 @@ object Reminders {
         mk("rma_quran_silent", c.s("quran"), low)
         mk("rma_fast_silent", c.s("rem_fast"), low)
         mk("rma_quran_voice", c.s("quran"), def, raw(c, "voice_wird"))
-        mk("adhan_fgs", c.s("adhan_playing"), low)
+        // the adhan is played by the service, so this channel has no sound of its own; DEFAULT importance
+        // keeps its Stop notification in the alerting group of the shade (the old LOW channel listed it under Silent)
+        try { nm.deleteNotificationChannel("adhan_fgs") } catch (e: Throwable) {}
+        mk("adhan_fgs2", c.s("adhan_playing"), def)
         // the old shared "reminders" channel is left alone on upgrade; it just stops being used
     }
 
