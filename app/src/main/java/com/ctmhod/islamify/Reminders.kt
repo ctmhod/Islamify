@@ -244,13 +244,13 @@ object Reminders {
             "iqama" -> c.s("n_iqama_t", c.s(extra)) to c.s("n_iqama_b")
             else -> c.s("n_prayer_t", c.s(extra)) to c.s("n_prayer_b")
         }
-        val ui = if (kind == "prayer") "prayer" else if (kind == "quran") "quran" else "adhkar"
+        val ui = if (kind == "prayer" || kind == "approach" || kind == "iqama" || kind == "fast") "prayer" else if (kind == "quran") "quran" else "adhkar"
         if (kind == "prayer" && effType(c, extra) == 2) {
             try { ContextCompat.startForegroundService(c, Intent(c, AdhanService::class.java).putExtra("muezzin", effMuezzin(c, extra)).putExtra("title", title)) } catch (e: Throwable) { ErrorLog.write(c, "adhan", e) }
         }
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val nb = NotificationCompat.Builder(c, channelId(c, kind, extra))
-            .setSmallIcon(R.drawable.ic_prayer).setPriority(NotificationCompat.PRIORITY_DEFAULT).setContentTitle(title).setContentText(body)
+            .setSmallIcon(when (ui) { "adhkar" -> R.drawable.ic_adhkar; "quran" -> R.drawable.ic_book_open; else -> R.drawable.ic_prayer }).setPriority(NotificationCompat.PRIORITY_DEFAULT).setContentTitle(title).setContentText(body)
             .setContentIntent(open).setAutoCancel(true)
         if (kind == "prayer") {
             // works without the overlay grant: a full-screen intent wakes the screen and opens the app at prayer time

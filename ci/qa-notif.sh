@@ -111,6 +111,10 @@ sheet "Prayer time alerts" prayer tgl_master_prayer 'text="Off"'
 open_settings; tap_reminders_row "Prayer time alerts"; sleep 2; tap_exact "Custom"; sleep 2; s prayer-custom; back; sleep 1; back; sleep 1
 sheet "Quran alerts" quran tgl_master_quran 'text="Off"'
 sheet "Fasting alerts" fast tgl_master_fast 'text="Off"'
+for kx in "prayer:fajr" "quran:" "morning:"; do k=${kx%%:*}; e=${kx#*:}; adb shell am broadcast -n $PKG/.ReminderReceiver --es kind $k --es extra "$e" >/dev/null 2>&1; sleep 2; done
+s statusbar-icons
+adb shell cmd statusbar expand-notifications; sleep 2; s shade-icons
+adb shell cmd statusbar collapse
 check "no crash EN" nocrash
 adb root >/dev/null 2>&1 || true; sleep 2; adb wait-for-device
 # Arabic pass: same screens with the app language set to Arabic
