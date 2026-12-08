@@ -65,5 +65,7 @@ chk "OFFLINE: failure sheet says could not check" offline-result 'Could not chec
 chk "OFFLINE: Open download page offered" offline-result 'Open download page' 1
 tap "Open download page"; sleep 3; shot page-opened
 adb shell dumpsys window | grep -i "mCurrentFocus" | tee -a "$SHOTS/results.txt"
-{ adb logcat -d 2>/dev/null; adb shell dumpsys activity activities 2>/dev/null; } | grep -q "ctmhod.github.io/Islamify" && echo "PASS download page is the Islamify site" | tee -a "$SHOTS/results.txt" || echo "FAIL download page is the Islamify site" | tee -a "$SHOTS/results.txt"
+{ adb logcat -b all -d 2>/dev/null; adb shell dumpsys activity activities 2>/dev/null; adb shell dumpsys activity recents 2>/dev/null; } > /tmp/intent-evidence.txt
+grep -i "ctmhod" /tmp/intent-evidence.txt | head -5 | tee -a "$SHOTS/results.txt"
+grep -q "ctmhod.github.io/Islamify" /tmp/intent-evidence.txt && echo "PASS download page is the Islamify site" | tee -a "$SHOTS/results.txt" || echo "FAIL download page is the Islamify site" | tee -a "$SHOTS/results.txt"
 ! grep -q '^FAIL' "$SHOTS/results.txt"
