@@ -191,7 +191,18 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     /** A row of equal selectable chips. */
-    private fun chips(box: LinearLayout, labels: List<String>, cur: Int, segmented: Boolean = false, pick: (Int) -> Unit) {
+    /** A rounded card that groups rows; rows are separated by thin dividers (see [addRow]). */
+    private fun groupCard(parent: LinearLayout, top: Int = 0): LinearLayout {
+        val g = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = a.rounded(a.col(R.color.surface_soft), 20) }
+        parent.addView(g, a.lp(top = top, bottom = 12))
+        return g
+    }
+    private fun addRow(g: LinearLayout, row: View) {
+        if (g.childCount > 0) g.addView(View(a).apply { setBackgroundColor(a.col(R.color.track)) }, LinearLayout.LayoutParams(-1, a.dp(1)).apply { marginStart = a.dp(18); marginEnd = a.dp(18) })
+        g.addView(row)
+    }
+
+    private fun chips(box: LinearLayout, labels: List<String>, cur: Int, segmented: Boolean = true, pick: (Int) -> Unit) {
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; if (segmented) { background = a.rounded(a.col(R.color.surface_soft), 24); setPadding(a.dp(4), a.dp(4), a.dp(4), a.dp(4)) } }
         val views = ArrayList<TextView>()
         fun paint(sel: Int) = views.forEachIndexed { i, t ->
@@ -352,16 +363,16 @@ class SettingsPage(private val a: MainActivity) {
                 if (Store.prayerSheetMode(a) == 0) {
                     prayerControls(inner, pp, withMaster = false) { build() }
                 } else {
+                    val pg = groupCard(inner)
                     for (p in Reminders.prayers) {
                         val r = LinearLayout(a).apply {
                             orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                            background = a.rounded(a.col(R.color.surface_soft), 20)
                             setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
                             setOnClickListener { prayerOneSheet(p) }
                         }
                         r.addView(a.text(a.s(p), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
                         r.addView(a.text("‹", 20f, R.color.text_dim))
-                        inner.addView(r, a.lp(bottom = 8))
+                        addRow(pg, r)
                     }
                 }
                 content.addView(inner)
@@ -409,12 +420,12 @@ class SettingsPage(private val a: MainActivity) {
         mr.visibility = if (pp.type() == 2) android.view.View.VISIBLE else android.view.View.GONE
         sheetBox.addView(mr, a.lp(bottom = 12))
         // extra voice reminders: "prayer approaching" and "iqama" (approved mockups)
-        sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 0))
+        sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
+        val extraGroup = groupCard(sheetBox)
         fun extraCard(kind: String) {
             val title = a.s(if (kind == "approach") "appr_t" else "iqama_t")
             val card = LinearLayout(a).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                background = a.rounded(a.col(R.color.surface_soft), 20)
                 setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
             }
             val txt = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
@@ -456,7 +467,7 @@ class SettingsPage(private val a: MainActivity) {
             }
             paintPill()
             card.addView(tglBox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(10) })
-            sheetBox.addView(card, a.lp(top = 12))
+            addRow(extraGroup, card)
         }
         extraCard("approach")
         extraCard("iqama")
@@ -499,6 +510,7 @@ class SettingsPage(private val a: MainActivity) {
             sheetBox.addView(rowL, a.lp(bottom = 12))
             if (k == "fast") {
                 // evening-before toggles: Mon/Thu, the white days, and every day of Ramadan
+                val fg = groupCard(sheetBox)
                 for (which in listOf("monthu", "white", "ramadan")) {
                     fun catOn() = when (which) { "monthu" -> Store.fastMonThu(a); "white" -> Store.fastWhite(a); else -> Store.fastRamadan(a) }
                     fun catSet(v: Boolean) = when (which) { "monthu" -> Store.setFastMonThu(a, v); "white" -> Store.setFastWhite(a, v); else -> Store.setFastRamadan(a, v) }
@@ -519,12 +531,11 @@ class SettingsPage(private val a: MainActivity) {
                     refresh()
                     val rl = LinearLayout(a).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                        background = a.rounded(a.col(R.color.surface_soft), 20)
                         setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
                     }
                     rl.addView(a.text(a.s(when (which) { "monthu" -> "fs_mon_thu"; "white" -> "fs_white"; else -> "fs_ramadan_m" }), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
                     rl.addView(pb)
-                    sheetBox.addView(rl, a.lp(bottom = 12))
+                    addRow(fg, rl)
                 }
             } else {
                 // reminder sound type chips: adhkar/quran silent|voice
@@ -586,7 +597,6 @@ class SettingsPage(private val a: MainActivity) {
                 label()
                 val tr = LinearLayout(a).apply {
                     orientation = LinearLayout.VERTICAL
-                    background = a.rounded(a.col(R.color.surface_soft), 20)
                     setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
                     pressable()
                 }
@@ -601,7 +611,7 @@ class SettingsPage(private val a: MainActivity) {
                         Store.setQuranMin(a, slots[w]); Reminders.scheduleAll(a); label(); build()
                     }
                 }
-                sheetBox.addView(tr, a.lp(bottom = 12))
+                addRow(groupCard(sheetBox), tr)
             }
         }
     }
