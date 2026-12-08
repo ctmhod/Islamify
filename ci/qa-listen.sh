@@ -78,7 +78,7 @@ gms() {
 }
 
 echo "== Listen QA (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
-adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk 2>&1 | tee -a "$SHOTS/results.txt"
 
 # reciter filter gate against the live feed: murattal-only, teaching mushaf rejected
 check "L0 murattal-only reciter filter" python3 ci/validate-listen.py
