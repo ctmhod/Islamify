@@ -203,7 +203,7 @@ class MainActivity : BaseActivity() {
     private fun soonPage(ic: Int, title: String, sub: String): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(56), dp(24), dp(120))
+            setPadding(dp(24), dp(46), dp(24), dp(120))
         }
         box.addView(text(title, 34f, R.color.title_text, 2))
         box.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
@@ -274,7 +274,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun prayerPage(): View {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(42), dp(20), dp(120)) }
         root.addView(homeHeader(), lp(bottom = 24))
         if (Store.usesGps(this) && Store.locationOff(this)) {
             // Times were computed from a GPS position; with Location off they could be stale. Say so instead.
@@ -335,7 +335,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun quranPage(): View {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(42), dp(20), dp(120)) }
         root.addView(header(s("quran"), null, null, false), lp(bottom = 20))
         QuranTab(this).fill(root)
         return scrollRoot(root)
@@ -344,7 +344,7 @@ class MainActivity : BaseActivity() {
     private fun adhkarPage(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(52), dp(20), dp(120))
+            setPadding(dp(20), dp(42), dp(20), dp(120))
         }
         root.addView(header(s("adhkar"), null, null, false), lp(bottom = 28))
         val now = System.currentTimeMillis()

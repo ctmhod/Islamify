@@ -139,7 +139,7 @@ class QiblaPage(val a: MainActivity) {
     private fun stateBox(): LinearLayout = LinearLayout(a).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(a.dp(28), a.dp(48), a.dp(28), a.dp(28))
+        setPadding(a.dp(28), a.dp(40), a.dp(28), a.dp(28))
     }
 
     private fun pill(label: String, primary: Boolean, tap: () -> Unit): View =
