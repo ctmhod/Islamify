@@ -210,8 +210,11 @@ object Reminders {
     fun scheduleAll(c: Context) {
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val exact = !exactMissing(c)
+        // with no saved location the prayer times are placeholders, so prayer-time alerts must not fire
+        val noCity = !Store.hasCity(c)
         for (k in kinds) {
             try {
+                if (noCity && (k == "prayer" || k == "approach" || k == "iqama")) { pi(c, k, null)?.let { am.cancel(it) }; continue }
                 if (!enabled(c, k)) { pi(c, k, null)?.let { am.cancel(it) }; continue }
                 val n = nextTime(c, k)
                 android.util.Log.i("IslamifySched", "kind=$k next=${n?.first} extra=${n?.second} exact=$exact")
