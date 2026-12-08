@@ -466,7 +466,10 @@ class SettingsPage(private val a: MainActivity) {
      *  The prayer alert has its own sheet with the all-prayers/custom selector ([prayerSheet]). */
     private fun alertSheet(k: String) {
         if (k == "prayer") { prayerSheet(); return }
-        Sheet.open(a, a.s("rem_$k")) { sheetBox, _ ->
+        Sheet.open(a, a.s("rem_$k")) { outerBox, _ ->
+            // one scrolling body: four toggles plus four time rows are taller than a small screen
+            val sheetBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            outerBox.addView(Sheet.scroll(a, sheetBox, 520))
             val state = a.text("", 16f, R.color.text, 1)
             val pillBox = FrameLayout(a)
             fun refreshPill() {
