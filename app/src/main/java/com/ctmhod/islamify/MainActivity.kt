@@ -89,7 +89,6 @@ class MainActivity : BaseActivity() {
         super.onResume()
         Hooks.onResume(this)
         CityPicker.resumed(this)
-        AdhanOverlay.resumed(this) { Store.setAdhanScreenOn(this, false) }
         QiblaPage.active?.resumed()
         ob?.resumed()
         Updater.resumed(this)
