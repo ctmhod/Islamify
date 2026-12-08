@@ -62,12 +62,33 @@ tap "أذان"; sleep 2
 tap "المؤذن"; sleep 2; shot ar-muezzins
 chk "AR muezzin picker shows Arabic names" ar-muezzins 'مشاري العفاسي' 1
 chk "AR muezzin picker hides English names" ar-muezzins 'Mishary Alafasy' 0
-chk "AR muezzin picker shows Al-Husary in Arabic" ar-muezzins 'محمود خليل الحصري' 1
+adb shell input swipe 160 560 160 200 300; adb shell input swipe 160 560 160 200 300; adb shell input swipe 160 560 160 200 300; sleep 1; shot ar-muezzins-bottom
+chk "AR muezzin picker shows Al-Husary in Arabic" ar-muezzins-bottom 'محمود خليل الحصري' 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 # reciter list in Arabic
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
 tap tab_tools; sleep 2; tools_root
-find_scroll "الاستماع للقرآن"; tap "الاستماع للقرآن"; sleep 4
+find_scroll "الاستماع للقرآن"
+for i in 1 2 3 4 5; do
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+  Y=$(python3 - <<'PYY'
+import re
+s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
+m=re.search(r'<node [^>]*text="الاستماع للقرآن"[^>]*>',s)
+if not m: print(''); raise SystemExit
+b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',m.group(0))
+print((int(b[2])+int(b[4]))//2)
+PYY
+)
+  [ -z "$Y" ] && { adb shell input swipe 160 500 160 150 300; sleep 1; continue; }
+  [ "$Y" -lt 500 ] && break
+  adb shell input swipe 160 500 160 300 500; sleep 1
+done
+tap "الاستماع للقرآن"; sleep 4; shot ar-listen
+for i in 1 2 3; do
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+  grep -q 'ln_reciter_pick' /tmp/u.xml && break; sleep 3
+done
 tap ln_reciter_pick; sleep 6
 for i in $(seq 1 15); do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q 'العفاسي' /tmp/u.xml && break; adb shell input swipe 160 500 160 150 300; sleep 2; done
 shot ar-reciters
