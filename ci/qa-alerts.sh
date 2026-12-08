@@ -69,7 +69,7 @@ shot alerts-adhan-top
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
 tap "Muezzin"; sleep 2; shot picker-top
 adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; sleep 1; shot picker-bottom
-chk "picker has Al-Husary" picker-bottom 'Mahmoud Khalil Al-Husary' 1
+chk "picker has Al-Husary" picker-bottom 'Mahmoud Al-Husary' 1
 chk "picker has Al-Suraihi" picker-bottom 'Abdulmajeed Al-Suraihi' 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3

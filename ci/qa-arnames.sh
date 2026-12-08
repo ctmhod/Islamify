@@ -63,7 +63,7 @@ tap "المؤذن"; sleep 2; shot ar-muezzins
 chk "AR muezzin picker shows Arabic names" ar-muezzins 'مشاري العفاسي' 1
 chk "AR muezzin picker hides English names" ar-muezzins 'Mishary Alafasy' 0
 adb shell input swipe 160 560 160 200 300; adb shell input swipe 160 560 160 200 300; adb shell input swipe 160 560 160 200 300; sleep 1; shot ar-muezzins-bottom
-chk "AR muezzin picker shows Al-Husary in Arabic" ar-muezzins-bottom 'محمود خليل الحصري' 1
+chk "AR muezzin picker shows Al-Husary in Arabic" ar-muezzins-bottom 'محمود الحصري' 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 # reciter list in Arabic
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
