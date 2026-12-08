@@ -115,6 +115,7 @@ s reader-wakeup
 back; sleep 1
 open_settings
 tap_reminders_row "Adhkar alerts"; sleep 2
+dump; if grep -q 'text="Off"' /tmp/ui.xml; then tap_desc tgl_master_adhkar; sleep 2; fi
 s sheet-top
 check "A7 four toggles" xalls 'tgl_adhkar_wake_up' 'tgl_adhkar_morning' 'tgl_adhkar_evening' 'tgl_adhkar_sleep'
 check "A8 four time rows" xalls 'Wake-up adhkar time' 'Morning adhkar time' 'Evening adhkar time' 'Sleep adhkar time'
@@ -136,5 +137,30 @@ check "A14 wake-up channel" bash -c 'grep -q rma_wake_up_voice '"$SHOTS"'/channe
 check "A15 sleep channel" bash -c 'grep -q rma_sleep_voice '"$SHOTS"'/channels.txt'
 adb shell cmd statusbar expand-notifications; sleep 2; s shade
 adb shell cmd statusbar collapse
+# Arabic pass: same screens with the app language set to Arabic
+adb shell am force-stop $PKG
+adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml > /tmp/p.xml
+python3 - <<'PY'
+import re
+s=open('/tmp/p.xml',encoding='utf-8').read()
+s=re.sub(r'<string name="lang">[^<]*</string>','',s)
+s=s.replace('</map>','    <string name="lang">ar</string>\n</map>')
+open('/tmp/p2.xml','w',encoding='utf-8').write(s)
+PY
+adb push /tmp/p2.xml /data/data/$PKG/shared_prefs/islamify.xml >/dev/null
+AUID=$(adb shell stat -c '%u' /data/data/$PKG | tr -d '\r')
+adb shell "chown $AUID.$AUID /data/data/$PKG/shared_prefs/islamify.xml; chmod 660 /data/data/$PKG/shared_prefs/islamify.xml"
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
+tap_desc tab_adhkar; sleep 2
+s ar-cards-top
+check "AR1 cards in Arabic" xall 'أذكار الاستيقاظ' 'أذكار الصباح' 'أذكار المساء'
+check "AR2 sleep card in Arabic" has_texts 'أذكار النوم'
+s ar-cards-bottom
+open_settings
+tap_reminders_row "تنبيهات الأذكار"; sleep 2
+s ar-sheet-top
+check "AR3 four toggles in Arabic sheet" xalls 'tgl_adhkar_wake_up' 'tgl_adhkar_sleep'
+check "AR4 time rows Arabic" xalls 'وقت أذكار الاستيقاظ' 'وقت أذكار النوم'
+s ar-sheet-bottom
 check "no crash overall" nocrash
 ! grep -q '^FAIL' "$SHOTS/results.txt"
