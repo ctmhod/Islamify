@@ -393,7 +393,8 @@ class SettingsPage(private val a: MainActivity) {
     private fun prayerControls(sheetBox: LinearLayout, pp: PP, withMaster: Boolean, onMaster: () -> Unit) {
         if (withMaster) masterCard(sheetBox, pp, onMaster)
         sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
-        chips(sheetBox, listOf("rt_silent", "rt_voice", "rt_adhan").map { a.s(it) }, pp.type()) { w -> pp.setType(w); Reminders.scheduleAll(a) }
+        var mrRef: LinearLayout? = null
+        chips(sheetBox, listOf("rt_silent", "rt_voice", "rt_adhan").map { a.s(it) }, pp.type()) { w -> pp.setType(w); Reminders.scheduleAll(a); mrRef?.visibility = if (w == 2) android.view.View.VISIBLE else android.view.View.GONE }
         val mz = a.text("", 13f, R.color.text_dim)
         fun mzLabel() { mz.text = Reminders.MUEZZINS[pp.muezzin() - 1] }
         mzLabel()
@@ -404,6 +405,8 @@ class SettingsPage(private val a: MainActivity) {
             setOnClickListener { muezzinSheet({ pp.muezzin() }, { pp.setMuezzin(it) }) { mzLabel() } }
         }
         mr.addView(a.text(a.s("muezzin"), 16f, R.color.text, 1)); mr.addView(mz, a.lp(top = 4))
+        mrRef = mr
+        mr.visibility = if (pp.type() == 2) android.view.View.VISIBLE else android.view.View.GONE
         sheetBox.addView(mr, a.lp(bottom = 12))
         // extra voice reminders: "prayer approaching" and "iqama" (approved mockups)
         sheetBox.addView(a.text(a.s("extra_voice"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 0))
