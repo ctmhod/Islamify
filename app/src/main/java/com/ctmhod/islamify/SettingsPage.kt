@@ -602,7 +602,7 @@ class SettingsPage(private val a: MainActivity) {
         }
     }
 
-    private val RELEASES_PAGE = "https://github.com/ctmhod/Islamify/releases/latest"
+    private val RELEASES_PAGE = "https://ctmhod.github.io/Islamify/"
 
     /** Fallback for any failed update step: say what went wrong and offer the download page. */
     private fun updateFailed(msgKey: String, page: String = RELEASES_PAGE) =
@@ -623,7 +623,7 @@ class SettingsPage(private val a: MainActivity) {
                     if (c.responseCode != 200) throw java.io.IOException("api ${c.responseCode}")
                     val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
                     tag = j.getString("tag_name").trimStart('v', 'V')
-                    page = j.getString("html_url")
+                    page = RELEASES_PAGE
                     val assets = j.getJSONArray("assets")
                     var arm64: String? = null; var universal: String? = null
                     for (i in 0 until assets.length()) {
@@ -644,7 +644,7 @@ class SettingsPage(private val a: MainActivity) {
                     val loc = c.getHeaderField("Location") ?: throw e
                     val t = loc.substringAfterLast("/tag/", "")
                     if (t.isEmpty()) throw e
-                    tag = t.trimStart('v', 'V'); page = loc
+                    tag = t.trimStart('v', 'V'); page = RELEASES_PAGE
                     apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag.apk"
                 }
                 a.runOnUiThread {
