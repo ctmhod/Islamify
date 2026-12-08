@@ -48,6 +48,18 @@ run_shots() { # prefix
   adb shell input tap 276 100; sleep 2
   tap "Qibla direction"; sleep 4; shot $1-qibla
   adb shell input keyevent KEYCODE_BACK; sleep 1
+  # names in English: Listen reciter list
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 2
+  find_scroll "Listen to the Quran"; tap "Listen to the Quran"; sleep 4; shot $1-listen
+  tap ln_reciter_pick; sleep 5; shot $1-reciters
+  adb shell input swipe 160 500 160 200 300; sleep 1; shot $1-reciters2
+  adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+  # muezzin picker
+  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 2
+  find_scroll "Prayer time alerts"; tap "Prayer time alerts"; sleep 2; tap "Adhan"; sleep 2; shot $1-adhan-row
+  tap "Muezzin"; sleep 2; shot $1-muezzins
 }
 curl -sL -o /tmp/before.apk "https://github.com/ctmhod/Islamify/releases/download/v0.3.39/Islamify-0.3.39.apk"
 run_shots before /tmp/before.apk
