@@ -1,17 +1,8 @@
-name: Islamify overlay permission QA (API 29 + API 36)
+name: Islamify permission order QA
 on:
   push:
-    branches: [islamify-ovl-qa]
+    branches: [no-adhan-screen]
   workflow_dispatch:
-    inputs:
-      ref:
-        description: "Build app/lite sources from this ref or tag (ci scripts stay on main). Empty = current checkout."
-        required: false
-        default: ""
-      apk_url:
-        description: "Also install-test this release APK URL at the end"
-        required: false
-        default: ""
 jobs:
   qa:
     runs-on: ubuntu-latest
@@ -19,17 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 36]
+        api: [36]
     env:
       SKIP_JDK_VERSION_CHECK: "1"
     steps:
       - uses: actions/checkout@v4
-      - name: Switch app sources to ${{ inputs.ref }}
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.ref != '' }}
-        run: |
-          git fetch --depth 1 origin "refs/tags/${{ inputs.ref }}:refs/tags/${{ inputs.ref }}" || git fetch --depth 1 origin "${{ inputs.ref }}"
-          git checkout FETCH_HEAD -- app lite || git checkout "refs/tags/${{ inputs.ref }}" -- app lite
-          git status --short
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,15 +36,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: QA on API ${{ matrix.api }}
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          APK_URL: ${{ inputs.apk_url }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
           disable-animations: true
-          script: bash ci/qa-ovl.sh
+          script: bash ci/qa-permorder.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
