@@ -105,10 +105,10 @@ qa_listen pause
 
 # reciter sheet loads real reciters from mp3quran (proves the fetch is not stuck on a cached failure)
 tap_desc ln_reciter_pick; sleep 2
-for i in $(seq 1 20); do dump; grep -q 'العفاسي' /tmp/ui.xml && break; sc_dn; sleep 2; done
+for i in $(seq 1 20); do dump; grep -q 'Mishary Alafasi' /tmp/ui.xml && break; sc_dn; sleep 2; done
 s reciters
-check "L2 reciter list loads" has_text 'العفاسي'
-tap_text 'العفاسي'; sleep 2
+check "L2 reciter list loads" has_text 'Mishary Alafasi'
+tap_text 'Mishary Alafasi'; sleep 2
 
 # play surah 1: MediaPlayer must prepare and start on the Murattal edition
 tap_desc ln_surah_1; sleep 3

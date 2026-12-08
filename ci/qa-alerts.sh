@@ -38,8 +38,23 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 ||
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW deny >/dev/null 2>&1 || true
 launch() { adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6; }
 find_scroll() { for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q "text=\"$1\"" /tmp/u.xml && return 0; adb shell input swipe 160 500 160 150 300; sleep 1; done; return 1; }
+tools_root() { # leave any tools subpage so the grid is showing
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+    grep -q 'content-desc="tools_back"' /tmp/u.xml || return 0
+    XY=$(python3 - <<'PY2'
+import re
+s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
+m=re.search(r'<node [^>]*content-desc="tools_back"[^>]*>',s)
+b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',m.group(0))
+print((int(b[1])+int(b[3]))//2,(int(b[2])+int(b[4]))//2)
+PY2
+)
+    [ -n "$XY" ] && adb shell input tap $XY; sleep 2
+  done
+}
 launch
-tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 3
+tap tab_tools; sleep 2; tools_root; tap tools_settings; sleep 3
 find_scroll "Prayer time alerts"; tap "Prayer time alerts"; sleep 2; shot alerts-all-voice
 chk "voice: no Muezzin row" alerts-all-voice 'text="Muezzin"' 0
 chk "voice: no Adhan screen toggle in sheet" alerts-all-voice 'tgl_adhan_screen' 0
@@ -58,7 +73,7 @@ chk "picker has Al-Husary" picker-bottom 'Mahmoud Khalil Al-Husary' 1
 chk "picker has Al-Suraihi" picker-bottom 'Abdulmajeed Al-Suraihi' 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
-tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 2; find_scroll "Screen extras"; sleep 1; shot tools-list; tap "Screen extras"; sleep 3; shot extras
+tap tab_tools; sleep 2; tools_root; find_scroll "Screen extras"; sleep 1; shot tools-list; tap "Screen extras"; sleep 3; shot extras
 chk "extras has Adhan screen row" extras 'tgl_adhan_screen' 1
 tap tgl_adhan_screen; sleep 2; shot extras-explain
 chk "explanation shown" extras-explain 'Not now' 1
