@@ -133,6 +133,8 @@ object Reminders {
     val MUEZZINS_EN = listOf("Mohamed Kassas", "Omar Hisham", "Nasser Al-Qatami", "Mohammed Jazi", "Abdullah Al-Zaylai", "Mishary Alafasy",
         "Sayyid Al-Naqshbandi", "Mohamed Seddik", "Nasr Al-Din", "Abdul Basit Abdul Samad", "Mohamed Refaat", "Islam Sobhi",
         "Ali Mulla", "Raad Al-Kurdi", "Mansour Al-Zahrani", "Mahmoud Khalil Al-Husary", "Abdulmajeed Al-Suraihi")
+    /** Display names follow the app language: English names in English, Arabic otherwise. */
+    fun muezzinNames(c: Context) = if (Store.lang(c) == "en") MUEZZINS_EN else MUEZZINS
     private fun raw(c: Context, name: String) = c.resources.getIdentifier(name, "raw", c.packageName)
     fun adhanFullRes(c: Context, i: Int) = raw(c, "adhan_full_$i")
     private fun uri(c: Context, res: Int) = android.net.Uri.parse("android.resource://${c.packageName}/$res")

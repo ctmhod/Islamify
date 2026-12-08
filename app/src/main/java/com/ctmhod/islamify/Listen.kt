@@ -223,6 +223,7 @@ object ListenCtl {
 
     /** English display name for a reciter (the Arabic API name stays the key everywhere else). */
     fun display(c: android.content.Context, ar: String): String {
+        if (Store.lang(c) != "en") return ar
         engLive[ar]?.let { return it }
         var cache = engCache
         if (cache == null) {

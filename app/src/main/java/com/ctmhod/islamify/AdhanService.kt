@@ -39,7 +39,7 @@ class AdhanService : Service() {
         val n: Notification = NotificationCompat.Builder(this, "adhan_fgs")
             .setSmallIcon(R.drawable.ic_prayer)
             .setContentTitle(title)
-            .setContentText(Reminders.MUEZZINS_EN[muezzin - 1])
+            .setContentText(Reminders.muezzinNames(this)[muezzin - 1])
             .setContentIntent(tapPi)
             .setOngoing(true)
             .setSilent(true)
