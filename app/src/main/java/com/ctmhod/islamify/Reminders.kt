@@ -259,7 +259,6 @@ object Reminders {
         }
         val n = nb.build()
         try { c.getSystemService(NotificationManager::class.java).notify(200 + kinds.indexOf(kind), n) } catch (e: Throwable) { ErrorLog.write(c, "notify", e) }
-        if (kind == "prayer" && Store.adhanScreenOn(c)) AdhanOverlay.show(c, extra, title, body)
     }
 }
 

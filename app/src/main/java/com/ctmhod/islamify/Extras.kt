@@ -21,16 +21,6 @@ class ExtrasPage(val a: MainActivity) {
         card.addView(row(R.drawable.ic_adhkar, "se_keep_adhkar", Store.seKeep(a, "adhkar")) { Store.setSeKeep(a, "adhkar", it) })
         card.addView(divider())
         card.addView(row(R.drawable.ic_headset, "se_keep_listen", Store.seKeep(a, "listen")) { Store.setSeKeep(a, "listen", it) })
-        card.addView(divider())
-        // full-screen adhan over other apps: opt-in, may ask for the overlay permission after an explanation
-        card.addView(row(R.drawable.ic_phone, "adhan_screen", Store.adhanScreenOn(a), "se_adhan_screen") { nv ->
-            Store.setAdhanScreenOn(a, nv)
-            if (nv && !AdhanOverlay.available(a)) {
-                Sheet.message(a, a.s("ovl_why_t"), a.s("ovl_why"), listOf(
-                    a.s("continue_btn") to { AdhanOverlay.ask(a) },
-                    a.s("not_now") to { Store.setAdhanScreenOn(a, false); a.openTool("extras") }))
-            }
-        })
         return card
     }
 

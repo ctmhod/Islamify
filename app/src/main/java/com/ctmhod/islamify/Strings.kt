@@ -7,8 +7,6 @@ object T {
         "on" to ("On" to "مفعّل"), "off" to ("Off" to "معطّل"),
         "dismiss" to ("Dismiss" to "إغلاق"),
         "adhan_word" to ("Adhan" to "الأذان"),
-        "adhan_screen" to ("Adhan screen" to "شاشة الأذان"),
-        "adhan_screen_sub" to ("Full screen over apps at adhan time" to "شاشة كاملة فوق التطبيقات وقت الأذان"),
         
         "rem_quran" to ("Quran alerts" to "تنبيهات القرآن"),
         "rem_adhkar" to ("Adhkar alerts" to "تنبيهات الأذكار"),
@@ -243,7 +241,6 @@ object T {
         // screen extras
         "se_keep_quran" to ("Keep the screen on while reading the Quran" to "إبقاء الشاشة تعمل أثناء قراءة القرآن"),
         "se_keep_adhkar" to ("Keep the screen on in the adhkar reader" to "إبقاء الشاشة تعمل أثناء الأذكار"),
-        "se_adhan_screen" to ("Show the full adhan screen over other apps at adhan time" to "عرض شاشة الأذان كاملة فوق التطبيقات وقت الأذان"),
         "se_keep_listen" to ("Keep the screen on while listening" to "إبقاء الشاشة تعمل أثناء الاستماع"),
         "product" to ("App" to "التطبيق"),
         "check_updates" to ("Check updates" to "التحقق من التحديثات"),
@@ -277,10 +274,6 @@ object T {
         "dl_failed" to ("Download failed. Check your connection and try again." to "فشل التحميل. تحقق من اتصالك وحاول مجددًا."),
         "allow_installs" to ("Allow installation" to "السماح بالتثبيت"),
         "allow_msg" to ("To install the update, allow Islamify to install other apps. Open Settings?" to "لتثبيت التحديث، اسمح لإسلاميفاي بتثبيت التطبيقات الأخرى. فتح الإعدادات؟"),
-        "ovl_why_t" to ("Show adhan over other apps" to "عرض الأذان فوق التطبيقات"),
-        "ovl_why" to ("This optional extra shows a full adhan screen on top of whatever you are doing. Android asks you to allow \"Display over other apps\" for it. You can skip it: the adhan still plays and the notification still appears." to "هذه ميزة اختيارية تعرض شاشة الأذان كاملة فوق أي تطبيق. سيطلب أندرويد السماح بـ \"الظهور فوق التطبيقات الأخرى\". يمكنك تخطيها: سيعمل الأذان ويظهر الإشعار كالمعتاد."),
-        "ovl_blocked_t" to ("Android blocked this permission" to "منع أندرويد هذا الإذن"),
-        "ovl_blocked" to ("Android restricts this permission for apps installed outside the Play Store. To allow it:\n1. Open App info with the button below.\n2. Tap the three dots in the top corner.\n3. Tap \"Allow restricted settings\", then turn the adhan screen on again.\n\nThe adhan works without it." to "يقيّد أندرويد هذا الإذن للتطبيقات المثبتة من خارج المتجر. للسماح به:\n١. افتح معلومات التطبيق من الزر أدناه.\n٢. اضغط على النقاط الثلاث في الزاوية.\n٣. اختر \"السماح بالإعدادات المقيّدة\" ثم شغّل شاشة الأذان من جديد.\n\nالأذان يعمل بدونها."),
         "open_app_info" to ("Open App info" to "فتح معلومات التطبيق"),
         "not_now" to ("Not now" to "ليس الآن"),
         "continue_btn" to ("Continue" to "متابعة"),

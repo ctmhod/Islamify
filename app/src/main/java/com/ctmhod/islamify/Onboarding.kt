@@ -201,18 +201,6 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
         for (i in tries) { try { a.startActivity(i); return } catch (e: Throwable) {} }
         afterBattery = null; next()
     }
-    /** Android 6+: the full-screen adhan screen needs "display over other apps". Same go-and-come-back pattern. */
-    private fun askOverlay(next: () -> Unit) {
-        if (AdhanOverlay.available(a)) { next(); return }
-        afterBattery = next; sawPause = false
-        val pkg = android.net.Uri.parse("package:" + a.packageName)
-        val tries = listOf(
-            android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
-            android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
-        )
-        for (i in tries) { try { a.startActivity(i); return } catch (e: Throwable) {} }
-        afterBattery = null; next()
-    }
     private var afterBattery: (() -> Unit)? = null
     /** Asks Android to leave Islamify unrestricted so reminders arrive on time. Same approach as Stationify, with a settings fallback. */
     private fun askBattery(next: () -> Unit) {
