@@ -250,7 +250,7 @@ object Reminders {
         }
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val nb = NotificationCompat.Builder(c, channelId(c, kind, extra))
-            .setSmallIcon(when (ui) { "adhkar" -> R.drawable.ic_adhkar; "quran" -> R.drawable.ic_book_open; else -> R.drawable.ic_prayer }).setPriority(NotificationCompat.PRIORITY_DEFAULT).setContentTitle(title).setContentText(body)
+            .setSmallIcon(when (ui) { "adhkar" -> R.drawable.ic_adhkar; "quran" -> R.drawable.ic_quran; else -> R.drawable.ic_prayer }).setPriority(NotificationCompat.PRIORITY_DEFAULT).setContentTitle(title).setContentText(body)
             .setContentIntent(open).setAutoCancel(true)
         if (kind == "prayer") {
             // works without the overlay grant: a full-screen intent wakes the screen and opens the app at prayer time
