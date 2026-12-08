@@ -111,7 +111,7 @@ sheet() { # label prefix master-desc
 adb shell dumpsys package $PKG | grep -c "SYSTEM_ALERT_WINDOW" > "$SHOTS/overlay-perm-count.txt"
 check "no overlay permission declared" bash -c '[ "$(cat '"$SHOTS"'/overlay-perm-count.txt)" = "0" ]'
 open_settings; s settings-top
-adb shell input keyevent 4; sleep 1
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 tap_desc tab_tools; sleep 2; tapes "Screen extras"; sleep 3; s extras-screen
 check "extras has no adhan screen row" xnot 'tgl_adhan_screen'
 check "extras keeps 3 keep-screen-on rows" xall 'tgl_se_keep_quran' 'tgl_se_keep_adhkar' 'tgl_se_keep_listen'
