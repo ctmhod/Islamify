@@ -47,12 +47,15 @@ html[data-theme=dark] .icon{box-shadow:0 20px 50px rgba(191,242,122,.18),0 0 0 1
 html[data-theme=dark] footer{color:#6f8a7e}
 .qrbtn{margin-top:16px;font:inherit;font-size:14px;font-weight:500;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.5);border-radius:99px;padding:9px 20px;cursor:pointer;opacity:.85;transition:.2s}
 .qrbtn:hover{opacity:1;border-color:currentColor}
+.col{display:flex;flex-direction:column;align-items:center;text-align:center}
 #qrov{display:flex;justify-content:center;margin-top:48px}
+@media(min-width:601px){main{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:72px}#qrov{margin-top:0}footer{flex-basis:100%;text-align:center;padding-top:8px}}
 #qrov .qr{margin:0!important;color:#555}
 @media(max-width:600px){.qrbtn,#qrov,.qr{display:none!important}main{min-height:100vh;min-height:100svh;padding:32px 20px 20px;justify-content:center}.icon{width:84px;height:84px;border-radius:20px}h1{font-size:38px;margin-top:14px}p.tag{font-size:16px;margin-top:8px}.badge{margin-top:12px}.btn{margin-top:20px;padding:15px 36px;font-size:18px;width:300px}.btn.lite{margin-top:10px}.links{margin-top:10px}.links .gh{margin-top:14px}footer{margin-top:24px;padding-top:0}}
 </style></head><body><button id="theme" type="button"></button>
 <button id="lang" type="button">العربية</button>
 <main>
+<div class="col">
 <img class="icon" src="icon.png" alt="Islamify icon">
 <h1>Islamify</h1>
 <p class="tag" data-i="tag">Your Islamic companion on Android. Free, open source, no ads.</p>
@@ -61,6 +64,7 @@ html[data-theme=dark] footer{color:#6f8a7e}
 <div class="links">
 
 <a class="gh" data-i="gh" href="https://github.com/ctmhod/Islamify">View on GitHub</a>
+</div>
 </div>
 <div id="qrov"><div class="qr"><img src="qr.svg" alt="QR code to this page" width="160" height="160"><span data-i="scan">Scan to download</span></div></div>
 <footer><span data-i="foot">No ads · Open source · Android 10+</span></footer>
