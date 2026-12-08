@@ -81,7 +81,7 @@ sc_top() { for i in 1 2 3 4 5; do adb shell input swipe $((SW/2)) $((SH/4)) $((S
 xalls() { for i in 1 2 3 4 5; do xall "$@" && return 0; sc_dn; done; return 1; }
 xprayerss() { for i in 1 2 3 4 5; do xprayers "$@" && return 0; sc_dn; done; return 1; }
 xnots() { for i in 1 2 3 4 5; do dump; grep -q "$1" /tmp/ui.xml && return 1; sc_dn; done; return 0; }
-permback() { for k in 1 2 3; do dump; if grep -q "send$" /dev/null; then :; fi; if grep -q "send you notifications" /tmp/ui.xml; then tap_text "Allow"; sleep 2; elif grep -q "Alarms &amp; reminders\|Alarms & reminders" /tmp/ui.xml; then back; sleep 2; else break; fi; done; }
+permback() { for k in 1 2 3; do dump; if grep -q "permission_allow_button\|send you notifications" /tmp/ui.xml; then tap_exact "Allow" || adb shell input tap 160 351; sleep 2; elif grep -q "Alarms &amp; reminders\|Alarms & reminders" /tmp/ui.xml; then back; sleep 2; else break; fi; done; }
 has_texts() { for i in 1 2 3 4 5; do has_text "$1" && return 0; sc_dn; done; return 1; }
 tapes() { for i in 1 2 3 4 5; do tap_exact "$1" && return 0; sc_dn; done; return 1; }
 tapds() { for i in 1 2 3 4 5; do tap_desc "$1" && return 0; cp /tmp/ui.xml "$SHOTS/tapds-miss.xml" 2>/dev/null; sc_dn; done; return 1; }
@@ -94,7 +94,7 @@ gms() {
 }
 echo "== Azkar x4 (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk | tee -a "$SHOTS/results.txt"
-adb shell pm grant com.ctmhod.islamify android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb shell pm grant com.ctmhod.islamify android.permission.POST_NOTIFICATIONS; adb shell dumpsys package com.ctmhod.islamify | grep POST_NOTIF | head -2
 adb logcat -c
 fresh
 skipob
