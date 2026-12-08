@@ -112,7 +112,10 @@ sheet "Prayer time alerts" prayer tgl_master_prayer 'text="Off"'
 open_settings; tap_reminders_row "Prayer time alerts"; sleep 2; tap_exact "Custom"; sleep 2; s prayer-custom; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 sheet "Quran alerts" quran tgl_master_quran 'text="Off"'
 sheet "Fasting alerts" fast tgl_master_fast 'text="Off"'
-for kx in "prayer:fajr" "quran:" "morning:"; do k=${kx%%:*}; e=${kx#*:}; adb shell am broadcast -n $PKG/.ReminderReceiver --es kind $k --es extra "$e" >/dev/null 2>&1; sleep 2; done
+adb root >/dev/null 2>&1 || true; sleep 2; adb wait-for-device
+adb shell am broadcast -n $PKG/.ReminderReceiver --es kind prayer --es extra fajr > "$SHOTS/bc.txt" 2>&1; sleep 2
+adb shell am broadcast -n $PKG/.ReminderReceiver --es kind quran >> "$SHOTS/bc.txt" 2>&1; sleep 2
+adb shell am broadcast -n $PKG/.ReminderReceiver --es kind morning >> "$SHOTS/bc.txt" 2>&1; sleep 2
 sleep 2; adb shell dumpsys notification --noredact | grep -E "pkg=com.ctmhod|icon=Icon|tickerText|id=20[0-9]" > "$SHOTS/icons.txt" 2>&1; adb shell dumpsys notification --noredact | grep -B2 -A12 "pkg=com.ctmhod.islamify" | head -120 > "$SHOTS/notif-dump.txt"; adb logcat -d | grep -i "islamify\|ErrorLog" | tail -30 > "$SHOTS/log.txt"
 adb shell run-as $PKG cat files/error.log > "$SHOTS/error-log.txt" 2>&1; adb shell dumpsys package $PKG | grep -i "POST_NOTIF" > "$SHOTS/perm.txt" 2>&1; adb shell "dumpsys notification --noredact | grep -c com.ctmhod" > "$SHOTS/cnt.txt" 2>&1; adb shell cmd notification allow_listener x >/dev/null 2>&1
 s statusbar-icons
