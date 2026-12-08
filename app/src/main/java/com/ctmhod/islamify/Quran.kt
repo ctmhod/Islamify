@@ -175,9 +175,12 @@ class QuranActivity : BaseActivity() {
         // Drop the header below the status bar, matching the adhkar session screen
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            Bars.top = maxOf(Bars.top, i.top)
             v.setPadding(0, dp(12) + i.top, 0, 0)
             androidx.core.view.WindowInsetsCompat.CONSUMED
         }
+        if (Bars.top >= 0) root.setPadding(0, dp(12) + Bars.top, 0, 0)
+        root.post { androidx.core.view.ViewCompat.requestApplyInsets(root) }
         // header: back at the start edge, title centered, reading-mode toggle at the end edge
         val top = FrameLayout(ui).apply { setPadding(dp(16), dp(8), dp(16), dp(8)) }
         // Keep the buttons at their full 44dp circle (wrap_content would collapse them)

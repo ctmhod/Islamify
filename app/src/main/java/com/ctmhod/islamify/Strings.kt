@@ -55,6 +55,8 @@ object T {
         "loc_denied" to ("Location permission was denied. You can choose a city instead, or allow location in the phone settings." to "تم رفض إذن الموقع. يمكنك اختيار مدينة أو السماح بالموقع من إعدادات الهاتف."),
         "loc_off" to ("Location is turned off on your phone. Turn it on in the next screen, then come back, or choose a city." to "الموقع مغلق في هاتفك. شغّله من الشاشة التالية ثم عد، أو اختر مدينة."),
         "loc_timeout" to ("Could not get a location fix in time. Try again outside or near a window, or choose a city." to "تعذر الحصول على الموقع في الوقت المناسب. جرّب مجددًا في مكان مفتوح أو اختر مدينة."),
+        "loc_none_t" to ("Set your location" to "حدد موقعك"),
+        "loc_none_d" to ("Prayer times and the Qibla need your location. Allow location, or choose a city." to "مواقيت الصلاة والقبلة تحتاج موقعك. اسمح بالموقع أو اختر مدينتك."),
         "loc_is_off" to ("Location is off" to "الموقع مغلق"),
         "loc_is_off_hint" to ("Turn on Location in your phone settings. Islamify will not show a direction or prayer times from an old or guessed position." to "شغّل الموقع من إعدادات هاتفك. لن يعرض إسلاميفاي اتجاهًا أو مواقيت صلاة من موقع قديم أو مفترض."),
         "turn_on_loc" to ("Turn on location" to "تشغيل الموقع"),

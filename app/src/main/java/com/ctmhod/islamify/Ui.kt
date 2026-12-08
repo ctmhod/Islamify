@@ -46,16 +46,29 @@ fun Context.text(s: String, sp: Float, colorRes: Int, weight: Int = 0): TextView
 }
 
 
-/** Pad a content root for edge-to-edge (targetSdk 35+): status bar on top, nav bar on bottom. */
-fun AppCompatActivity.edgePad(root: View) {
+/** Last system-bar insets seen. A fresh dispatch is not guaranteed on every cold start (it can
+ *  arrive late or not at all), so views built later start from these and a re-dispatch is requested. */
+object Bars { @Volatile var top = -1; @Volatile var left = 0; @Volatile var right = 0 }
+
+/** Pad a content root for edge-to-edge (targetSdk 35+): status bar on top, nav bar on bottom.
+ *  [contentTop] is the top padding the screens below already add themselves: the status bar only adds
+ *  what that padding does not already cover, so the title sits at the same height on every launch. */
+fun AppCompatActivity.edgePad(root: View, contentTop: Int = 0) {
+    fun apply(v: View, top: Int, l: Int, r: Int, bottom: Int) {
+        val t = if (contentTop > 0) maxOf(0, top + (8 * resources.displayMetrics.density).toInt() - contentTop) else top
+        v.setPadding(l, t, r, bottom)
+    }
     androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
         val i = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         // Bottom: only a tappable nav bar (3-button) takes space; the gesture pill never does,
         // so both flavors place the tab bar the same distance above the screen edge.
         val bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.tappableElement()).bottom
-        v.setPadding(i.left, i.top, i.right, bottom)
+        Bars.top = i.top; Bars.left = i.left; Bars.right = i.right
+        apply(v, i.top, i.left, i.right, bottom)
         androidx.core.view.WindowInsetsCompat.CONSUMED
     }
+    if (Bars.top >= 0) apply(root, Bars.top, Bars.left, Bars.right, 0)
+    root.post { androidx.core.view.ViewCompat.requestApplyInsets(root) }
 }
 
 fun Context.icon(res: Int, tintRes: Int, sizeDp: Int = 24): ImageView = ImageView(this).apply {

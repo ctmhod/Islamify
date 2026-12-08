@@ -22,7 +22,7 @@ class ListenPage(val a: MainActivity) {
         // page + a player bar pinned above the tab bar (the old player card sat after 114 rows
         // inside the scroll, so nobody ever saw it while browsing the list)
         val t = ToolsTab(a)
-        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(42), a.dp(20), a.dp(108)) }
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(108)) }
         root.addView(t.backHeader(a.s("tool_listen")), a.lp(bottom = 20))
         val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, a.dp(12)) }
         inner.addView(body())
