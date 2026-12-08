@@ -81,6 +81,7 @@ sc_top() { for i in 1 2 3 4 5; do adb shell input swipe $((SW/2)) $((SH/4)) $((S
 xalls() { for i in 1 2 3 4 5; do xall "$@" && return 0; sc_dn; done; return 1; }
 xprayerss() { for i in 1 2 3 4 5; do xprayers "$@" && return 0; sc_dn; done; return 1; }
 xnots() { for i in 1 2 3 4 5; do dump; grep -q "$1" /tmp/ui.xml && return 1; sc_dn; done; return 0; }
+permback() { dump; if grep -q "Alarms &amp; reminders\|Alarms & reminders" /tmp/ui.xml; then back; sleep 2; fi; }
 has_texts() { for i in 1 2 3 4 5; do has_text "$1" && return 0; sc_dn; done; return 1; }
 tapes() { for i in 1 2 3 4 5; do tap_exact "$1" && return 0; sc_dn; done; return 1; }
 tapds() { for i in 1 2 3 4 5; do tap_desc "$1" && return 0; cp /tmp/ui.xml "$SHOTS/tapds-miss.xml" 2>/dev/null; sc_dn; done; return 1; }
@@ -115,17 +116,17 @@ s reader-wakeup
 back; sleep 1
 open_settings
 tap_reminders_row "Adhkar alerts"; sleep 2
-dump; if grep -q 'text="Off"' /tmp/ui.xml; then tap_desc tgl_master_adhkar; sleep 2; fi
+dump; if grep -q 'text="Off"' /tmp/ui.xml; then tap_desc tgl_master_adhkar; sleep 3; permback; fi
 s sheet-top
 check "A7 four toggles" xalls 'tgl_adhkar_wake_up' 'tgl_adhkar_morning' 'tgl_adhkar_evening' 'tgl_adhkar_sleep'
 check "A8 four time rows" xalls 'Wake-up adhkar time' 'Morning adhkar time' 'Evening adhkar time' 'Sleep adhkar time'
 sc_dn; s sheet-bottom
 sc_top
-tapds tgl_adhkar_wake_up; sleep 2
+tapds tgl_adhkar_wake_up; sleep 2; permback
 check "A9 wake-up toggle off writes pref" pref 'name=\"rem_wake_up\" value=\"false\"'
 check "A10 others untouched" bash -c '! adb shell run-as com.ctmhod.islamify cat /data/data/com.ctmhod.islamify/shared_prefs/islamify.xml | grep -q "rem_sleep\" value=\"false\|rem_morning\" value=\"false"'
 s wakeup-off
-tapds tgl_adhkar_wake_up; sleep 2
+tapds tgl_adhkar_wake_up; sleep 2; permback
 check "A11 wake-up toggle back on" bash -c '! adb shell run-as com.ctmhod.islamify cat /data/data/com.ctmhod.islamify/shared_prefs/islamify.xml | grep -q "rem_wake_up\" value=\"false"'
 adb logcat -d | grep IslamifySched | tail -12 | tee -a "$SHOTS/sched.txt"
 check "A12 wake_up scheduled" bash -c 'grep -q "kind=wake_up next=[0-9]" '"$SHOTS"'/sched.txt'
@@ -138,16 +139,16 @@ check "A15 sleep channel" bash -c 'grep -q rma_sleep_voice '"$SHOTS"'/channels.t
 adb shell cmd statusbar expand-notifications; sleep 2; s shade
 adb shell cmd statusbar collapse
 # Arabic pass: same screens with the app language set to Arabic
+adb root >/dev/null 2>&1 || true; sleep 2; adb wait-for-device
+eval "$(python3 ci/prayertimes.py 30.0444 31.2357 Africa/Cairo)"
+printf "%s\n" "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>" "<map>" \
+  "    <boolean name=\"onboarded\" value=\"true\" />" "    <string name=\"city_name\">Cairo</string>" \
+  "    <long name=\"city_lat\" value=\"$CITY_LAT_BITS\" />" "    <long name=\"city_lon\" value=\"$CITY_LON_BITS\" />" \
+  "    <string name=\"city_tz\">Africa/Cairo</string>" "    <string name=\"city_method\">EGY</string>" \
+  "    <string name=\"lang\">ar</string>" "</map>" > /tmp/prefs.xml
 adb shell am force-stop $PKG
-adb shell run-as $PKG cat /data/data/$PKG/shared_prefs/islamify.xml > /tmp/p.xml
-python3 - <<'PY'
-import re
-s=open('/tmp/p.xml',encoding='utf-8').read()
-s=re.sub(r'<string name="lang">[^<]*</string>','',s)
-s=s.replace('</map>','    <string name="lang">ar</string>\n</map>')
-open('/tmp/p2.xml','w',encoding='utf-8').write(s)
-PY
-adb push /tmp/p2.xml /data/data/$PKG/shared_prefs/islamify.xml >/dev/null
+adb shell "mkdir -p /data/data/$PKG/shared_prefs"
+adb push /tmp/prefs.xml /data/data/$PKG/shared_prefs/islamify.xml >/dev/null
 AUID=$(adb shell stat -c '%u' /data/data/$PKG | tr -d '\r')
 adb shell "chown $AUID.$AUID /data/data/$PKG/shared_prefs/islamify.xml; chmod 660 /data/data/$PKG/shared_prefs/islamify.xml"
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
