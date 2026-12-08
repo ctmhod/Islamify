@@ -112,6 +112,7 @@ open_settings; tap_reminders_row "Prayer time alerts"; sleep 2; tap_exact "Custo
 sheet "Quran alerts" quran tgl_master_quran 'text="Off"'
 sheet "Fasting alerts" fast tgl_master_fast 'text="Off"'
 for kx in "prayer:fajr" "quran:" "morning:"; do k=${kx%%:*}; e=${kx#*:}; adb shell am broadcast -n $PKG/.ReminderReceiver --es kind $k --es extra "$e" >/dev/null 2>&1; sleep 2; done
+sleep 2; adb shell dumpsys notification --noredact | grep -E "pkg=com.ctmhod|icon=Icon|tickerText|id=20[0-9]" > "$SHOTS/icons.txt" 2>&1; adb shell dumpsys notification --noredact | grep -B2 -A12 "pkg=com.ctmhod.islamify" | head -120 > "$SHOTS/notif-dump.txt"; adb logcat -d | grep -i "islamify\|ErrorLog" | tail -30 > "$SHOTS/log.txt"
 s statusbar-icons
 adb shell cmd statusbar expand-notifications; sleep 2; s shade-icons
 adb shell cmd statusbar collapse
