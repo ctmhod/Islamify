@@ -155,7 +155,7 @@ object Store {
     /** The reminder switches shown to the user: one for adhkar (morning and evening together), Quran, prayer. */
     val uiKinds = listOf("adhkar", "quran", "prayer", "fast")
     fun remindUi(c: Context, k: String) = if (k == "adhkar") adhkarKinds.any { remind(c, it) } else remind(c, k)
-    val adhkarKinds = listOf("morning", "evening", "wake_up", "sleep")
+    val adhkarKinds = listOf("wake_up", "morning", "evening", "sleep")
     fun setRemindUi(c: Context, k: String, v: Boolean) {
         if (k == "adhkar") { for (x in adhkarKinds) setRemind(c, x, v) } else setRemind(c, k, v)
     }

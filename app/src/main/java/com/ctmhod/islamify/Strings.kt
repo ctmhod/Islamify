@@ -139,7 +139,7 @@ object T {
         "wake_up" to ("Wake-up Adhkar" to "أذكار الاستيقاظ"),
         "wake_up_time" to ("Wake-up adhkar time" to "وقت أذكار الاستيقاظ"),
         "sleep_time" to ("Sleep adhkar time" to "وقت أذكار النوم"),
-        "rem_adhkar_auto_w" to ("At Fajr (automatic)" to "عند الفجر (تلقائي)"),
+        "rem_adhkar_auto_w" to ("Before Fajr (automatic)" to "قبل الفجر (تلقائي)"),
         "rem_adhkar_auto_s" to ("An hour after Isha (automatic)" to "بعد العشاء بساعة (تلقائي)"),
         "qibla" to ("Qibla" to "القبلة"),
         "qibla_now" to ("Your heading now %1\$s°" to "اتجاهك الآن %1\$s°"),
