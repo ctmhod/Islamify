@@ -191,18 +191,18 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     /** A row of equal selectable chips. */
-    private fun chips(box: LinearLayout, labels: List<String>, cur: Int, pick: (Int) -> Unit) {
-        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+    private fun chips(box: LinearLayout, labels: List<String>, cur: Int, segmented: Boolean = false, pick: (Int) -> Unit) {
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; if (segmented) { background = a.rounded(a.col(R.color.surface_soft), 24); setPadding(a.dp(4), a.dp(4), a.dp(4), a.dp(4)) } }
         val views = ArrayList<TextView>()
         fun paint(sel: Int) = views.forEachIndexed { i, t ->
-            t.background = a.rounded(a.col(if (i == sel) R.color.accent else R.color.surface_soft), 22)
+            t.background = a.rounded(a.col(if (i == sel) R.color.accent else if (segmented) R.color.surface_soft else R.color.surface_soft), 22)
             t.setTextColor(a.col(if (i == sel) R.color.on_accent else R.color.text))
         }
         for ((i, l) in labels.withIndex()) {
             val t = a.text(l, 15f, R.color.text, 2).apply { gravity = android.view.Gravity.CENTER; setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12)); pressable() }
             t.setOnClickListener { paint(i); pick(i) }
             views.add(t)
-            row.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = a.dp(8) })
+            row.addView(t, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0 && !segmented) marginStart = a.dp(8) })
         }
         paint(cur)
         // same vertical rhythm as the cards above and below: without a bottom gap the chips touch the next card
@@ -529,10 +529,16 @@ class SettingsPage(private val a: MainActivity) {
             } else {
                 // reminder sound type chips: adhkar/quran silent|voice
                 sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
-                chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
+                chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k), segmented = true) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
             }
             if (k == "adhkar") {
+                // one grouped card: a row per adhkar (name + tappable time, toggle at the end), hairline dividers
+                val group = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = a.rounded(a.col(R.color.surface_soft), 20) }
+                sheetBox.addView(group, a.lp(bottom = 12))
+                var firstRow = true
                 for (which in Store.adhkarKinds.filter { !Store.isLite(a) || it == "morning" || it == "evening" }) {
+                    if (!firstRow) group.addView(View(a).apply { setBackgroundColor(a.col(R.color.track)) }, LinearLayout.LayoutParams(-1, a.dp(1)).apply { marginStart = a.dp(18); marginEnd = a.dp(18) })
+                    firstRow = false
                     run {
                         val pb = FrameLayout(a)
                         fun refresh() {
@@ -549,7 +555,6 @@ class SettingsPage(private val a: MainActivity) {
                         refresh()
                         val rl = LinearLayout(a).apply {
                             orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                            background = a.rounded(a.col(R.color.surface_soft), 20)
                             setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
                         }
                         val tv = a.text("", 13f, R.color.text_dim)
@@ -571,7 +576,7 @@ class SettingsPage(private val a: MainActivity) {
                         }
                         rl.addView(tr, LinearLayout.LayoutParams(0, -2, 1f))
                         rl.addView(pb)
-                        sheetBox.addView(rl, a.lp(bottom = 12))
+                        group.addView(rl)
                     }
                 }
             }
