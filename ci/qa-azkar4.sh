@@ -120,7 +120,7 @@ tap_reminders_row "Adhkar alerts"; sleep 2
 dump; if grep -q 'text="Off"' /tmp/ui.xml; then tap_desc tgl_master_adhkar; sleep 3; permback; fi
 s sheet-top
 check "A7 four toggles" xalls 'tgl_adhkar_wake_up' 'tgl_adhkar_morning' 'tgl_adhkar_evening' 'tgl_adhkar_sleep'
-check "A8 four time rows" xalls 'Wake-up adhkar time' 'Morning adhkar time' 'Evening adhkar time' 'Sleep adhkar time'
+check "A8 time inside each toggle card" xalls 'time_adhkar_wake_up' 'time_adhkar_morning' 'time_adhkar_evening' 'time_adhkar_sleep'
 sc_dn; s sheet-bottom
 sc_top
 tapds tgl_adhkar_wake_up; sleep 2; permback
@@ -162,7 +162,7 @@ open_settings
 tap_reminders_row "تنبيهات الأذكار"; sleep 2
 s ar-sheet-top
 check "AR3 four toggles in Arabic sheet" xalls 'tgl_adhkar_wake_up' 'tgl_adhkar_sleep'
-check "AR4 time rows Arabic" xalls 'وقت أذكار الاستيقاظ' 'وقت أذكار النوم'
+check "AR4 time rows Arabic" xalls 'time_adhkar_wake_up' 'time_adhkar_sleep'
 s ar-sheet-bottom
 check "no crash overall" nocrash
 ! grep -q '^FAIL' "$SHOTS/results.txt"

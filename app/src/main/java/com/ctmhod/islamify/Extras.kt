@@ -23,7 +23,7 @@ class ExtrasPage(val a: MainActivity) {
         card.addView(row(R.drawable.ic_headset, "se_keep_listen", Store.seKeep(a, "listen")) { Store.setSeKeep(a, "listen", it) })
         card.addView(divider())
         // full-screen adhan over other apps: opt-in, may ask for the overlay permission after an explanation
-        card.addView(row(R.drawable.ic_phone, "adhan_screen", Store.adhanScreenOn(a)) { nv ->
+        card.addView(row(R.drawable.ic_phone, "adhan_screen", Store.adhanScreenOn(a), "se_adhan_screen") { nv ->
             Store.setAdhanScreenOn(a, nv)
             if (nv && !AdhanOverlay.available(a)) {
                 Sheet.message(a, a.s("ovl_why_t"), a.s("ovl_why"), listOf(
@@ -39,12 +39,12 @@ class ExtrasPage(val a: MainActivity) {
         layoutParams = LinearLayout.LayoutParams(-1, a.dp(1))
     }
 
-    private fun row(iconRes: Int, key: String, on: Boolean, set: (Boolean) -> Unit): View {
+    private fun row(iconRes: Int, key: String, on: Boolean, label: String = key, set: (Boolean) -> Unit): View {
         val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, a.dp(12), 0, a.dp(12)) }
         val badge = FrameLayout(a).apply { background = a.rounded(a.col(R.color.nav_sel), 14) }
         badge.addView(a.icon(iconRes, R.color.title_text, 20), FrameLayout.LayoutParams(a.dp(20), a.dp(20), Gravity.CENTER))
         r.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
-        r.addView(a.text(a.s(key), 15f, R.color.text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(8) })
+        r.addView(a.text(a.s(label), 15f, R.color.text, 2), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(8) })
         // the app's standard pill (settingsPill), not a hand-rolled toggle - keep all switches identical
         val f = a.settingsPill(on)
         f.pressable()

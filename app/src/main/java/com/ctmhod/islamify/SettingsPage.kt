@@ -552,31 +552,27 @@ class SettingsPage(private val a: MainActivity) {
                             background = a.rounded(a.col(R.color.surface_soft), 20)
                             setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
                         }
-                        rl.addView(a.text(a.s(which), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+                        val tv = a.text("", 13f, R.color.text_dim)
+                        fun label() {
+                            val m = Store.adhkarMin(a, which)
+                            tv.text = if (m >= 0) a.fmtClock(m * 60000L, java.util.TimeZone.getTimeZone("UTC")) else a.s(when (which) { "morning" -> "rem_adhkar_auto_m"; "evening" -> "rem_adhkar_auto_e"; "wake_up" -> "rem_adhkar_auto_w"; else -> "rem_adhkar_auto_s" })
+                        }
+                        label()
+                        // title + tappable time on the start side, the toggle on the end side (one card)
+                        val tr = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; pressable(); contentDescription = "time_adhkar_$which" }
+                        tr.addView(a.text(a.s(which), 16f, R.color.text, 1))
+                        tr.addView(tv, a.lp(top = 4))
+                        tr.setOnClickListener {
+                            val slots = (0 until 48).map { it * 30 }
+                            val utc = java.util.TimeZone.getTimeZone("UTC")
+                            Sheet.choose(a, a.s("${which}_time"), slots.map { a.fmtClock(it * 60000L, utc) }, slots.indexOf(Store.adhkarMin(a, which)), 360) { w ->
+                                Store.setAdhkarMin(a, which, slots[w]); Reminders.scheduleAll(a); label()
+                            }
+                        }
+                        rl.addView(tr, LinearLayout.LayoutParams(0, -2, 1f))
                         rl.addView(pb)
                         sheetBox.addView(rl, a.lp(bottom = 12))
                     }
-                    val tv = a.text("", 13f, R.color.text_dim)
-                    fun label() {
-                        val m = Store.adhkarMin(a, which)
-                        tv.text = if (m >= 0) a.fmtClock(m * 60000L, java.util.TimeZone.getTimeZone("UTC")) else a.s(when (which) { "morning" -> "rem_adhkar_auto_m"; "evening" -> "rem_adhkar_auto_e"; "wake_up" -> "rem_adhkar_auto_w"; else -> "rem_adhkar_auto_s" })
-                    }
-                    label()
-                    val tr = LinearLayout(a).apply {
-                        orientation = LinearLayout.VERTICAL
-                        background = a.rounded(a.col(R.color.surface_soft), 20)
-                        setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
-                    }
-                    tr.addView(a.text(a.s("${which}_time"), 16f, R.color.text, 1))
-                    tr.addView(tv, a.lp(top = 4))
-                    tr.setOnClickListener {
-                        val slots = (0 until 48).map { it * 30 }
-                        val utc = java.util.TimeZone.getTimeZone("UTC")
-                        Sheet.choose(a, a.s("${which}_time"), slots.map { a.fmtClock(it * 60000L, utc) }, slots.indexOf(Store.adhkarMin(a, which)), 360) { w ->
-                            Store.setAdhkarMin(a, which, slots[w]); Reminders.scheduleAll(a); label()
-                        }
-                    }
-                    sheetBox.addView(tr, a.lp(bottom = 12))
                 }
             }
             if (k == "quran") {

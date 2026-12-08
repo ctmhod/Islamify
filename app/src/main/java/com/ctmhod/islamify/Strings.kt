@@ -243,6 +243,7 @@ object T {
         // screen extras
         "se_keep_quran" to ("Keep the screen on while reading the Quran" to "إبقاء الشاشة تعمل أثناء قراءة القرآن"),
         "se_keep_adhkar" to ("Keep the screen on in the adhkar reader" to "إبقاء الشاشة تعمل أثناء الأذكار"),
+        "se_adhan_screen" to ("Show the full adhan screen over other apps at adhan time" to "عرض شاشة الأذان كاملة فوق التطبيقات وقت الأذان"),
         "se_keep_listen" to ("Keep the screen on while listening" to "إبقاء الشاشة تعمل أثناء الاستماع"),
         "product" to ("App" to "التطبيق"),
         "check_updates" to ("Check updates" to "التحقق من التحديثات"),
