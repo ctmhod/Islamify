@@ -89,7 +89,7 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             when (step) {
                 0 -> go(1)
                 1 -> go(2)
-                2 -> if (Store.uiKinds.any { Store.remindUi(a, it) }) askNotifPermission { askExact { askBattery { go(3) } } } else { Reminders.scheduleAll(a); go(3) }
+                2 -> if (Store.uiKinds.any { Store.remindUi(a, it) }) askNotifPermission { askBattery { askExact { go(3) } } } else { Reminders.scheduleAll(a); go(3) }
                 else -> { Store.setOnboarded(a); Reminders.scheduleAll(a); finish() }
             }
         }, a.lp(top = 12))
@@ -198,18 +198,6 @@ class Onboarding(private val a: MainActivity, private val finish: () -> Unit) {
             android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM),
         )
         afterBattery = next; sawPause = false
-        for (i in tries) { try { a.startActivity(i); return } catch (e: Throwable) {} }
-        afterBattery = null; next()
-    }
-    /** Android 6+: the full-screen adhan screen needs "display over other apps". Same go-and-come-back pattern. */
-    private fun askOverlay(next: () -> Unit) {
-        if (AdhanOverlay.available(a)) { next(); return }
-        afterBattery = next; sawPause = false
-        val pkg = android.net.Uri.parse("package:" + a.packageName)
-        val tries = listOf(
-            android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
-            android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
-        )
         for (i in tries) { try { a.startActivity(i); return } catch (e: Throwable) {} }
         afterBattery = null; next()
     }

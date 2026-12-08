@@ -74,8 +74,5 @@ chk "picker has Al-Suraihi" picker-bottom 'Abdulmajeed Al-Suraihi' 1
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
 tap tab_tools; sleep 2; tools_root; find_scroll "Screen extras"; sleep 1; shot tools-list; tap "Screen extras"; sleep 3; shot extras
-chk "extras has Adhan screen row" extras 'tgl_adhan_screen' 1
-tap tgl_adhan_screen; sleep 2; shot extras-explain
-chk "explanation shown" extras-explain 'Not now' 1
-tap "Not now"; sleep 2; shot extras-after
+chk "extras has no Adhan screen row" extras 'tgl_adhan_screen' 0
 ! grep -q '^FAIL' "$SHOTS/results.txt"

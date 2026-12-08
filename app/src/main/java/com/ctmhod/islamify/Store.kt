@@ -165,8 +165,6 @@ object Store {
     fun setQuranMin(c: Context, v: Int) = prefs(c).edit().putInt("quran_min", v).apply()
     // "prayer is approaching" and "iqama" voice reminders: off by default (new features),
     // both gated on the master prayer toggle as well.
-    fun adhanScreenOn(c: Context) = prefs(c).getBoolean("adhan_screen", false)
-    fun setAdhanScreenOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("adhan_screen", v).apply()
     fun approachOn(c: Context) = prefs(c).getBoolean("approach_on", false)
     fun setApproachOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("approach_on", v).apply()
     fun approachMin(c: Context) = prefs(c).getInt("approach_min", 15)

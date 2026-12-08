@@ -108,6 +108,14 @@ sheet() { # label prefix master-desc
   sc_dn; s "$2-bottom"
   adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 }
+adb shell dumpsys package $PKG | grep -c "SYSTEM_ALERT_WINDOW" > "$SHOTS/overlay-perm-count.txt"
+check "no overlay permission declared" bash -c '[ "$(cat '"$SHOTS"'/overlay-perm-count.txt)" = "0" ]'
+open_settings; s settings-top
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+tap_desc tab_tools; sleep 2; tapes "Screen extras"; sleep 3; s extras-screen
+check "extras has no adhan screen row" xnot 'tgl_adhan_screen'
+check "extras keeps 3 keep-screen-on rows" xall 'tgl_se_keep_quran' 'tgl_se_keep_adhkar' 'tgl_se_keep_listen'
+adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 sheet "Prayer time alerts" prayer tgl_master_prayer 'text="Off"'
 open_settings; tap_reminders_row "Prayer time alerts"; sleep 2; tap_exact "Custom"; sleep 2; s prayer-custom; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 sheet "Quran alerts" quran tgl_master_quran 'text="Off"'
