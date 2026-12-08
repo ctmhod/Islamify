@@ -99,6 +99,7 @@ adb logcat -c
 fresh
 skipob
 gms
+adb shell pm grant com.ctmhod.islamify android.permission.POST_NOTIFICATIONS
 sheet() { # label prefix master-desc
   open_settings
   tap_reminders_row "$1"; sleep 2
