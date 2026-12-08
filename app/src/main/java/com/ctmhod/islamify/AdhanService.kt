@@ -30,7 +30,7 @@ class AdhanService : Service() {
         Reminders.channel(this)
         nid = i?.getIntExtra("nid", 1500) ?: 1500
         if (i?.action == "stop") { stopSelf(); return START_NOT_STICKY }
-        val muezzin = (i?.getIntExtra("muezzin", Store.muezzin(this)) ?: 1).coerceIn(1, 15)
+        val muezzin = (i?.getIntExtra("muezzin", Store.muezzin(this)) ?: 1).coerceIn(1, 17)
         val title = i?.getStringExtra("title") ?: s("adhan_playing")
         val stopPi = PendingIntent.getService(this, 1, Intent(this, AdhanService::class.java).setAction("stop"),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

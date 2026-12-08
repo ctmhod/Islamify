@@ -105,8 +105,8 @@ object Store {
     // reminder sound per ui kind: adhkar/quran 0 silent, 1 voice; prayer 0 silent, 1 voice, 2 adhan
     fun remType(c: Context, k: String) = prefs(c).getInt("remtype_$k", 0)
     fun setRemType(c: Context, k: String, v: Int) = prefs(c).edit().putInt("remtype_$k", v).apply()
-    // chosen muezzin 1..15
-    fun muezzin(c: Context) = prefs(c).getInt("muezzin", 1).coerceIn(1, 15)
+    // chosen muezzin 1..17
+    fun muezzin(c: Context) = prefs(c).getInt("muezzin", 1).coerceIn(1, 17)
     fun setMuezzin(c: Context, v: Int) = prefs(c).edit().putInt("muezzin", v).apply()
     // adhkar reminder times (minutes of day); -1 = automatic (Fajr+20 / Asr+10)
     fun adhkarMin(c: Context, k: String) = prefs(c).getInt("adhkar_min_$k", -1)
