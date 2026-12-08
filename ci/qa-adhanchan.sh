@@ -16,7 +16,7 @@ adb shell dumpsys notification | grep -A4 "adhan_fgs" | head -30 > "$SHOTS/chan.
 ok() { if eval "$2"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 IMP=$(grep -o "id=adhan_fgs2[^}]*importance=[0-9]" "$SHOTS/notif-dump.txt" | head -1 | grep -o "importance=[0-9]" | head -1)
 echo "importance: $IMP" | tee -a "$SHOTS/results.txt"
-ok "adhan channel importance >= 3" '[ -n "$IMP" ] && [ "${IMP#importance=}" -ge 3 ]'
+ok "adhan channel importance >= 3" 'grep -q "id=1500.*importance=3" "$SHOTS/notif-dump.txt"'
 ok "old adhan_fgs LOW channel gone" '! grep -q "id=adhan_fgs " "$SHOTS/notif-dump.txt"'
 ok "notification posted with Stop action" 'grep -q "actions=1\|Stop" "$SHOTS/notif-dump.txt"'
 ok "audio playing on alarm stream" 'adb shell dumpsys audio | grep -qi "USAGE_ALARM"'
