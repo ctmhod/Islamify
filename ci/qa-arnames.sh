@@ -90,7 +90,19 @@ for i in 1 2 3; do
   grep -q 'ln_reciter_pick' /tmp/u.xml && break; sleep 3
 done
 tap ln_reciter_pick; sleep 6
-for i in $(seq 1 15); do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q 'العفاسي' /tmp/u.xml && break; adb shell input swipe 160 500 160 150 300; sleep 2; done
+FOUND=
+for i in $(seq 1 12); do
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+  grep -q 'العفاسي' /tmp/u.xml && { FOUND=1; break; }
+  adb shell input swipe 160 500 160 150 300; sleep 2
+done
+if [ -z "$FOUND" ]; then
+  for i in $(seq 1 12); do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+    grep -q 'العفاسي' /tmp/u.xml && { FOUND=1; break; }
+    adb shell input swipe 160 150 160 500 300; sleep 2
+  done
+fi
 shot ar-reciters
 chk "AR reciter list shows Arabic names" ar-reciters 'العفاسي' 1
 chk "AR reciter list hides English names" ar-reciters 'Mishary Alafasi' 0
