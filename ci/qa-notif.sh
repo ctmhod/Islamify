@@ -105,10 +105,10 @@ sheet() { # label prefix master-desc
   dump; if grep -q "$4" /tmp/ui.xml; then tap_desc "$3"; sleep 3; permback; fi
   s "$2-top"
   sc_dn; s "$2-bottom"
-  back; sleep 1; back; sleep 1
+  adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 }
 sheet "Prayer time alerts" prayer tgl_master_prayer 'text="Off"'
-open_settings; tap_reminders_row "Prayer time alerts"; sleep 2; tap_exact "Custom"; sleep 2; s prayer-custom; back; sleep 1; back; sleep 1
+open_settings; tap_reminders_row "Prayer time alerts"; sleep 2; tap_exact "Custom"; sleep 2; s prayer-custom; adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 sheet "Quran alerts" quran tgl_master_quran 'text="Off"'
 sheet "Fasting alerts" fast tgl_master_fast 'text="Off"'
 for kx in "prayer:fajr" "quran:" "morning:"; do k=${kx%%:*}; e=${kx#*:}; adb shell am broadcast -n $PKG/.ReminderReceiver --es kind $k --es extra "$e" >/dev/null 2>&1; sleep 2; done
