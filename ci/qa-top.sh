@@ -75,7 +75,6 @@ run_shots() { # prefix apkfile
   tap tab_quran; sleep 3; shot $1-quran
   tap tab_tools; sleep 2; tools_root; shot $1-tools
   tap tools_settings; sleep 3; shot $1-settings
-  adb shell input keyevent KEYCODE_BACK; sleep 2
   tap tab_tools; sleep 2; tools_root
   find_scroll "Qibla direction"; tap "Qibla direction"; sleep 4; shot $1-qibla
   adb shell input keyevent KEYCODE_BACK; sleep 1
