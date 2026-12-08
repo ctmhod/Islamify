@@ -41,7 +41,7 @@ class ToolsTab(val a: MainActivity) {
 
     fun page(titleKey: String, sub: String?, body: () -> View): View {
         // the header stays pinned; only the body scrolls (the back arrow is always reachable)
-        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(42), a.dp(20), 0) }
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), 0) }
         root.addView(backHeader(a.s(titleKey), sub), a.lp(bottom = 20))
         val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, a.dp(120)) }
         inner.addView(body())
@@ -68,7 +68,7 @@ class ToolsTab(val a: MainActivity) {
     }
 
     private fun grid(): View {
-        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(42), a.dp(20), a.dp(120)) }
+        val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120)) }
         // title + settings gear on the end edge
         val top = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(a.text(a.s("tools"), 34f, R.color.title_text, 2), LinearLayout.LayoutParams(0, -2, 1f))

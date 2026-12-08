@@ -91,7 +91,7 @@ class SettingsPage(private val a: MainActivity) {
 
     /** Lite hosts settings as a bottom tab, so the page supplies its own title, padding and scroll. */
     fun view(): View {
-        box.setPadding(a.dp(20), a.dp(42), a.dp(20), a.dp(120))
+        box.setPadding(a.dp(20), a.dp(52), a.dp(20), a.dp(120))
         build()
         val sv = ScrollView(a).apply { clipToPadding = false; isVerticalScrollBarEnabled = false }
         sv.addView(box, FrameLayout.LayoutParams(-1, -2))

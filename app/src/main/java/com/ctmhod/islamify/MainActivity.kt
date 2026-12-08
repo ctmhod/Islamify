@@ -145,7 +145,7 @@ class MainActivity : BaseActivity() {
         blur.addView(nav, FrameLayout.LayoutParams(-1, -2))
         root.addView(blur, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), barLift) })
         root.viewTreeObserver.addOnGlobalLayoutListener { blurView?.refresh() }
-        edgePad(root)
+        edgePad(root, dp(52))
         setContentView(root)
         render()
     }
@@ -203,7 +203,7 @@ class MainActivity : BaseActivity() {
     private fun soonPage(ic: Int, title: String, sub: String): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(46), dp(24), dp(120))
+            setPadding(dp(24), dp(56), dp(24), dp(120))
         }
         box.addView(text(title, 34f, R.color.title_text, 2))
         box.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
@@ -274,8 +274,30 @@ class MainActivity : BaseActivity() {
     }
 
     private fun prayerPage(): View {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(42), dp(20), dp(120)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
         root.addView(homeHeader(), lp(bottom = 24))
+        if (!Store.hasCity(this)) {
+            // No location saved (setup skipped or detection failed): never show made-up prayer times.
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                background = rounded(col(R.color.surface), 28)
+                setPadding(dp(24), dp(28), dp(24), dp(28))
+            }
+            card.addView(text(s("loc_none_t"), 22f, R.color.text, 2).apply { gravity = Gravity.CENTER }, lp(bottom = 10))
+            card.addView(text(s("loc_none_d"), 14f, R.color.text_dim).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.3f) }, lp(bottom = 20))
+            card.addView(text(s("use_location"), 15f, R.color.on_lime, 1).apply {
+                gravity = Gravity.CENTER; background = rounded(col(R.color.lime), 20)
+                setPadding(dp(22), dp(14), dp(22), dp(14)); pressable()
+                setOnClickListener { CityPicker.detect(this@MainActivity) { render() } }
+            })
+            card.addView(text(s("choose_city"), 15f, R.color.text, 1).apply {
+                gravity = Gravity.CENTER; background = rounded(col(R.color.nav_sel), 20)
+                setPadding(dp(22), dp(14), dp(22), dp(14)); pressable()
+                setOnClickListener { CityPicker.show(this@MainActivity) { render() } }
+            }, lp(top = 12))
+            root.addView(card, lp(bottom = 12))
+            return scrollRoot(root)
+        }
         if (Store.usesGps(this) && Store.locationOff(this)) {
             // Times were computed from a GPS position; with Location off they could be stale. Say so instead.
             val card = LinearLayout(this).apply {
@@ -335,7 +357,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun quranPage(): View {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(42), dp(20), dp(120)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(52), dp(20), dp(120)) }
         root.addView(header(s("quran"), null, null, false), lp(bottom = 20))
         QuranTab(this).fill(root)
         return scrollRoot(root)
@@ -344,7 +366,7 @@ class MainActivity : BaseActivity() {
     private fun adhkarPage(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(42), dp(20), dp(120))
+            setPadding(dp(20), dp(52), dp(20), dp(120))
         }
         root.addView(header(s("adhkar"), null, null, false), lp(bottom = 28))
         val now = System.currentTimeMillis()
