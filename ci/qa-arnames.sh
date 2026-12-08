@@ -90,17 +90,22 @@ for i in 1 2 3; do
   grep -q 'ln_reciter_pick' /tmp/u.xml && break; sleep 3
 done
 tap ln_reciter_pick; sleep 6
+SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
+dump2() { # retry until the pulled dump is non-empty so a flaky dump never yields a stale grep
+  for i in 1 2 3 4 5; do
+    adb shell rm -f /sdcard/u.xml >/dev/null 2>&1; rm -f /tmp/u.xml
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1 && [ -s /tmp/u.xml ] && return 0
+    sleep 2
+  done; return 1; }
 FOUND=
-for i in $(seq 1 12); do
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
-  grep -q 'العفاسي' /tmp/u.xml && { FOUND=1; break; }
-  adb shell input swipe 160 500 160 150 300; sleep 2
+for i in $(seq 1 20); do
+  dump2; grep -q 'العفاسي' /tmp/u.xml && { FOUND=1; break; }
+  adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)); sleep 2
 done
 if [ -z "$FOUND" ]; then
-  for i in $(seq 1 12); do
-    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
-    grep -q 'العفاسي' /tmp/u.xml && { FOUND=1; break; }
-    adb shell input swipe 160 150 160 500 300; sleep 2
+  for i in $(seq 1 20); do
+    dump2; grep -q 'العفاسي' /tmp/u.xml && { FOUND=1; break; }
+    adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)); sleep 2
   done
 fi
 shot ar-reciters
