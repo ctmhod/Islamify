@@ -321,7 +321,7 @@ object Widgets {
         v.setTextViewText(R.id.wd_title, c.s("w_dhikr_h"))
         v.setTextViewText(R.id.wd_chip, c.s("w_hourly"))
         val all = ArrayList<Dhikr>()
-        for (t in Store.ADHKAR_TYPES) Store.load(c)[t]?.let { all.addAll(it) }
+        for (t in listOf("morning", "evening")) Store.load(c)[t]?.let { all.addAll(it) }
         if (all.isNotEmpty()) {
             val idx = ((System.currentTimeMillis() / 3600000) % all.size).toInt()
             v.setTextViewText(R.id.wd_text, all[idx].ar)

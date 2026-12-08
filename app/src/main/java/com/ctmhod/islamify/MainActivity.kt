@@ -374,8 +374,10 @@ class MainActivity : BaseActivity() {
         // morning: from Fajr until Asr. evening: from Asr until Fajr.
         val morning = now >= d.fajr && now < d.asr
         val evening = now >= d.asr || now < d.fajr
+        if (!Store.isLite(this)) root.addView(sectionCard("wake_up", false), lp(bottom = 16))
         root.addView(sectionCard("morning", morning), lp(bottom = 16))
         root.addView(sectionCard("evening", evening), lp(bottom = 16))
+        if (!Store.isLite(this)) root.addView(sectionCard("sleep", false), lp(bottom = 16))
         return scrollRoot(root)
     }
 
@@ -400,6 +402,7 @@ class MainActivity : BaseActivity() {
         val cardIcon = when (type) {
             "morning" -> R.drawable.ic_sun
             "evening" -> R.drawable.ic_moon
+            "sleep" -> R.drawable.ic_moon_stars
             else -> R.drawable.ic_sunrise
         }
         badge.addView(icon(if (finished) R.drawable.ic_check else cardIcon, if (finished || highlight) R.color.on_lime else R.color.title_text, 26), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))

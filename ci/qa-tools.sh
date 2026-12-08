@@ -207,7 +207,7 @@ tap_desc tab_adhkar; sleep 2
 s adhkar-5
 check "adhkar morning" has_text "Morning Adhkar"
 check "adhkar evening" has_text "Evening Adhkar"
-check "no removed cards" bash -c '! grep -q "Sleep Adhkar\|After-prayer\|Wake-up" /tmp/ui.xml'
+check "wake-up card" has_text "Wake-up Adhkar"
 s adhkar-scrolled
 
 check "no crash overall" nocrash

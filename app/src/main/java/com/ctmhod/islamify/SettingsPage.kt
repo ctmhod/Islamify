@@ -529,11 +529,34 @@ class SettingsPage(private val a: MainActivity) {
                 chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
             }
             if (k == "adhkar") {
-                for (which in listOf("morning", "evening")) {
+                for (which in Store.adhkarKinds.filter { !Store.isLite(a) || it == "morning" || it == "evening" }) {
+                    run {
+                        val pb = FrameLayout(a)
+                        fun refresh() {
+                            pb.removeAllViews()
+                            val p = a.settingsPill(Store.remind(a, which))
+                            p.pressable(); p.contentDescription = "tgl_adhkar_$which"
+                            p.setOnClickListener {
+                                Store.setRemind(a, which, !Store.remind(a, which))
+                                if (Store.remind(a, which)) Reminders.ensurePerms(a)
+                                Reminders.scheduleAll(a); refresh(); build()
+                            }
+                            pb.addView(p)
+                        }
+                        refresh()
+                        val rl = LinearLayout(a).apply {
+                            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                            background = a.rounded(a.col(R.color.surface_soft), 20)
+                            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+                        }
+                        rl.addView(a.text(a.s(which), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+                        rl.addView(pb)
+                        sheetBox.addView(rl, a.lp(bottom = 12))
+                    }
                     val tv = a.text("", 13f, R.color.text_dim)
                     fun label() {
                         val m = Store.adhkarMin(a, which)
-                        tv.text = if (m >= 0) a.fmtClock(m * 60000L, java.util.TimeZone.getTimeZone("UTC")) else a.s(if (which == "morning") "rem_adhkar_auto_m" else "rem_adhkar_auto_e")
+                        tv.text = if (m >= 0) a.fmtClock(m * 60000L, java.util.TimeZone.getTimeZone("UTC")) else a.s(when (which) { "morning" -> "rem_adhkar_auto_m"; "evening" -> "rem_adhkar_auto_e"; "wake_up" -> "rem_adhkar_auto_w"; else -> "rem_adhkar_auto_s" })
                     }
                     label()
                     val tr = LinearLayout(a).apply {
@@ -541,12 +564,12 @@ class SettingsPage(private val a: MainActivity) {
                         background = a.rounded(a.col(R.color.surface_soft), 20)
                         setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
                     }
-                    tr.addView(a.text(a.s(if (which == "morning") "morning_time" else "evening_time"), 16f, R.color.text, 1))
+                    tr.addView(a.text(a.s("${which}_time"), 16f, R.color.text, 1))
                     tr.addView(tv, a.lp(top = 4))
                     tr.setOnClickListener {
                         val slots = (0 until 48).map { it * 30 }
                         val utc = java.util.TimeZone.getTimeZone("UTC")
-                        Sheet.choose(a, a.s(if (which == "morning") "morning_time" else "evening_time"), slots.map { a.fmtClock(it * 60000L, utc) }, slots.indexOf(Store.adhkarMin(a, which)), 360) { w ->
+                        Sheet.choose(a, a.s("${which}_time"), slots.map { a.fmtClock(it * 60000L, utc) }, slots.indexOf(Store.adhkarMin(a, which)), 360) { w ->
                             Store.setAdhkarMin(a, which, slots[w]); Reminders.scheduleAll(a); label()
                         }
                     }
