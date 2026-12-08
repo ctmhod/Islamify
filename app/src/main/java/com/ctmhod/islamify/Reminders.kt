@@ -66,7 +66,7 @@ object Reminders {
                 val d = Prayer.day(c, off, now)
                 val cm = Store.adhkarMin(c, kind)
                 val t = if (cm >= 0) Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, off); set(Calendar.HOUR_OF_DAY, cm / 60); set(Calendar.MINUTE, cm % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
-                    else when (kind) { "morning" -> d.fajr + 20 * 60000L; "wake_up" -> d.fajr - 30 * 60000L; "sleep" -> d.isha + 60 * 60000L; else -> d.asr + 10 * 60000L }
+                    else when (kind) { "morning" -> d.fajr + 20 * 60000L; "wake_up" -> d.fajr - 15 * 60000L; "sleep" -> d.isha + 60 * 60000L; else -> d.asr + 10 * 60000L }
                 if (t > now) return t to ""
             }
             "quran" -> {
