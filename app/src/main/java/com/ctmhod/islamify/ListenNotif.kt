@@ -70,7 +70,7 @@ object ListenNotif {
         val n = (ListenCtl.cur?.second ?: 1).coerceIn(1, 114)
         val sr = Quran.surahs(c)[n - 1]
         val title = if (ar) sr.ar else sr.en
-        val reciter = Store.listenReciter(c)
+        val reciter = ListenCtl.display(c, Store.listenReciter(c))
         val playing = !ListenCtl.paused
         val s = ensure(c)
         val md = MediaMetadata.Builder()

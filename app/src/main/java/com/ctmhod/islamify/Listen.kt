@@ -40,7 +40,7 @@ class ListenPage(val a: MainActivity) {
         val box = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
 
         // reciter picker row
-        box.addView(a.text(a.s("ln_reciter") + "   " + Store.listenReciter(a), 16f, R.color.text, 2).apply {
+        box.addView(a.text(a.s("ln_reciter") + "   " + ListenCtl.display(a, Store.listenReciter(a)), 16f, R.color.text, 2).apply {
             background = a.rounded(a.col(R.color.surface), 24)
             setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
             pressable()
@@ -105,7 +105,7 @@ class ListenPage(val a: MainActivity) {
         head.addView(badge, LinearLayout.LayoutParams(a.dp(40), a.dp(40)))
         val names = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.START }
         names.addView(a.text(surahName(Quran.surahs(a)[p.second - 1]), 16f, android.R.color.white, 2).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-        names.addView(a.text(Store.listenReciter(a), 12f, R.color.wcard_dim).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, a.lp(top = 2))
+        names.addView(a.text(ListenCtl.display(a, Store.listenReciter(a)), 12f, R.color.wcard_dim).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, a.lp(top = 2))
         head.addView(names, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
         // repeat cycles off -> surah -> whole list; no stop button (his call: play/pause is enough)
         val rep = Store.listenRepeat(a)
@@ -179,7 +179,7 @@ class ListenPage(val a: MainActivity) {
                 box.removeAllViews()
                 box.addView(a.text(a.s("ln_loading"), 14f, R.color.text_dim))
                 Thread {
-                    val names = ListenCtl.reciters()
+                    val names = ListenCtl.reciters(a)
                     a.runOnUiThread {
                         box.removeAllViews()
                         if (names.isEmpty()) {
@@ -192,7 +192,7 @@ class ListenPage(val a: MainActivity) {
                                 contentDescription = "ln_retry"
                             })
                         }
-                        for (n in names) box.addView(a.text(n, 16f, R.color.text, 2).apply {
+                        for (n in names) box.addView(a.text(ListenCtl.display(a, n), 16f, R.color.text, 2).apply {
                             background = a.rounded(a.col(R.color.surface_soft), 20)
                             setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14))
                             pressable()
@@ -218,13 +218,31 @@ object ListenCtl {
     private var urlCache: MutableMap<String, String>? = null
     private var moshafPick = mutableMapOf<String, String>()
     private var names: List<String>? = null
+    private val engLive = mutableMapOf<String, String>()
+    private var engCache: Map<String, String>? = null
+
+    /** English display name for a reciter (the Arabic API name stays the key everywhere else). */
+    fun display(c: android.content.Context, ar: String): String {
+        engLive[ar]?.let { return it }
+        var cache = engCache
+        if (cache == null) {
+            val m = HashMap<String, String>()
+            try { val j = JSONObject(Store.reciterEng(c)); for (k in j.keys()) m[k] = j.getString(k) } catch (e: Throwable) {}
+            engCache = m; cache = m
+        }
+        return cache[ar] ?: ar
+    }
 
     /** Stable reciter names -> stream base URL, resolved once from the mp3quran API.
      *  A failed fetch is NOT cached, so an offline first open recovers on the next try. */
-    @Synchronized fun reciters(): List<String> {
+    @Synchronized fun reciters(c: android.content.Context): List<String> {
         names?.let { return it }
         if (!ensureMap()) return emptyList()
-        val l = urlCache!!.keys.sorted()
+        try {
+            val o = JSONObject(); for ((k, v) in engLive) o.put(k, v)
+            if (engLive.isNotEmpty()) { Store.setReciterEng(c, o.toString()); engCache = HashMap(engLive) }
+        } catch (e: Throwable) {}
+        val l = urlCache!!.keys.sortedBy { display(c, it).lowercase() }
         names = l
         return l
     }
@@ -235,6 +253,12 @@ object ListenCtl {
             val j = JSONObject(URL("https://www.mp3quran.net/api/v3/reciters?language=ar").readText())
             val arr = j.getJSONArray("reciters")
             val m = mutableMapOf<String, String>()
+            // English display names, by reciter id (best effort; Arabic is the fallback)
+            val engById = HashMap<Int, String>()
+            try {
+                val ej = JSONObject(URL("https://www.mp3quran.net/api/v3/reciters?language=eng").readText()).getJSONArray("reciters")
+                for (i in 0 until ej.length()) { val e = ej.getJSONObject(i); engById[e.getInt("id")] = e.getString("name") }
+            } catch (e: Throwable) {}
             for (i in 0 until arr.length()) {
                 val r = arr.getJSONObject(i)
                 val moshaf = r.optJSONArray("moshaf") ?: continue
@@ -248,6 +272,7 @@ object ListenCtl {
                 }
                 if (pick != null) {
                     m[r.getString("name")] = pick.getString("server")
+                    engById[r.optInt("id", -1)]?.let { engLive[r.getString("name")] = it }
                     moshafPick[r.getString("name")] = pick.optString("name")
                 }
             }

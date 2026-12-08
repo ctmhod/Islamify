@@ -224,7 +224,7 @@ class SettingsPage(private val a: MainActivity) {
             }
             val sv = ScrollView(a).apply { isVerticalScrollBarEnabled = false }
             val list = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            for ((i, name) in Reminders.MUEZZINS.withIndex()) {
+            for ((i, name) in Reminders.MUEZZINS_EN.withIndex()) {
                 val r = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(a.dp(18), a.dp(10), a.dp(10), a.dp(10)); pressable() }
                 r.addView(a.text(name, 17f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
                 val play = a.icon(R.drawable.ic_play, R.color.title_text, 24).apply { setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10)); contentDescription = "adhan_play" }
@@ -396,7 +396,7 @@ class SettingsPage(private val a: MainActivity) {
         var mrRef: LinearLayout? = null
         chips(sheetBox, listOf("rt_silent", "rt_voice", "rt_adhan").map { a.s(it) }, pp.type()) { w -> pp.setType(w); Reminders.scheduleAll(a); mrRef?.visibility = if (w == 2) android.view.View.VISIBLE else android.view.View.GONE }
         val mz = a.text("", 13f, R.color.text_dim)
-        fun mzLabel() { mz.text = Reminders.MUEZZINS[pp.muezzin() - 1] }
+        fun mzLabel() { mz.text = Reminders.MUEZZINS_EN[pp.muezzin() - 1] }
         mzLabel()
         val mr = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL

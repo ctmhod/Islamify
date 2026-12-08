@@ -130,6 +130,9 @@ object Reminders {
     val MUEZZINS = listOf("محمد قصاص", "عمر هشام", "ناصر القطامي", "محمد جازي", "عبدالله الزيلعي", "مشاري العفاسي",
         "سيد النقشبندي", "محمد صديق", "نصر الدين", "عبد الباسط عبد الصمد", "محمد رفعت", "إسلام صبحي",
         "علي ملا", "رعد الكردي", "منصور الزهراني", "محمود خليل الحصري", "عبدالمجيد السريحي")
+    val MUEZZINS_EN = listOf("Mohamed Kassas", "Omar Hisham", "Nasser Al-Qatami", "Mohammed Jazi", "Abdullah Al-Zaylai", "Mishary Alafasy",
+        "Sayyid Al-Naqshbandi", "Mohamed Seddik", "Nasr Al-Din", "Abdul Basit Abdul Samad", "Mohamed Refaat", "Islam Sobhi",
+        "Ali Mulla", "Raad Al-Kurdi", "Mansour Al-Zahrani", "Mahmoud Khalil Al-Husary", "Abdulmajeed Al-Suraihi")
     private fun raw(c: Context, name: String) = c.resources.getIdentifier(name, "raw", c.packageName)
     fun adhanFullRes(c: Context, i: Int) = raw(c, "adhan_full_$i")
     private fun uri(c: Context, res: Int) = android.net.Uri.parse("android.resource://${c.packageName}/$res")
