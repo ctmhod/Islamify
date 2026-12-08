@@ -20,7 +20,7 @@ PY
 )
   echo "tap '$1' at: $XY" | tee -a "$SHOTS/results.txt"; [ -n "$XY" ] && adb shell input tap $XY; sleep 2
 }
-curl -sL -o /tmp/old.apk "https://github.com/ctmhod/Islamify/releases/download/v${OLD:-0.3.37}/Islamify-${OLD:-0.3.37}.apk"; adb install -r /tmp/old.apk | tee -a "$SHOTS/results.txt"
+curl -sL -o /tmp/old.apk "https://github.com/ctmhod/Islamify/releases/download/v${OLD:-0.3.39}/Islamify-${OLD:-0.3.39}.apk"; adb install -r /tmp/old.apk | tee -a "$SHOTS/results.txt"
 adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
 adb root >/dev/null 2>&1 || true; sleep 2; adb wait-for-device
 eval "$(python3 ci/prayertimes.py 30.0444 31.2357 Africa/Cairo)"
@@ -42,7 +42,7 @@ adb shell dumpsys package $PKG | grep versionName | head -1 | tee -a "$SHOTS/res
 launch; tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 3
 find_scroll "Check updates"; tap "Check updates"; sleep 6; shot update-offered
 chk "update offered" update-offered 'text="Download"' 1
-chk "download page fallback offered" update-offered 'text="Open download page"' 1
+chk "no download page button when check succeeded" update-offered 'text="Open download page"' 0
 tap "Download"; sleep 15; shot after-download
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml "$SHOTS/after-download.xml" >/dev/null 2>&1
 adb shell dumpsys window | grep -i "mCurrentFocus" | tee -a "$SHOTS/results.txt"

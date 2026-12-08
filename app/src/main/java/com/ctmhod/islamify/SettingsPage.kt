@@ -651,7 +651,8 @@ class SettingsPage(private val a: MainActivity) {
                     if (newer(tag, version())) {
                         val btns = ArrayList<Pair<String, () -> Unit>>()
                         if (apk != null) btns.add(a.s("download") to { download(apk, tag, page) })
-                        btns.add(a.s("open_page") to { open(page) })
+                        // the download page is only a fallback: shown here only when no direct APK link exists
+                        if (apk == null) btns.add(a.s("open_page") to { open(page) })
                         btns.add(a.s("close") to {})
                         Sheet.message(a, a.s("check_updates"), a.s("new_version"), btns)
                     } else upToDate()
