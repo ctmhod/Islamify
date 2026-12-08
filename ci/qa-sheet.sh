@@ -36,10 +36,26 @@ seed() { # lang
   AUID=$(adb shell stat -c '%u' /data/data/$PKG | tr -d '\r')
   adb shell "chown $AUID.$AUID /data/data/$PKG/shared_prefs/islamify.xml; chmod 660 /data/data/$PKG/shared_prefs/islamify.xml"
 }
+tools_root() { # leave any tools subpage so the grid is showing
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+    grep -q 'content-desc="tools_back"' /tmp/u.xml || return 0
+    XY=$(python3 - <<'PY2'
+import re
+s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
+m=re.search(r'<node [^>]*content-desc="tools_back"[^>]*>',s)
+b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',m.group(0))
+print((int(b[1])+int(b[3]))//2,(int(b[2])+int(b[4]))//2)
+PY2
+)
+    [ -n "$XY" ] && adb shell input tap $XY; sleep 2
+  done
+}
+
 for L in en ar; do
   seed $L
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
-  tap tab_tools; sleep 1; adb shell input tap 276 100; sleep 3
+  tap tab_tools; sleep 2; tools_root; tap tools_settings; sleep 3
   for i in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; grep -q 'ln_dummy\|Check updates\|التحقق من التحديثات\|البحث عن تحديث' /tmp/u.xml && break; adb shell input swipe 160 500 160 150 300; sleep 1; done
   shot sheet-$L-settings
   if [ $L = en ]; then tap "Check updates"; else tap "التحقق من التحديثات"; fi
