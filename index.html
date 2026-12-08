@@ -67,12 +67,12 @@ html[data-theme=dark] footer{color:#6f8a7e}
 <a href="#" id="qrshow" data-i="showqr">Show QR code</a>
 <a class="gh" data-i="gh" href="https://github.com/ctmhod/Islamify">View on GitHub</a>
 </div>
-<div id="qrov"><div class="qr"><img class="qricon" src="icon.png" alt=""><h2 data-i="qrtitle">Get Islamify on your phone</h2><img src="qr.svg" alt="QR code to this page" width="220" height="220"><p data-i="qrsub">Point your phone's camera at the code to open this page and download the app.</p></div></div>
+<div id="qrov"><div class="qr"><img class="qricon" src="icon.png" alt=""><h2 data-i="qrtitle">Download Islamify on your phone</h2><img src="qr.svg" alt="QR code to this page" width="220" height="220"><p data-i="qrsub">Point your phone's camera at the code to open this page and download the app.</p></div></div>
 <footer><span data-i="foot">No ads · Open source · Android 10+</span></footer>
 </main>
 <script>
-const T={en:{tag:"Your Islamic companion on Android. Free, open source, no ads.",dl:"Download for Android",full:"APK",gh:"View on GitHub",scan:"Scan to download",showqr:"Show QR code",qrtitle:"Get Islamify on your phone",qrsub:"Point your phone's camera at the code to open this page and download the app.",foot:"No ads · Open source · Android 10+",badge:"Latest release",btn:"العربية",title:"Islamify - Download"},
-ar:{tag:"رفيقك الإسلامي على أندرويد. مجاني، مفتوح المصدر، بدون إعلانات.",dl:"تحميل للأندرويد",full:"ملف APK",gh:"عرض على GitHub",scan:"امسح الرمز للتحميل",showqr:"عرض رمز QR",qrtitle:"حمّل إسلاميفاي على جوالك",qrsub:"وجّه كاميرا جوالك نحو الرمز لفتح هذه الصفحة وتحميل التطبيق.",foot:"بدون إعلانات · مفتوح المصدر · أندرويد 10+",badge:"أحدث إصدار",btn:"English",title:"إسلاميفاي - تحميل"}};
+const T={en:{tag:"Your Islamic companion on Android. Free, open source, no ads.",dl:"Download for Android",full:"APK",gh:"View on GitHub",scan:"Scan to download",showqr:"Show QR code",qrtitle:"Download Islamify on your phone",qrsub:"Point your phone's camera at the code to open this page and download the app.",foot:"No ads · Open source · Android 10+",badge:"Latest release",btn:"العربية",title:"Islamify - Download"},
+ar:{tag:"رفيقك الإسلامي على أندرويد. مجاني، مفتوح المصدر، بدون إعلانات.",dl:"تحميل للأندرويد",full:"ملف APK",gh:"عرض على GitHub",scan:"امسح الرمز للتحميل",showqr:"عرض رمز QR",qrtitle:"حمّل Islamify على جوالك",qrsub:"وجّه كاميرا جوالك نحو الرمز لفتح هذه الصفحة وتحميل التطبيق.",foot:"بدون إعلانات · مفتوح المصدر · أندرويد 10+",badge:"أحدث إصدار",btn:"English",title:"إسلاميفاي - تحميل"}};
 let tagName="";
 function setLang(l){const t=T[l];document.documentElement.lang=l;document.documentElement.dir=l=="ar"?"rtl":"ltr";
  document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t[e.dataset.i]);
