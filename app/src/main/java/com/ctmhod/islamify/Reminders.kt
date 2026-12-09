@@ -147,20 +147,22 @@ object Reminders {
             2 -> "rma_prayer_alert"
             else -> "rma_prayer_silent"
         }
-        "morning", "evening", "wake_up", "sleep" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_silent"
+        "morning", "evening", "wake_up", "sleep" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_def"
         "approach", "iqama" -> "rma_${kind}_voice_$extra"
-        "fast" -> "rma_fast_silent"
-        else -> if (Store.remType(c, "quran") == 1) "rma_quran_voice" else "rma_quran_silent"
+        "fast" -> "rma_fast_def"
+        else -> if (Store.remType(c, "quran") == 1) "rma_quran_voice" else "rma_quran_def"
     }
 
     fun channel(c: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = c.getSystemService(NotificationManager::class.java)
         val aa = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
-        fun mk(id: String, name: String, imp: Int, res: Int = 0) {
+        fun mk(id: String, name: String, imp: Int, res: Int = 0, sys: Boolean = false) {
             if (nm.getNotificationChannel(id) != null) return
             val ch = NotificationChannel(id, name, imp)
-            if (res != 0) ch.setSound(uri(c, res), aa) else ch.setSound(null, null)
+            // sys leaves the channel's sound untouched: a fresh channel defaults to the phone's
+            // normal notification sound. res = 0 without sys means a truly silent channel.
+            if (!sys) { if (res != 0) ch.setSound(uri(c, res), aa) else ch.setSound(null, null) }
             nm.createNotificationChannel(ch)
         }
         val low = NotificationManager.IMPORTANCE_LOW; val def = NotificationManager.IMPORTANCE_DEFAULT
@@ -173,13 +175,19 @@ object Reminders {
             mk("rma_approach_voice_$p", c.s("approach") + " - " + c.s(p), def, raw(c, "approach_$p"))
             mk("rma_iqama_voice_$p", c.s("iqama") + " - " + c.s(p), def, raw(c, "iqama_$p"))
         }
-        mk("rma_adhkar_silent", c.s("adhkar"), low)
+        // adhkar/quran/fast reminders are normal alerting notifications on the phone's default
+        // notification sound. New channel ids: the old *_silent LOW channels keep their stored
+        // importance on existing installs, so they are deleted and replaced, not edited.
+        try { nm.deleteNotificationChannel("rma_adhkar_silent") } catch (e: Throwable) {}
+        try { nm.deleteNotificationChannel("rma_quran_silent") } catch (e: Throwable) {}
+        try { nm.deleteNotificationChannel("rma_fast_silent") } catch (e: Throwable) {}
+        mk("rma_adhkar_def", c.s("adhkar"), def, sys = true)
         mk("rma_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
         mk("rma_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
         mk("rma_wake_up_voice", c.s("wake_up"), def, raw(c, "voice_morning"))
         mk("rma_sleep_voice", c.s("sleep"), def, raw(c, "voice_evening"))
-        mk("rma_quran_silent", c.s("quran"), low)
-        mk("rma_fast_silent", c.s("rem_fast"), low)
+        mk("rma_quran_def", c.s("quran"), def, sys = true)
+        mk("rma_fast_def", c.s("rem_fast"), def, sys = true)
         mk("rma_quran_voice", c.s("quran"), def, raw(c, "voice_wird"))
         // the adhan is played by the service, so this channel has no sound of its own; DEFAULT importance
         // keeps its Stop notification in the alerting group of the shade (the old LOW channel listed it under Silent)

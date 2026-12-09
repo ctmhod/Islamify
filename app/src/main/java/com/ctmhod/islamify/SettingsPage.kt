@@ -540,7 +540,7 @@ class SettingsPage(private val a: MainActivity) {
             } else {
                 // reminder sound type chips: adhkar/quran silent|voice
                 sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
-                chips(sheetBox, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k), segmented = true) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
+                chips(sheetBox, listOf("rt_default", "rt_voice").map { a.s(it) }, Store.remType(a, k), segmented = true) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
             }
             if (k == "adhkar") {
                 // one grouped card: a row per adhkar (name + tappable time, toggle at the end), hairline dividers

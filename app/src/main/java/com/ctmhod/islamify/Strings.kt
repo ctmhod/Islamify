@@ -325,6 +325,7 @@ object T {
         "rem_adhkar_auto_e" to ("After Asr (automatic)" to "بعد العصر (تلقائي)"),
         "rem_type" to ("Reminder sound" to "نوع التذكير"),
         "rt_silent" to ("Silent" to "صامت"),
+        "rt_default" to ("Default" to "افتراضي"),
         "rt_voice" to ("Voice" to "صوت"),
         "rt_adhan" to ("Adhan" to "أذان"),
         "muezzin" to ("Muezzin" to "المؤذن"),
