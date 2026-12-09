@@ -18,7 +18,7 @@ adb root >/dev/null; sleep 2
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
 adb shell dumpsys notification --noredact > "$SHOTS/notif-old.txt"
-ok "old build created LOW adhkar channel" 'grep "id=rma_adhkar_silent" "$SHOTS/notif-old.txt" | grep -m1 -q "importance=2"'
+ok "old build created LOW adhkar channel" 'grep "mId=.rma_adhkar_silent" "$SHOTS/notif-old.txt" | grep -m1 -q "mImportance=2"'
 
 echo "== phase 2: upgrade to the new build"
 cp /tmp/Reminders.new.kt app/src/main/java/com/ctmhod/islamify/Reminders.kt
@@ -83,8 +83,8 @@ adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
 skipob
 tap_desc tab_tools; sleep 1
 tap_desc tools_settings; sleep 2
-SH=$(adb shell wm size | grep -o '[0-9]*$')
-SW=$(adb shell wm size | grep -o '^[0-9]*')
+SH=$(adb shell wm size | tr -d '\r' | grep -o '[0-9]*$')
+SW=$(adb shell wm size | tr -d '\r' | grep -o '^[0-9]*')
 for i in 1 2 3 4 5; do
   dump
   y=$(python3 -c "
