@@ -35,13 +35,13 @@ sleep 4
 adb shell dumpsys notification --noredact > "$SHOTS/notif-new.txt"
 
 for ch in rma_adhkar_def rma_quran_def rma_fast_def; do
-  ok "$ch importance DEFAULT (3)" "grep 'id=$ch ' $SHOTS/notif-new.txt | grep -m1 -q 'importance=3'"
-  ok "$ch uses the phone default sound" "grep 'id=$ch ' $SHOTS/notif-new.txt | grep -m1 -q 'notification_sound'"
+  ok "$ch importance DEFAULT (3)" "grep \"mId=.$ch\" $SHOTS/notif-new.txt | grep -m1 -q \"mImportance=3\""
+  ok "$ch uses the phone default sound" "grep \"mId=.$ch\" $SHOTS/notif-new.txt | grep -m1 -q \"mSound=content://settings/system/notification_sound\""
 done
 for ch in rma_adhkar_silent rma_quran_silent rma_fast_silent; do
-  ok "old $ch deleted" "! grep -q 'id=$ch ' $SHOTS/notif-new.txt"
+  ok "old $ch deleted" "! grep \"mId=.$ch\" $SHOTS/notif-new.txt | grep -q \"mDeleted=false\""
 done
-ok "adhan channel untouched" "grep 'id=adhan_fgs2 ' $SHOTS/notif-new.txt | grep -m1 -q 'importance=3'"
+ok "adhan channel untouched" "grep \"mId=.adhan_fgs2\" $SHOTS/notif-new.txt | grep -m1 -q \"mImportance=3\""
 ok "wake-up reminder posted alerting" 'grep "id=207 " $SHOTS/notif-new.txt | grep -m1 -q importance=3'
 ok "morning reminder posted alerting" 'grep "id=200 " $SHOTS/notif-new.txt | grep -m1 -q importance=3'
 ok "quran reminder posted alerting" 'grep "id=202 " $SHOTS/notif-new.txt | grep -m1 -q importance=3'
@@ -78,7 +78,9 @@ PY
   if [ -n "$c" ]; then adb shell input tap $c; echo "tapped desc '$1'"; return 0; fi
   echo "NOT FOUND desc '$1'"; return 1
 }
+skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+skipob
 tap_desc tab_tools; sleep 1
 tap_desc tools_settings; sleep 2
 SH=$(adb shell wm size | grep -o '[0-9]*$')
