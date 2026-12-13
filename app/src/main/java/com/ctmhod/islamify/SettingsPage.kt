@@ -122,8 +122,14 @@ class SettingsPage(private val a: MainActivity) {
             setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(16))
             if (click != null) { pressable(); setOnClickListener { click() } }
         }
-        r.addView(a.text(title, 16f, R.color.text, 1))
-        if (value != null) r.addView(a.text(value, 13f, R.color.text_dim), a.lp(top = 4))
+        r.addView(a.text(title, 16f, R.color.text, 1).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        if (value != null) r.addView(a.text(value, 13f, R.color.text_dim).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, a.lp(top = 4))
         if (pill != null) {
             r.background = null; r.setPadding(0, 0, 0, 0); r.isClickable = false
             outer.addView(r, LinearLayout.LayoutParams(0, -2, 1f)); outer.addView(a.settingsPill(pill))
