@@ -78,9 +78,17 @@ def luminance(path):
     return -1
 
 
+def find_exact(root, txt):
+    for n in nodes(root):
+        if (n.get('text') or '').strip() == txt:
+            return n
+    return None
+
+
 def tap_text(txt, scrolls=0):
     for i in range(scrolls + 1):
-        n = find_text(dump(), txt)
+        root = dump()
+        n = find_exact(root, txt) or find_text(root, txt)
         if n is not None:
             x, y = center(n.get('bounds'))
             sh('shell', 'input', 'tap', str(x), str(y)); log(f'tapped {txt}'); return True
@@ -124,6 +132,18 @@ def set_theme(label):
     return True
 
 
+
+def seed(lang='en'):
+    sh('shell', 'am', 'force-stop', PKG); time.sleep(1)
+    xml = ('<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n'
+           '<map><boolean name="onboarded" value="true" /><string name="lang">%s</string></map>\n') % lang
+    open('/tmp/islamify.xml', 'w', encoding='utf-8').write(xml)
+    with open('/tmp/islamify.xml', 'rb') as f:
+        subprocess.run(['adb', 'shell', "run-as %s sh -c 'mkdir -p shared_prefs && cat > shared_prefs/islamify.xml'" % PKG],
+                       stdin=f, capture_output=True, timeout=60)
+    out = sh('shell', 'run-as', PKG, 'cat', 'shared_prefs/islamify.xml').decode('utf-8', 'ignore')
+    log('seed OK' if 'onboarded' in out else 'SEED FAILED')
+
 def capture(prefix):
     leave_settings()
     sh('shell', 'am', 'force-stop', PKG); time.sleep(1)
@@ -141,6 +161,8 @@ sh('shell', 'wm', 'size', '720x1560') if '29' == '33' else None
 sh('shell', 'wm', 'density', '320') if '29' == '33' else None
 out = sh('install', '-r', APK).decode()
 log('install: ' + (out.strip().splitlines()[-1] if out.strip() else 'no output'))
+seed('en')
+sh('shell', 'am', 'start', '-n', f'{PKG}/.MainActivity'); time.sleep(8)
 for label, prefix in (('Light', 'light'), ('Dark', 'dark')):
     log(f'--- setting {label}')
     set_theme(label)
