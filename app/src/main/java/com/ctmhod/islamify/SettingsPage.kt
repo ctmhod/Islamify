@@ -182,10 +182,12 @@ class SettingsPage(private val a: MainActivity) {
             row(a.s("rem_$k"), a.s(if (on) "on" else "off")) { alertSheet(k) }
         }
         header(a.s("about"))
-        row(a.s("check_updates"), a.s("you_have", a.dg(version()))) { checkUpdates() }
+        row(a.s("check_updates"), a.s("check_updates_sub")) { checkUpdates() }
         row(a.s("source_code"), "github.com/ctmhod/Islamify") { open("https://github.com/ctmhod/Islamify") }
         row(a.s("report_issue"), "github.com/ctmhod/Islamify/issues") { open("https://github.com/ctmhod/Islamify/issues/new") }
         row(a.s("developer"), a.s("dev_sub")) { open("https://t.me/ctmhod") }
+        row(a.s("share_app"), a.s("share_app_sub")) { shareApp() }
+        row(a.s("privacy"), a.s("privacy_sub")) { privacySheet() }
         val devOptions = try { android.provider.Settings.Global.getInt(a.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (e: Exception) { false }
         if (devOptions) row(a.s("error_log"), a.s("error_log_sub")) { showLog() }
     }
@@ -625,6 +627,29 @@ class SettingsPage(private val a: MainActivity) {
         }
     }
 
+    /** The system share sheet: Islamify is the one app whose share text is Arabic and English together. */
+    private fun shareApp() {
+        try {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, SHARE_TEXT)
+            }
+            a.startActivity(Intent.createChooser(send, a.s("share_app")))
+        } catch (e: Exception) { }
+    }
+
+    /** The app's own privacy policy, in the app. */
+    private fun privacySheet() {
+        Sheet.open(a, a.s("privacy")) { box, close ->
+            val body = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            for (k in listOf("privacy_1", "privacy_2", "privacy_3", "privacy_4", "privacy_5")) {
+                body.addView(a.text(a.s(k), 14f, R.color.text), a.lp(bottom = 12))
+            }
+            box.addView(Sheet.scroll(a, body, 420), a.lp(bottom = 16))
+            box.addView(Sheet.button(a, a.s("close"), true) { close() })
+        }
+    }
+
     private fun showLog() {
         val log = ErrorLog.read(a)
         Sheet.open(a, a.s("error_log")) { box, close ->
@@ -640,6 +665,9 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     private val RELEASES_PAGE = "https://ctmhod.github.io/Islamify/"
+
+    private val SHARE_TEXT = "إسلاميفاي: رفيقك اليومي للصلاة والقرآن والأذكار.\n" +
+            "Islamify: your daily companion for prayer, Quran and adhkar.\n" + RELEASES_PAGE
 
     /** Fallback for any failed update step: say what went wrong and offer the download page. */
     private fun updateFailed(msgKey: String, page: String = RELEASES_PAGE) =
