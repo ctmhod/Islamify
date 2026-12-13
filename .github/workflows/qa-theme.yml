@@ -13,13 +13,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Download the release APK
+      - name: Build the debug APK
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p apks
-          gh release download "${{ inputs.tag }}" -p 'Islamify.apk' -D apks
-          ls -l apks
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+        run: bash ./gradlew assembleDebug
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -33,7 +30,7 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          script: python3 ci/qa-theme.py "$(ls "$GITHUB_WORKSPACE"/apks/Islamify.apk)"
+          script: python3 ci/qa-theme.py "$GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-x86_64-debug.apk"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
