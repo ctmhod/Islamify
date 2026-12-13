@@ -695,8 +695,10 @@ class SettingsPage(private val a: MainActivity) {
                         val x = assets.getJSONObject(i)
                         val n = x.getString("name")
                         if (!n.endsWith(".apk")) continue
-                        // current releases ship ONE APK: Islamify-<version>.apk (works on any device)
-                        if (n == "Islamify-$tag.apk") apk = x.getString("browser_download_url")
+                        // current releases ship ONE APK under one fixed name: Islamify.apk (works on any device);
+                        // the versioned name of older releases is still accepted
+                        if (n == "Islamify.apk") apk = x.getString("browser_download_url")
+                        else if (n == "Islamify-$tag.apk" && apk == null) apk = x.getString("browser_download_url")
                         else if (n.contains(abi) && apk == null) apk = x.getString("browser_download_url")
                         else if (n.contains("arm64-v8a")) arm64 = x.getString("browser_download_url")
                         else if (n.contains("universal")) universal = x.getString("browser_download_url")
@@ -710,7 +712,7 @@ class SettingsPage(private val a: MainActivity) {
                     val t = loc.substringAfterLast("/tag/", "")
                     if (t.isEmpty()) throw e
                     tag = t.trimStart('v', 'V'); page = RELEASES_PAGE
-                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify-$tag.apk"
+                    apk = "https://github.com/ctmhod/Islamify/releases/download/$t/Islamify.apk"
                 }
                 a.runOnUiThread {
                     if (newer(tag, version())) {
