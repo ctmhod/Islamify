@@ -67,7 +67,10 @@ seed() {
 
 adb wait-for-device
 adb shell input keyevent 82 || true
-adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
+# the emulator is x86_64; Islamify splits by ABI, so install that split
+APK=$(ls app/build/outputs/apk/debug/app-x86_64-debug.apk 2>/dev/null || ls app/build/outputs/apk/debug/app-arm64-v8a-debug.apk 2>/dev/null || ls app/build/outputs/apk/debug/*.apk | head -1)
+echo "installing $APK"
+adb install -r "$APK"
 
 # --- Arabic UI ---
 seed ar
