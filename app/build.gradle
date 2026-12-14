@@ -9,8 +9,8 @@ android {
         applicationId 'com.ctmhod.islamify'
         minSdkVersion 29
         targetSdk 36
-        versionCode 61
-        versionName '0.3.51'
+        versionCode 62
+        versionName '0.3.52'
         resConfigs "en", "ar"
     }
 
@@ -40,7 +40,7 @@ android {
             enable true
             reset()
             include 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
-            universalApk false
+            universalApk true
         }
     }
 
