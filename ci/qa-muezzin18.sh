@@ -61,20 +61,20 @@ import re
 s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
 for m in re.finditer(r'<node [^>]*>',s):
     n=m.group(0)
-    if 'text="محمد قصاص"' in n or 'text="Mohamed Kassas"' in n:
+    if 'content-desc="adhan_play"' in n:
         b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
         print((int(b[1])+int(b[3]))//2,(int(b[2])+int(b[4]))//2); break
 PY
 )
-    [ -z "$XY" ] && XY="540 1200"
+    [ -z "$XY" ] && XY="160 400"
     set -- $XY
-    adb shell input swipe "$1" "$2" "$1" "$(( $2 - 700 ))" 300
+    adb shell input swipe "$1" "$2" "$1" "$(( $2 - 220 ))" 300
     sleep 1
   done
   return 1
 }
 find_scroll() { # text: scroll the settings page until present
-  for i in 1 2 3 4 5 6; do dump; grep -q "text=\"$1\"" /tmp/u.xml && return 0; adb shell input swipe 540 1500 540 700 300; sleep 1; done; return 1
+  for i in $(seq 1 10); do dump; grep -q "text=\"$1\"" /tmp/u.xml && return 0; adb shell input swipe 160 520 160 220 300; sleep 1; done; return 1
 }
 tools_root() { for i in 1 2 3; do dump; grep -q 'content-desc="tools_back"' /tmp/u.xml || return 0; tap tools_back; done; }
 push_prefs() { # $1 lang
@@ -128,7 +128,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 echo "== full adhan service with muezzin 18"
 adb shell am force-stop $PKG; sleep 1
 adb shell am start-foreground-service -n $PKG/.AdhanService --ei muezzin 18 --es title "المغرب" >/dev/null 2>&1; sleep 5
-adb shell dumpsys notification > "$SHOTS/dumpsys-notification.txt" 2>&1
+adb shell dumpsys notification --noredact > "$SHOTS/dumpsys-notification.txt" 2>&1
 check "adhan notification names سعد الغامدي" grep -q 'سعد الغامدي' "$SHOTS/dumpsys-notification.txt"
 adb shell dumpsys audio > "$SHOTS/dumpsys-audio-service.txt" 2>&1
 check "full adhan is playing" grep -q 'usage=USAGE_ALARM' "$SHOTS/dumpsys-audio-service.txt"
