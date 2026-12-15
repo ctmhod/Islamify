@@ -22,7 +22,7 @@ object Reminders {
     // settings apply (the per-prayer sheets write overrides only for the controls the user touches).
     fun effOn(c: Context, p: String) = when (Store.remOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.remind(c, "prayer") }
     fun effType(c: Context, p: String) = Store.remTypeP(c, p).let { if (it in 0..2) it else Store.remType(c, "prayer") }
-    fun effMuezzin(c: Context, p: String) = Store.muezzinP(c, p).let { if (it in 1..17) it else Store.muezzin(c) }
+    fun effMuezzin(c: Context, p: String) = Store.muezzinP(c, p).let { if (it in 1..MUEZZINS.size) it else Store.muezzin(c) }
     fun effApprOn(c: Context, p: String) = when (Store.approachOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.approachOn(c) }
     fun effApprMin(c: Context, p: String) = Store.approachMinP(c, p).let { if (it > 0) it else Store.approachMin(c) }
     fun effIqamaOn(c: Context, p: String) = when (Store.iqamaOnP(c, p)) { 0 -> false; 1 -> true; else -> Store.iqamaOn(c) }
@@ -130,10 +130,12 @@ object Reminders {
 
     val MUEZZINS = listOf("محمد قصاص", "عمر هشام", "ناصر القطامي", "محمد جازي", "عبدالله الزيلعي", "مشاري العفاسي",
         "سيد النقشبندي", "محمد صديق", "نصر الدين", "عبد الباسط عبد الصمد", "محمد رفعت", "إسلام صبحي",
-        "علي ملا", "رعد الكردي", "منصور الزهراني", "محمود الحصري", "عبدالمجيد السريحي")
+        "علي ملا", "رعد الكردي", "منصور الزهراني", "محمود الحصري", "عبدالمجيد السريحي", "سعد الغامدي")
     val MUEZZINS_EN = listOf("Mohamed Kassas", "Omar Hisham", "Nasser Al-Qatami", "Mohammed Jazi", "Abdullah Al-Zaylai", "Mishary Alafasy",
         "Sayyid Al-Naqshbandi", "Mohamed Seddik", "Nasr Al-Din", "Abdul Basit Abdul Samad", "Mohamed Refaat", "Islam Sobhi",
-        "Ali Mulla", "Raad Al-Kurdi", "Mansour Al-Zahrani", "Mahmoud Al-Husary", "Abdulmajeed Al-Suraihi")
+        "Ali Mulla", "Raad Al-Kurdi", "Mansour Al-Zahrani", "Mahmoud Al-Husary", "Abdulmajeed Al-Suraihi", "Saad Al-Ghamdi")
+    /** How many adhan recordings the app bundles; the chosen muezzin is 1-based over these lists. */
+    val muezzinCount get() = MUEZZINS.size
     /** Display names follow the app language: English names in English, Arabic otherwise. */
     fun muezzinNames(c: Context) = if (Store.lang(c) == "en") MUEZZINS_EN else MUEZZINS
     private fun raw(c: Context, name: String) = c.resources.getIdentifier(name, "raw", c.packageName)
