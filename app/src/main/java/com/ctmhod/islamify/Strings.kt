@@ -9,6 +9,17 @@ object T {
         "adhan_word" to ("Adhan" to "الأذان"),
         
         "rem_quran" to ("Quran alerts" to "تنبيهات القرآن"),
+        // content settings: one page per content area (إعدادات المحتوى)
+        "content_hdr" to ("Content settings" to "إعدادات المحتوى"),
+        "cs_adhkar" to ("Azkar" to "الأذكار"),
+        "cs_quran" to ("Quran" to "القرآن"),
+        "cs_prayer" to ("Prayer" to "الصلاة"),
+        "cs_fast" to ("Fasting" to "الصيام"),
+        "hdr_alerts" to ("Alerts" to "التنبيهات"),
+        "hdr_textsize" to ("Text size" to "حجم الخط"),
+        "hdr_days" to ("Days" to "الأيام"),
+        "size_azkar" to ("Azkar text size" to "حجم خط الأذكار"),
+        "size_quran" to ("Quran text size" to "حجم خط القرآن"),
         "rem_adhkar" to ("Adhkar alerts" to "تنبيهات الأذكار"),
         "times_hdr" to ("Prayer times" to "المواقيت"),
         "need_internet" to ("An internet connection is required to choose a city." to "يلزم اتصال بالإنترنت لاختيار المدينة"),

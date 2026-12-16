@@ -18,6 +18,10 @@ class ToolsTab(val a: MainActivity) {
             null -> grid()
             "settings" -> page("settings") { SettingsPage(a).body() }
             "qibla" -> QiblaPage(a).view()
+            "set_adhkar" -> page("cs_adhkar", null, "settings") { SettingsPage(a).contentBody("adhkar") }
+            "set_quran" -> page("cs_quran", null, "settings") { SettingsPage(a).contentBody("quran") }
+            "set_prayer" -> page("cs_prayer", null, "settings") { SettingsPage(a).contentBody("prayer") }
+            "set_fast" -> page("cs_fast", null, "settings") { SettingsPage(a).contentBody("fast") }
             "ptrack" -> PrayerTrackerPage(a).view()
             "qtrack" -> QuranTrackerPage(a).view()
             "fasting" -> FastingPage(a).view()
@@ -37,12 +41,14 @@ class ToolsTab(val a: MainActivity) {
     }
 
     /** A sub-page: title row with the back arrow on the end edge, then the page body. */
-    fun page(titleKey: String, body: () -> View): View = page(titleKey, null, body)
+    fun page(titleKey: String, body: () -> View): View = page(titleKey, null, null, body)
+    fun page(titleKey: String, sub: String?, body: () -> View): View = page(titleKey, sub, null, body)
 
-    fun page(titleKey: String, sub: String?, body: () -> View): View {
+    /** [backTo] is the screen the back arrow returns to; null returns to the tools grid. */
+    fun page(titleKey: String, sub: String?, backTo: String?, body: () -> View): View {
         // the header stays pinned; only the body scrolls (the back arrow is always reachable)
         val root = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(a.dp(20), a.dp(52), a.dp(20), 0) }
-        root.addView(backHeader(a.s(titleKey), sub), a.lp(bottom = 20))
+        root.addView(backHeader(a.s(titleKey), sub, backTo), a.lp(bottom = 20))
         val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, a.dp(120)) }
         inner.addView(body())
         val sv = ScrollView(a).apply { isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false }
@@ -53,7 +59,7 @@ class ToolsTab(val a: MainActivity) {
     }
 
     /** Title on the start side, round back button on the end side (matches the feature mockups). */
-    fun backHeader(title: String, sub: String? = null): View {
+    fun backHeader(title: String, sub: String? = null, backTo: String? = null): View {
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         col.addView(a.text(title, 34f, R.color.title_text, 2))
@@ -61,7 +67,7 @@ class ToolsTab(val a: MainActivity) {
         row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         val back = circleButton(a, R.drawable.ic_back, R.color.surface, R.color.title_text, 48).apply {
             contentDescription = "tools_back"
-            setOnClickListener { a.openTool(null) }
+            setOnClickListener { a.openTool(backTo) }
         }
         row.addView(back, LinearLayout.LayoutParams(a.dp(48), a.dp(48)).apply { marginStart = a.dp(12) })
         return row

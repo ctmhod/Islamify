@@ -157,7 +157,13 @@ class MainActivity : BaseActivity() {
             0 -> prayerPage()
             1 -> adhkarPage()
             2 -> quranPage()
-            else -> if (Store.isLite(this)) SettingsPage(this).view() else ToolsTab(this).view()
+            else -> when {
+                // Lite has no tools grid: one of the content settings pages renders on its own,
+                // anything else in the settings tab is the settings page itself.
+                !Store.isLite(this) -> ToolsTab(this).view()
+                toolScreen != null && toolScreen != "settings" -> ToolsTab(this).view()
+                else -> SettingsPage(this).view()
+            }
         }
         content.addView(page, FrameLayout.LayoutParams(-1, -1))
         blurView?.refresh()

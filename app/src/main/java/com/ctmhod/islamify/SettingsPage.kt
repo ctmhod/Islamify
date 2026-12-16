@@ -143,7 +143,6 @@ class SettingsPage(private val a: MainActivity) {
         if (Store.isLite(a)) box.addView(a.text(a.s("settings"), 34f, R.color.title_text, 2))
         val langs = arrayOf(a.s("arabic"), a.s("english"))
         val themes = arrayOf(a.s("theme_auto"), a.s("theme_light"), a.s("theme_dark"))
-        val sizes = arrayOf(a.s("small"), a.s("medium"), a.s("large"))
         val digits = arrayOf(a.s("digits_latin"), a.s("digits_hindi"))
         header(a.s("appearance"))
         val li = if (Store.lang(a) == "ar") 0 else 1
@@ -165,11 +164,6 @@ class SettingsPage(private val a: MainActivity) {
                 Store.setHindi(a, which == 1); a.recreate()
             }
         }
-        row(a.s("text_size"), sizes[Store.sizeChoice(a)]) {
-            Sheet.choose(a, a.s("text_size"), sizes.toList(), Store.sizeChoice(a)) { which ->
-                Store.setSizeChoice(a, which); build()
-            }
-        }
         header(a.s("times_hdr"))
         row(a.s("location"), if (Store.hasCity(a)) Store.cityDisplay(a) else a.s("not_set")) {
             Sheet.choose(a, a.s("location"), listOf(a.s("use_location"), a.s("choose_city")), -1) { w ->
@@ -182,10 +176,9 @@ class SettingsPage(private val a: MainActivity) {
                 Store.setHour24(a, w == 1); build()
             }
         }
-        header(a.s("reminders"))
-        for (k in Store.uiKinds) {
-            val on = Store.remindUi(a, k)
-            row(a.s("rem_$k"), a.s(if (on) "on" else "off")) { alertSheet(k) }
+        header(a.s("content_hdr"))
+        for (id in listOf("adhkar", "quran", "prayer", "fast")) {
+            navRow(a.s("cs_$id"), "cs_$id") { a.openTool("set_$id") }
         }
         header(a.s("about"))
         row(a.s("check_updates"), a.s("check_updates_sub")) { checkUpdates() }
@@ -196,6 +189,270 @@ class SettingsPage(private val a: MainActivity) {
         row(a.s("privacy"), a.s("privacy_sub")) { privacySheet() }
         val devOptions = try { android.provider.Settings.Global.getInt(a.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 } catch (e: Exception) { false }
         if (devOptions) row(a.s("error_log"), a.s("error_log_sub")) { showLog() }
+    }
+
+    // ---------- content settings: one full page per content area (إعدادات المحتوى) ----------
+
+    /** The body of one content settings page; the tools scaffold supplies the title and the back arrow. */
+    fun contentBody(id: String): View {
+        box.removeAllViews()
+        when (id) {
+            "adhkar" -> adhkarPage(box)
+            "quran" -> quranPage(box)
+            "prayer" -> prayerPage(box)
+            else -> fastPage(box)
+        }
+        return box
+    }
+
+    /** A row that opens another screen: the name and a chevron on the end edge. */
+    private fun navRow(title: String, desc: String, click: () -> Unit) {
+        val r = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            background = a.rounded(a.col(R.color.surface), 20)
+            setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(16))
+            pressable(); contentDescription = desc
+            setOnClickListener { click() }
+        }
+        r.addView(a.text(title, 16f, R.color.text, 1).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        r.addView(a.text("\u2039", 20f, R.color.text_dim))
+        box.addView(r, a.lp(bottom = 8))
+    }
+
+    /** A section label inside a content page. */
+    private fun pageHeader(parent: LinearLayout, s: String) =
+        parent.addView(a.text(s, 13f, R.color.text_dim, 2).apply { setPadding(a.dp(6), a.dp(20), a.dp(6), a.dp(8)) })
+
+    /** One alert's on/off card: the state and the pill on one row. */
+    private fun toggleRow(parent: LinearLayout, title: String, on: () -> Boolean, set: (Boolean) -> Unit, desc: String) {
+        val state = a.text("", 16f, R.color.text, 1)
+        val pillBox = FrameLayout(a)
+        fun paint() {
+            val now = on()
+            state.text = a.s(if (now) "on" else "off")
+            pillBox.removeAllViews()
+            val p = a.settingsPill(now)
+            p.pressable(); p.contentDescription = desc
+            p.setOnClickListener {
+                set(!on())
+                if (on()) Reminders.ensurePerms(a)
+                Reminders.scheduleAll(a)
+                paint()
+            }
+            pillBox.addView(p)
+        }
+        paint()
+        val r = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            background = a.rounded(a.col(R.color.surface), 20)
+            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+        }
+        r.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
+        r.addView(pillBox)
+        parent.addView(r, a.lp(bottom = 12))
+    }
+
+    /** The alert sound chips for one content area (default or voice). */
+    private fun soundChips(parent: LinearLayout, k: String) {
+        parent.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
+        chips(parent, listOf("rt_default", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w ->
+            Store.setRemType(a, k, w); Reminders.scheduleAll(a)
+        }
+    }
+
+    /** The three text sizes as one row of chips. */
+    private fun sizeChips(parent: LinearLayout, cur: Int, set: (Int) -> Unit) {
+        chips(parent, listOf("small", "medium", "large").map { a.s(it) }, cur) { w -> set(w) }
+    }
+
+    /** إعدادات الأذكار: the four adhkar alerts with their times, and the Azkar text size. */
+    private fun adhkarPage(parent: LinearLayout) {
+        pageHeader(parent, a.s("hdr_alerts"))
+        toggleRow(parent, a.s("rem_adhkar"), { Store.remindUi(a, "adhkar") }, { v -> Store.setRemindUi(a, "adhkar", v) }, "cs_tgl_adhkar")
+        soundChips(parent, "adhkar")
+        val group = groupCard(parent)
+        var first = true
+        for (which in Store.adhkarKinds.filter { !Store.isLite(a) || it == "morning" || it == "evening" }) {
+            if (!first) group.addView(View(a).apply { setBackgroundColor(a.col(R.color.track)) }, LinearLayout.LayoutParams(-1, a.dp(1)).apply { marginStart = a.dp(18); marginEnd = a.dp(18) })
+            first = false
+            val pb = FrameLayout(a)
+            fun refresh() {
+                pb.removeAllViews()
+                val p = a.settingsPill(Store.remind(a, which))
+                p.pressable(); p.contentDescription = "tgl_adhkar_$which"
+                p.setOnClickListener {
+                    Store.setRemind(a, which, !Store.remind(a, which))
+                    if (Store.remind(a, which)) Reminders.ensurePerms(a)
+                    Reminders.scheduleAll(a); refresh()
+                }
+                pb.addView(p)
+            }
+            refresh()
+            val rl = LinearLayout(a).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+            }
+            val tv = a.text("", 13f, R.color.text_dim)
+            fun label() {
+                val m = Store.adhkarMin(a, which)
+                tv.text = if (m >= 0) a.fmtClock(m * 60000L, java.util.TimeZone.getTimeZone("UTC")) else a.s(when (which) { "morning" -> "rem_adhkar_auto_m"; "evening" -> "rem_adhkar_auto_e"; "wake_up" -> "rem_adhkar_auto_w"; else -> "rem_adhkar_auto_s" })
+            }
+            label()
+            val tr = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; pressable(); contentDescription = "time_adhkar_$which" }
+            tr.addView(a.text(a.s(which), 16f, R.color.text, 1))
+            tr.addView(tv, a.lp(top = 4))
+            tr.setOnClickListener {
+                val slots = (0 until 48).map { it * 30 }
+                val utc = java.util.TimeZone.getTimeZone("UTC")
+                Sheet.choose(a, a.s("${which}_time"), slots.map { a.fmtClock(it * 60000L, utc) }, slots.indexOf(Store.adhkarMin(a, which)), 360) { w ->
+                    Store.setAdhkarMin(a, which, slots[w]); Reminders.scheduleAll(a); label()
+                }
+            }
+            rl.addView(tr, LinearLayout.LayoutParams(0, -2, 1f))
+            rl.addView(pb)
+            group.addView(rl)
+        }
+        pageHeader(parent, a.s("hdr_textsize"))
+        parent.addView(a.text(a.s("size_azkar"), 16f, R.color.text, 1), a.lp(bottom = 6))
+        sizeChips(parent, Store.azkarSizeChoice(a)) { w -> Store.setAzkarSizeChoice(a, w) }
+    }
+
+    /** إعدادات القرآن: the wird alert, then the Quran text size over a live preview of آية الأحزاب ٥٦. */
+    private fun quranPage(parent: LinearLayout) {
+        pageHeader(parent, a.s("hdr_alerts"))
+        toggleRow(parent, a.s("rem_quran"), { Store.remindUi(a, "quran") }, { v -> Store.setRemindUi(a, "quran", v) }, "cs_tgl_quran")
+        soundChips(parent, "quran")
+        val tv = a.text("", 13f, R.color.text_dim)
+        fun label() { tv.text = a.fmtClock(Store.quranMin(a) * 60000L, java.util.TimeZone.getTimeZone("UTC")) }
+        label()
+        val tr = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+            pressable(); contentDescription = "time_quran"
+        }
+        tr.addView(a.text(a.s("wird_time"), 16f, R.color.text, 1))
+        tr.addView(tv, a.lp(top = 4))
+        tr.setOnClickListener {
+            val slots = (0 until 48).map { it * 30 }
+            val utc = java.util.TimeZone.getTimeZone("UTC")
+            val labels = slots.map { a.fmtClock(it * 60000L, utc) }
+            val cur = slots.indexOfFirst { it == Store.quranMin(a) }
+            Sheet.choose(a, a.s("wird_time"), labels, cur, 360) { w ->
+                Store.setQuranMin(a, slots[w]); Reminders.scheduleAll(a); label()
+            }
+        }
+        addRow(groupCard(parent), tr)
+        pageHeader(parent, a.s("hdr_textsize"))
+        // the preview: آية الأحزاب ٥٦ drawn the way the reader draws a verse, at the chosen size
+        val verse = TextView(a).apply {
+            typeface = Fonts.quran(a)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Store.quranSp(a))
+            setTextColor(a.col(R.color.text))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            includeFontPadding = false
+            setLineSpacing(0f, 1.4f)
+            text = previewVerse()
+        }
+        val verseCard = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = a.rounded(a.col(R.color.surface), 20)
+            setPadding(a.dp(18), a.dp(18), a.dp(18), a.dp(18))
+        }
+        verseCard.addView(verse)
+        parent.addView(verseCard, a.lp(bottom = 10))
+        // the box under the verse: the three sizes, so the preview shows what each one looks like
+        val sizeBox = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = a.rounded(a.col(R.color.surface_soft), 20)
+            setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(6))
+        }
+        sizeBox.addView(a.text(a.s("size_quran"), 16f, R.color.text, 1), a.lp(bottom = 6))
+        parent.addView(sizeBox, a.lp(bottom = 12))
+        sizeChips(sizeBox, Store.quranSizeChoice(a)) { w ->
+            Store.setQuranSizeChoice(a, w)
+            // rebuild this page so the preview above changes size
+            a.openTool("set_quran")
+        }
+    }
+
+    /** آية الأحزاب ٥٦ from the app's own Quran data, with the same ayah marker the reader draws. */
+    private fun previewVerse(): CharSequence {
+        val text = try { Quran.ayahs(a, 33).getOrNull(55) } catch (e: Throwable) { null }
+            ?: return ""
+        val sb = android.text.SpannableStringBuilder(text)
+        val st = sb.length
+        sb.append('\u00A0')
+        sb.setSpan(
+            AyahSpan(Quran.arDigits(56), a.col(R.color.lime), a.col(R.color.accent), a.col(R.color.on_lime), Fonts.medium(a)),
+            st, st + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        return sb
+    }
+
+    /** إعدادات الصلاة: the prayer alert controls that used to live in the prayer sheet, as a full page. */
+    private fun prayerPage(parent: LinearLayout) {
+        val pp = globalPP()
+        masterCard(parent, pp) { }
+        parent.addView(a.text(a.s("pp_apply"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
+        val content = FrameLayout(a)
+        fun fill() {
+            content.removeAllViews()
+            val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            if (Store.prayerSheetMode(a) == 0) {
+                prayerControls(inner, pp, withMaster = false) { }
+            } else {
+                val pg = groupCard(inner)
+                for (p in Reminders.prayers) {
+                    val r = LinearLayout(a).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                        setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
+                        contentDescription = "pp_$p"
+                        setOnClickListener { prayerOneSheet(p) }
+                    }
+                    r.addView(a.text(a.s(p), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+                    r.addView(a.text("\u2039", 20f, R.color.text_dim))
+                    addRow(pg, r)
+                }
+            }
+            content.addView(inner)
+        }
+        chips(parent, listOf(a.s("pp_all"), a.s("pp_custom")), Store.prayerSheetMode(a)) { w ->
+            Store.setPrayerSheetMode(a, w); fill()
+        }
+        fill()
+        parent.addView(content, a.lp())
+    }
+
+    /** إعدادات الصيام: the fasting alert and the days it covers. */
+    private fun fastPage(parent: LinearLayout) {
+        pageHeader(parent, a.s("hdr_alerts"))
+        toggleRow(parent, a.s("rem_fast"), { Store.remindUi(a, "fast") }, { v -> Store.setRemindUi(a, "fast", v) }, "cs_tgl_fast")
+        soundChips(parent, "fast")
+        pageHeader(parent, a.s("hdr_days"))
+        val fg = groupCard(parent)
+        for (which in listOf("monthu", "white", "ramadan")) {
+            fun catOn() = when (which) { "monthu" -> Store.fastMonThu(a); "white" -> Store.fastWhite(a); else -> Store.fastRamadan(a) }
+            fun catSet(v: Boolean) = when (which) { "monthu" -> Store.setFastMonThu(a, v); "white" -> Store.setFastWhite(a, v); else -> Store.setFastRamadan(a, v) }
+            val pb = FrameLayout(a)
+            fun refresh() {
+                pb.removeAllViews()
+                val p = a.settingsPill(catOn())
+                p.pressable(); p.contentDescription = "tgl_fast_$which"
+                p.setOnClickListener { catSet(!catOn()); Reminders.scheduleAll(a); refresh() }
+                pb.addView(p)
+            }
+            refresh()
+            val rl = LinearLayout(a).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+            }
+            rl.addView(a.text(a.s(when (which) { "monthu" -> "fs_mon_thu"; "white" -> "fs_white"; else -> "fs_ramadan_m" }), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
+            rl.addView(pb)
+            addRow(fg, rl)
+        }
     }
 
     /** A row of equal selectable chips. */
@@ -354,43 +611,6 @@ class SettingsPage(private val a: MainActivity) {
         sheetBox.addView(rowL, a.lp(bottom = 12))
     }
 
-    /** The prayer reminders sheet: the master switch, then "apply reminders to": all prayers (the
-     *  global controls) or custom (a compact per-prayer list, name + chevron, whose rows open the
-     *  same controls for that prayer). Approved design (voices 45633576, 45640823). */
-    private fun prayerSheet() {
-        Sheet.open(a, a.s("rem_prayer")) { sheetBox, _ ->
-            val pp = globalPP()
-            // one scrolling body: the controls are taller than a small screen (found in QA)
-            val body = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            masterCard(body, pp) { build() }
-            body.addView(a.text(a.s("pp_apply"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
-            val content = FrameLayout(a)
-            fun fill() {
-                content.removeAllViews()
-                val inner = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-                if (Store.prayerSheetMode(a) == 0) {
-                    prayerControls(inner, pp, withMaster = false) { build() }
-                } else {
-                    val pg = groupCard(inner)
-                    for (p in Reminders.prayers) {
-                        val r = LinearLayout(a).apply {
-                            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14)); pressable()
-                            setOnClickListener { prayerOneSheet(p) }
-                        }
-                        r.addView(a.text(a.s(p), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
-                        r.addView(a.text("‹", 20f, R.color.text_dim))
-                        addRow(pg, r)
-                    }
-                }
-                content.addView(inner)
-            }
-            chips(body, listOf(a.s("pp_all"), a.s("pp_custom")), Store.prayerSheetMode(a)) { w -> Store.setPrayerSheetMode(a, w); fill() }
-            fill()
-            body.addView(content, a.lp())
-            sheetBox.addView(Sheet.scroll(a, body, sheetBodyMax()))
-        }
-    }
 
     /** Tallest sheet body that stays on screen: display height minus the sheet's handle, title and padding. */
     private fun sheetBodyMax() =
@@ -481,148 +701,6 @@ class SettingsPage(private val a: MainActivity) {
         extraCard("iqama")
     }
 
-    /** One alert card's sheet: the on/off switch, plus the daily time for the Quran alert.
-     *  The prayer alert has its own sheet with the all-prayers/custom selector ([prayerSheet]). */
-    private fun alertSheet(k: String) {
-        if (k == "prayer") { prayerSheet(); return }
-        Sheet.open(a, a.s("rem_$k")) { outerBox, _ ->
-            // one scrolling body: four toggles plus four time rows are taller than a small screen
-            val sheetBox = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            outerBox.addView(Sheet.scroll(a, sheetBox, 520))
-            val state = a.text("", 16f, R.color.text, 1)
-            val pillBox = FrameLayout(a)
-            fun refreshPill() {
-                val on = Store.remindUi(a, k)
-                state.text = a.s(if (on) "on" else "off")
-                pillBox.removeAllViews()
-                val p = a.settingsPill(on)
-                p.pressable()
-                p.contentDescription = "tgl_master_$k"
-                p.setOnClickListener {
-                    Store.setRemindUi(a, k, !Store.remindUi(a, k))
-                    if (Store.remindUi(a, k)) Reminders.ensurePerms(a)
-                    Reminders.scheduleAll(a)
-                    refreshPill()
-                    build()
-                }
-                pillBox.addView(p)
-            }
-            refreshPill()
-            val rowL = LinearLayout(a).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                background = a.rounded(a.col(R.color.surface_soft), 20)
-                setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
-            }
-            rowL.addView(state, LinearLayout.LayoutParams(0, -2, 1f))
-            rowL.addView(pillBox)
-            sheetBox.addView(rowL, a.lp(bottom = 12))
-            if (k == "fast") {
-                // evening-before toggles: Mon/Thu, the white days, and every day of Ramadan
-                val fg = groupCard(sheetBox)
-                for (which in listOf("monthu", "white", "ramadan")) {
-                    fun catOn() = when (which) { "monthu" -> Store.fastMonThu(a); "white" -> Store.fastWhite(a); else -> Store.fastRamadan(a) }
-                    fun catSet(v: Boolean) = when (which) { "monthu" -> Store.setFastMonThu(a, v); "white" -> Store.setFastWhite(a, v); else -> Store.setFastRamadan(a, v) }
-                    val pb = FrameLayout(a)
-                    fun refresh() {
-                        val on = catOn()
-                        pb.removeAllViews()
-                        val p = a.settingsPill(on)
-                        p.pressable()
-                        p.contentDescription = "tgl_fast_$which"
-                        p.setOnClickListener {
-                            catSet(!catOn())
-                            Reminders.scheduleAll(a)
-                            refresh()
-                        }
-                        pb.addView(p)
-                    }
-                    refresh()
-                    val rl = LinearLayout(a).apply {
-                        orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                        setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
-                    }
-                    rl.addView(a.text(a.s(when (which) { "monthu" -> "fs_mon_thu"; "white" -> "fs_white"; else -> "fs_ramadan_m" }), 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
-                    rl.addView(pb)
-                    addRow(fg, rl)
-                }
-            } else {
-                // reminder sound type chips: adhkar/quran silent|voice
-                sheetBox.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
-                chips(sheetBox, listOf("rt_default", "rt_voice").map { a.s(it) }, Store.remType(a, k), segmented = true) { w -> Store.setRemType(a, k, w); Reminders.scheduleAll(a) }
-            }
-            if (k == "adhkar") {
-                // one grouped card: a row per adhkar (name + tappable time, toggle at the end), hairline dividers
-                val group = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; background = a.rounded(a.col(R.color.surface_soft), 20) }
-                sheetBox.addView(group, a.lp(bottom = 12))
-                var firstRow = true
-                for (which in Store.adhkarKinds.filter { !Store.isLite(a) || it == "morning" || it == "evening" }) {
-                    if (!firstRow) group.addView(View(a).apply { setBackgroundColor(a.col(R.color.track)) }, LinearLayout.LayoutParams(-1, a.dp(1)).apply { marginStart = a.dp(18); marginEnd = a.dp(18) })
-                    firstRow = false
-                    run {
-                        val pb = FrameLayout(a)
-                        fun refresh() {
-                            pb.removeAllViews()
-                            val p = a.settingsPill(Store.remind(a, which))
-                            p.pressable(); p.contentDescription = "tgl_adhkar_$which"
-                            p.setOnClickListener {
-                                Store.setRemind(a, which, !Store.remind(a, which))
-                                if (Store.remind(a, which)) Reminders.ensurePerms(a)
-                                Reminders.scheduleAll(a); refresh(); build()
-                            }
-                            pb.addView(p)
-                        }
-                        refresh()
-                        val rl = LinearLayout(a).apply {
-                            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-                            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
-                        }
-                        val tv = a.text("", 13f, R.color.text_dim)
-                        fun label() {
-                            val m = Store.adhkarMin(a, which)
-                            tv.text = if (m >= 0) a.fmtClock(m * 60000L, java.util.TimeZone.getTimeZone("UTC")) else a.s(when (which) { "morning" -> "rem_adhkar_auto_m"; "evening" -> "rem_adhkar_auto_e"; "wake_up" -> "rem_adhkar_auto_w"; else -> "rem_adhkar_auto_s" })
-                        }
-                        label()
-                        // title + tappable time on the start side, the toggle on the end side (one card)
-                        val tr = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; pressable(); contentDescription = "time_adhkar_$which" }
-                        tr.addView(a.text(a.s(which), 16f, R.color.text, 1))
-                        tr.addView(tv, a.lp(top = 4))
-                        tr.setOnClickListener {
-                            val slots = (0 until 48).map { it * 30 }
-                            val utc = java.util.TimeZone.getTimeZone("UTC")
-                            Sheet.choose(a, a.s("${which}_time"), slots.map { a.fmtClock(it * 60000L, utc) }, slots.indexOf(Store.adhkarMin(a, which)), 360) { w ->
-                                Store.setAdhkarMin(a, which, slots[w]); Reminders.scheduleAll(a); label()
-                            }
-                        }
-                        rl.addView(tr, LinearLayout.LayoutParams(0, -2, 1f))
-                        rl.addView(pb)
-                        group.addView(rl)
-                    }
-                }
-            }
-            if (k == "quran") {
-                val tv = a.text("", 13f, R.color.text_dim)
-                fun label() { tv.text = a.fmtClock(Store.quranMin(a) * 60000L, java.util.TimeZone.getTimeZone("UTC")) }
-                label()
-                val tr = LinearLayout(a).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
-                    pressable()
-                }
-                tr.addView(a.text(a.s("wird_time"), 16f, R.color.text, 1))
-                tr.addView(tv, a.lp(top = 4))
-                tr.setOnClickListener {
-                    val slots = (0 until 48).map { it * 30 }
-                    val utc = java.util.TimeZone.getTimeZone("UTC")
-                    val labels = slots.map { a.fmtClock(it * 60000L, utc) }
-                    val cur = slots.indexOfFirst { it == Store.quranMin(a) }
-                    Sheet.choose(a, a.s("wird_time"), labels, cur, 360) { w ->
-                        Store.setQuranMin(a, slots[w]); Reminders.scheduleAll(a); label(); build()
-                    }
-                }
-                addRow(groupCard(sheetBox), tr)
-            }
-        }
-    }
 
     private fun version(): String = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
 

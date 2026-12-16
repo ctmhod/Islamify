@@ -75,13 +75,27 @@ object Store {
         else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
     }
 
-    // text size: 0 small, 1 medium, 2 large
+    // text size: the Azkar and Quran text have their own sizes (below); the app's own frame no
+    // longer has a size setting of its own.
     fun sizeChoice(c: Context) = prefs(c).getInt("size", 1)
     fun setSizeChoice(c: Context, v: Int) = prefs(c).edit().putInt("size", v).apply()
-    /** Azkar text: fixed size, the size setting is for the Quran only. */
-    fun arabicSp(c: Context) = 29f
-    /** Quran reader text size, from the Quran text size setting. */
-    fun quranSp(c: Context) = when (sizeChoice(c)) { 0 -> 23f; 2 -> 33f; else -> 27f }
+    /** Azkar text size: its own setting (0 small, 1 medium, 2 large). */
+    fun azkarSizeChoice(c: Context) = prefs(c).getInt("azkar_size", 1)
+    fun setAzkarSizeChoice(c: Context, v: Int) = prefs(c).edit().putInt("azkar_size", v).apply()
+    fun arabicSp(c: Context) = when (azkarSizeChoice(c)) { 0 -> 25f; 2 -> 34f; else -> 29f }
+    /** Quran reader text size: its own setting. Before it had one, the app's frame size drove the
+     *  Quran text, so a phone that already chose a size keeps it for the Quran text. */
+    fun quranSizeChoice(c: Context): Int {
+        val p = prefs(c)
+        if (!p.contains("quran_size")) {
+            val v = p.getInt("size", 1)
+            p.edit().putInt("quran_size", v).apply()
+            return v
+        }
+        return p.getInt("quran_size", 1)
+    }
+    fun setQuranSizeChoice(c: Context, v: Int) = prefs(c).edit().putInt("quran_size", v).apply()
+    fun quranSp(c: Context) = when (quranSizeChoice(c)) { 0 -> 23f; 2 -> 33f; else -> 27f }
 
     // language: "ar" or "en". Default follows the phone, Arabic only if the phone is Arabic.
     fun lang(c: Context): String = prefs(c).getString("lang", null) ?: (if (Locale.getDefault().language == "ar") "ar" else "en")
