@@ -88,13 +88,13 @@ class FastingPage(val a: MainActivity) {
         cal.timeInMillis = now
         val sinceSat = (cal.get(java.util.Calendar.DAY_OF_WEEK) - java.util.Calendar.SATURDAY + 7) % 7
         for (i in 0..6) {
-            val off = i - sinceSat
+            val off = sinceSat - i   // i = 0 is Saturday, i = sinceSat is today
             cal.timeInMillis = now - off * 86400000L
             val dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1
             val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
             col.addView(a.text(names[dow], 12f, if (off == 0) R.color.accent else R.color.text_dim, 2).apply { maxLines = 1 })
             val on = Store.fsFasted(a, off)
-            val future = off > 0
+            val future = off < 0
             val bubble = FrameLayout(a).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL

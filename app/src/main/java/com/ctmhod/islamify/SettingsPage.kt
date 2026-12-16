@@ -404,14 +404,8 @@ class SettingsPage(private val a: MainActivity) {
             }
             sb.toString()
         }
-        val sb = android.text.SpannableStringBuilder(text)
-        val st = sb.length
-        sb.append('\u00A0')
-        sb.setSpan(
-            AyahSpan(Quran.arDigits(56), a.col(R.color.lime), a.col(R.color.accent), a.col(R.color.on_lime), Fonts.medium(a)),
-            st, st + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-        return sb
+        // no ayah number: the preview is a fragment, so a number at its end would read as the verse's end
+        return text
     }
 
     /** إعدادات الصلاة: the prayer alert controls that used to live in the prayer sheet, as a full page. */
