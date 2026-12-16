@@ -18,10 +18,10 @@ class ToolsTab(val a: MainActivity) {
             null -> grid()
             "settings" -> page("settings") { SettingsPage(a).body() }
             "qibla" -> QiblaPage(a).view()
-            "set_adhkar" -> page("cs_adhkar", null, "settings") { SettingsPage(a).contentBody("adhkar") }
-            "set_quran" -> page("cs_quran", null, "settings") { SettingsPage(a).contentBody("quran") }
-            "set_prayer" -> page("cs_prayer", null, "settings") { SettingsPage(a).contentBody("prayer") }
-            "set_fast" -> page("cs_fast", null, "settings") { SettingsPage(a).contentBody("fast") }
+            "set_adhkar" -> page("cs_adhkar", null, "settings") { SettingsPage(a).body() }
+            "set_quran" -> page("cs_quran", null, "settings") { SettingsPage(a).body() }
+            "set_prayer" -> page("cs_prayer", null, "settings") { SettingsPage(a).body() }
+            "set_fast" -> page("cs_fast", null, "settings") { SettingsPage(a).body() }
             "ptrack" -> PrayerTrackerPage(a).view()
             "qtrack" -> QuranTrackerPage(a).view()
             "fasting" -> FastingPage(a).view()

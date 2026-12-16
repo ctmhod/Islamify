@@ -100,10 +100,12 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     /** Full hosts settings inside the tools scaffold (ToolsTab.page), which already has the back
-     *  header, the side/top padding, the scroll and the tab-bar clearance; the page is just rows. */
+     *  header, the side/top padding, the scroll and the tab-bar clearance; the page is just rows.
+     *  A "set_*" tool screen asks for one of the content pages instead of the settings list. */
     fun body(): View {
         box.setPadding(0, 0, 0, 0)
-        build()
+        val scr = a.toolScreen
+        if (scr != null && scr.startsWith("set_")) contentBody(scr.removePrefix("set_")) else build()
         return box
     }
 
@@ -193,8 +195,8 @@ class SettingsPage(private val a: MainActivity) {
 
     // ---------- content settings: one full page per content area (إعدادات المحتوى) ----------
 
-    /** The body of one content settings page; the tools scaffold supplies the title and the back arrow. */
-    fun contentBody(id: String): View {
+    /** The body of one content settings page (id: adhkar, quran, prayer, fast). */
+    private fun contentBody(id: String): View {
         box.removeAllViews()
         when (id) {
             "adhkar" -> adhkarPage(box)
