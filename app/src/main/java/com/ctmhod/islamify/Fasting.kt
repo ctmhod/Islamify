@@ -80,10 +80,15 @@ class FastingPage(val a: MainActivity) {
         val week = card(R.color.surface, 24)
         week.addView(a.text(a.s("fs_week"), 17f, R.color.text, 2), a.lp(bottom = 12))
         val daysRow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
-        val nameFmt = SimpleDateFormat("EEE", Locale(Store.lang(a)))
+        // single-letter day names: the full Arabic names do not fit a seventh of the row
+        val names = if (Store.lang(a) == "ar") arrayOf("ح", "ن", "ث", "ر", "خ", "ج", "س")
+            else arrayOf("S", "M", "T", "W", "T", "F", "S")
+        val cal = java.util.Calendar.getInstance()
         for (off in 6 downTo 0) {
             val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            col.addView(a.text(nameFmt.format(Date(now - off * 86400000L)), 12f, R.color.text_dim))
+            cal.timeInMillis = now - off * 86400000L
+            val dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1
+            col.addView(a.text(names[dow], 12f, R.color.text_dim, 2).apply { maxLines = 1 }, a.lp(bottom = 0))
             val on = Store.fsFasted(a, off)
             val bubble = FrameLayout(a).apply {
                 background = GradientDrawable().apply {
