@@ -357,13 +357,15 @@ class SettingsPage(private val a: MainActivity) {
             setTextColor(a.col(R.color.text))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             includeFontPadding = false
-            setLineSpacing(0f, 1.4f)
+            setLineSpacing(0f, 1.35f)
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
             text = previewVerse()
         }
         val verseCard = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             background = a.rounded(a.col(R.color.surface), 20)
-            setPadding(a.dp(18), a.dp(18), a.dp(18), a.dp(18))
+            setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14))
         }
         verseCard.addView(verse)
         parent.addView(verseCard, a.lp(bottom = 10))
@@ -382,10 +384,24 @@ class SettingsPage(private val a: MainActivity) {
         }
     }
 
-    /** آية الأحزاب ٥٦ from the app's own Quran data, with the same ayah marker the reader draws. */
+    /**
+     * آية الأحزاب ٥٦ from the app's own Quran data, with the same ayah marker the reader draws.
+     * Only the opening words are drawn (two lines at most), so the size box below stays on screen
+     * at every size without scrolling.
+     */
     private fun previewVerse(): CharSequence {
-        val text = try { Quran.ayahs(a, 33).getOrNull(55) } catch (e: Throwable) { null }
+        val full = try { Quran.ayahs(a, 33).getOrNull(55) } catch (e: Throwable) { null }
             ?: return ""
+        val text = run {
+            val words = full.trim().split(' ')
+            val sb = StringBuilder()
+            for (w in words) {
+                if (sb.isNotEmpty() && sb.length + 1 + w.length > 50) break
+                if (sb.isNotEmpty()) sb.append(' ')
+                sb.append(w)
+            }
+            sb.toString()
+        }
         val sb = android.text.SpannableStringBuilder(text)
         val st = sb.length
         sb.append('\u00A0')
