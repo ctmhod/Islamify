@@ -327,6 +327,14 @@ object Store {
         val k = "fs_" + dayKey(dayOff)
         prefs(c).edit().putBoolean(k, !fsFasted(c, dayOff)).apply()
     }
+    /** The Hijri year of the last Ramadan that has begun: this year during and after Ramadan,
+     *  the year before it in the months leading up to it. The qada count is kept per that year. */
+    fun qadaYear(c: Context): Int {
+        val y = Hijri.ymd(System.currentTimeMillis())
+        return if (y[1] >= 8) y[0] else y[0] - 1
+    }
+    fun qadaCount(c: Context) = prefs(c).getInt("qada_" + qadaYear(c), 0)
+    fun setQadaCount(c: Context, v: Int) = prefs(c).edit().putInt("qada_" + qadaYear(c), v.coerceIn(0, 999)).apply()
 
     // tasbih
     fun tbDhikr(c: Context) = prefs(c).getInt("tb_dhikr", 0)
