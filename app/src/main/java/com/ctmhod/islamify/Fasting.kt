@@ -92,7 +92,14 @@ class FastingPage(val a: MainActivity) {
             cal.timeInMillis = now - off * 86400000L
             val dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1
             val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            col.addView(a.text(names[dow], 12f, if (off == 0) R.color.accent else R.color.text_dim, 2).apply { maxLines = 1 })
+            // full column width with centered text: a wrapped TextView sat slightly right of its circle
+            col.addView(
+                a.text(names[dow], 12f, if (off == 0) R.color.accent else R.color.text_dim, 2).apply {
+                    maxLines = 1
+                    gravity = Gravity.CENTER
+                },
+                LinearLayout.LayoutParams(-1, -2)
+            )
             val on = Store.fsFasted(a, off)
             val future = off < 0
             val bubble = FrameLayout(a).apply {
