@@ -223,7 +223,7 @@ object T {
         "fs_suhoor_ends" to ("Suhoor ends" to "السحور ينتهي"),
         "fs_iftar" to ("Iftar" to "الإفطار"),
         "fs_qada" to ("Fasting qada" to "قضاء الصيام"),
-        "fs_qada_n" to ("%1$s days from Ramadan %2$s" to "%1$s أيام من رمضان %2$s"),
+        "fs_qada_n" to ("%1\$s days from Ramadan %2\$s" to "%1\$s أيام من رمضان %2\$s"),
         "fs_undo" to ("Undo today" to "إلغاء تسجيل اليوم"),
         "rem_fast" to ("Fasting alerts" to "تنبيهات الصيام"),
         "n_fast_t" to ("Recommended fast tomorrow" to "صيام مستحب غدًا"),

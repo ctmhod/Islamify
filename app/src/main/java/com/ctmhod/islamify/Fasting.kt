@@ -183,7 +183,7 @@ class FastingPage(val a: MainActivity) {
                 pillBox.removeAllViews()
                 val p = a.settingsPill(on())
                 p.pressable(); p.contentDescription = "fs_tgl_" + desc
-                p.setOnClickListener { set(!on()); Reminders.scheduleAll(a); paint() }
+                p.setOnClickListener { set(!on()); Hooks.scheduled(a); paint() }
                 pillBox.addView(p)
             }
             paint()

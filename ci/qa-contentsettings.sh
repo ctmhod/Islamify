@@ -79,6 +79,10 @@ for id in adhkar quran prayer fast; do
   sc_up; sc_up; sc_up
   if tap_desc_scroll "cs_$id"; then
     sleep 2; shot_named "ar-04-cs-$id.png"
+    if [ "$id" = "quran" ]; then
+      # the size box and the preview verse sit below the fold
+      sc_dn; shot_named ar-04b-cs-quran-preview.png
+    fi
     if [ "$id" = "prayer" ]; then
       # the custom mode lists the five prayers, each with its own sheet
       tap_text "مخصص" && sleep 2 && shot_named ar-05-cs-prayer-custom.png
