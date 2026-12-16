@@ -336,7 +336,7 @@ class SettingsPage(private val a: MainActivity) {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             includeFontPadding = false
             setLineSpacing(0f, 1.3f)
-            maxLines = 2
+            maxLines = 3
             ellipsize = android.text.TextUtils.TruncateAt.END
             text = previewVerse()
         }
@@ -398,7 +398,7 @@ class SettingsPage(private val a: MainActivity) {
             val words = full.trim().split(' ')
             val sb = StringBuilder()
             for (w in words) {
-                if (sb.isNotEmpty() && sb.length + 1 + w.length > 50) break
+                if (sb.isNotEmpty() && sb.length + 1 + w.length > 60) break
                 if (sb.isNotEmpty()) sb.append(' ')
                 sb.append(w)
             }
