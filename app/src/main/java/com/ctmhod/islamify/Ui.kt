@@ -98,7 +98,9 @@ fun circleButton(c: Context, iconRes: Int, bgRes: Int = R.color.surface, tint: I
 /** Formats a time-of-day per the user's 12/24-hour choice, in the app language and digits. */
 fun Context.fmtClock(ms: Long, tz: TimeZone? = null): String {
     val f = SimpleDateFormat(if (Store.hour24(this)) "H:mm" else "h:mm a", Locale(Store.lang(this)))
-    if (tz != null) f.timeZone = tz
+    // prayer times are computed in the saved city's zone, so they are shown in that zone too;
+    // a device on another zone (the emulator runs on UTC) otherwise showed every time two hours early
+    f.timeZone = tz ?: if (Store.hasCity(this)) TimeZone.getTimeZone(Store.cityTz(this)) else TimeZone.getDefault()
     return dg(f.format(Date(ms)))
 }
 

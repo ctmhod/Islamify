@@ -50,6 +50,7 @@ cat > /tmp/prefs.xml <<XML
 <boolean name="onboarded" value="true" />
 <string name="lang">$1</string>
 <int name="theme" value="$2" />
+<boolean name="hindi" value="true" />
 <string name="city_name">القاهرة</string>
 <long name="city_lat" value="$LAT" />
 <long name="city_lon" value="$LON" />

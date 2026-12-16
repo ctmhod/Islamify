@@ -80,24 +80,31 @@ class FastingPage(val a: MainActivity) {
         val week = card(R.color.surface, 24)
         week.addView(a.text(a.s("fs_week"), 17f, R.color.text, 2), a.lp(bottom = 12))
         val daysRow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
-        // single-letter day names: the full Arabic names do not fit a seventh of the row
+        // single-letter day names: the full Arabic names do not fit a seventh of the row.
+        // The row runs Saturday first, the way an Arabic week does, and today is the highlighted one.
         val names = if (Store.lang(a) == "ar") arrayOf("ح", "ن", "ث", "ر", "خ", "ج", "س")
             else arrayOf("S", "M", "T", "W", "T", "F", "S")
         val cal = java.util.Calendar.getInstance()
-        for (off in 6 downTo 0) {
-            val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        cal.timeInMillis = now
+        val sinceSat = (cal.get(java.util.Calendar.DAY_OF_WEEK) - java.util.Calendar.SATURDAY + 7) % 7
+        for (i in 0..6) {
+            val off = i - sinceSat
             cal.timeInMillis = now - off * 86400000L
             val dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1
-            col.addView(a.text(names[dow], 12f, R.color.text_dim, 2).apply { maxLines = 1 }, a.lp(bottom = 0))
+            val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            col.addView(a.text(names[dow], 12f, if (off == 0) R.color.accent else R.color.text_dim, 2).apply { maxLines = 1 })
             val on = Store.fsFasted(a, off)
+            val future = off > 0
             val bubble = FrameLayout(a).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(a.col(if (on) R.color.accent else R.color.surface_soft))
                 }
-                pressable()
-                setOnClickListener { Store.fsToggle(a, off); a.openTool("fasting") }
                 contentDescription = "fs_day_$off"
+                if (!future) {
+                    pressable()
+                    setOnClickListener { Store.fsToggle(a, off); a.openTool("fasting") }
+                } else alpha = 0.45f
             }
             if (on) bubble.addView(a.icon(R.drawable.ic_check, R.color.on_accent, 18), FrameLayout.LayoutParams(a.dp(18), a.dp(18), Gravity.CENTER))
             else bubble.addView(a.text("·", 14f, R.color.text_dim, 2).apply { gravity = Gravity.CENTER }, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
