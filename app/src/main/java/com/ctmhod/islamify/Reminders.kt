@@ -150,10 +150,10 @@ object Reminders {
             2 -> "rma_prayer_alert"
             else -> "rma_prayer_silent"
         }
-        "morning", "evening", "wake_up", "sleep" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_def"
+        "morning", "evening", "wake_up", "sleep" -> if (Store.remType(c, "adhkar") == 1) "rma_${kind}_voice" else "rma_adhkar_mute"
         "approach", "iqama" -> "rma_${kind}_voice_$extra"
         "fast" -> "rma_fast_def"
-        else -> if (Store.remType(c, "quran") == 1) "rma_quran_voice" else "rma_quran_def"
+        else -> if (Store.remType(c, "quran") == 1) "rma_quran_voice" else "rma_quran_mute"
     }
 
     fun channel(c: Context) {
@@ -185,11 +185,14 @@ object Reminders {
         try { nm.deleteNotificationChannel("rma_quran_silent") } catch (e: Throwable) {}
         try { nm.deleteNotificationChannel("rma_fast_silent") } catch (e: Throwable) {}
         mk("rma_adhkar_def", c.s("adhkar"), def, sys = true)
+        // the content reminder choice is صامت / صوت: type 0 is a truly silent channel, like the prayer one
+        mk("rma_adhkar_mute", c.s("adhkar"), low)
         mk("rma_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
         mk("rma_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
         mk("rma_wake_up_voice", c.s("wake_up"), def, raw(c, "voice_morning"))
         mk("rma_sleep_voice", c.s("sleep"), def, raw(c, "voice_evening"))
         mk("rma_quran_def", c.s("quran"), def, sys = true)
+        mk("rma_quran_mute", c.s("quran"), low)
         mk("rma_fast_def", c.s("rem_fast"), def, sys = true)
         mk("rma_quran_voice", c.s("quran"), def, raw(c, "voice_wird"))
         // the adhan is played by the service, so this channel has no sound of its own; DEFAULT importance

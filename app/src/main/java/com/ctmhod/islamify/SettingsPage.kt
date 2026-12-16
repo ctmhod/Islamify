@@ -262,7 +262,7 @@ class SettingsPage(private val a: MainActivity) {
     /** The alert sound chips for one content area (default or voice). */
     private fun soundChips(parent: LinearLayout, k: String) {
         parent.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
-        chips(parent, listOf("rt_default", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w ->
+        chips(parent, listOf("rt_silent", "rt_voice").map { a.s(it) }, Store.remType(a, k)) { w ->
             Store.setRemType(a, k, w); Reminders.scheduleAll(a)
         }
     }
