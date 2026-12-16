@@ -63,8 +63,8 @@ adb shell run-as $PKG cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamif
 adb shell am force-stop $PKG
 }
 launch() { adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
-open_settings() { launch; tap_desc tab_tools; sleep 2; tap_desc tools_settings; sleep 3; }
-open_fasting() { launch; tap_desc tab_tools; sleep 2; tap_text "الصيام"; sleep 3; }
+open_settings() { adb shell am force-stop $PKG; launch; tap_desc tab_tools; sleep 2; tap_desc tools_settings; sleep 3; }
+open_fasting() { adb shell am force-stop $PKG; launch; tap_desc tab_tools; sleep 2; tap_text "الصيام"; sleep 3; }
 
 echo "== Content settings sweep (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 adb install -r app/build/outputs/apk/debug/app-universal-debug.apk | tee -a "$SHOTS/results.txt"
