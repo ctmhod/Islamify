@@ -83,6 +83,10 @@ for id in adhkar quran prayer fast; do
       # the size box and the preview verse sit below the fold
       sc_dn; shot_named ar-04b-cs-quran-preview.png
     fi
+    if [ "$id" = "adhkar" ]; then
+      # the last adhkar row must scroll clear of the tab bar
+      sc_dn; sc_dn; sc_dn; shot_named ar-04b-cs-adhkar-bottom.png
+    fi
     if [ "$id" = "prayer" ]; then
       # the custom mode lists the five prayers, each with its own sheet
       tap_text "مخصص" && sleep 2 && shot_named ar-05-cs-prayer-custom.png

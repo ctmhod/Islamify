@@ -4,7 +4,7 @@ import android.content.Context
 
 object T {
     private val m: Map<String, Pair<String, String>> = mapOf(
-        "on" to ("On" to "مفعّل"), "off" to ("Off" to "معطّل"),
+        "on" to ("On" to "يعمل"), "off" to ("Off" to "متوقف"),
         "dismiss" to ("Dismiss" to "إغلاق"),
         "adhan_word" to ("Adhan" to "الأذان"),
         

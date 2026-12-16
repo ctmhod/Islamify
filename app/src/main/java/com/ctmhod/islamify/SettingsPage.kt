@@ -204,6 +204,8 @@ class SettingsPage(private val a: MainActivity) {
             "prayer" -> prayerPage(box)
             else -> fastPage(box)
         }
+        // the last card must be able to scroll clear of the tab bar
+        box.setPadding(0, 0, 0, a.dp(28))
         return box
     }
 
