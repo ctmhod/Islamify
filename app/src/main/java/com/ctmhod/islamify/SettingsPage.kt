@@ -326,6 +326,41 @@ class SettingsPage(private val a: MainActivity) {
 
     /** إعدادات القرآن: the wird alert, then the Quran text size over a live preview of آية الأحزاب ٥٦. */
     private fun quranPage(parent: LinearLayout) {
+        // the size comes first, so the preview and the box under it are on screen without scrolling
+        pageHeader(parent, a.s("hdr_textsize"))
+        // the preview: آية الأحزاب ٥٦ drawn the way the reader draws a verse, at the chosen size
+        val verse = TextView(a).apply {
+            typeface = Fonts.quran(a)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Store.quranSp(a))
+            setTextColor(a.col(R.color.text))
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            includeFontPadding = false
+            setLineSpacing(0f, 1.3f)
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            text = previewVerse()
+        }
+        val verseCard = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = a.rounded(a.col(R.color.surface), 20)
+            setPadding(a.dp(16), a.dp(12), a.dp(16), a.dp(12))
+        }
+        verseCard.addView(verse)
+        parent.addView(verseCard, a.lp(bottom = 10))
+        // the box under the verse: the three sizes, so the preview shows what each one looks like
+        val sizeBox = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            background = a.rounded(a.col(R.color.surface_soft), 20)
+            setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(6))
+        }
+        sizeBox.addView(a.text(a.s("size_quran"), 16f, R.color.text, 1), a.lp(bottom = 6))
+        parent.addView(sizeBox, a.lp(bottom = 12))
+        sizeChips(sizeBox, Store.quranSizeChoice(a)) { w ->
+            Store.setQuranSizeChoice(a, w)
+            // rebuild this page so the preview above changes size
+            a.openTool("set_quran")
+        }
+
         pageHeader(parent, a.s("hdr_alerts"))
         toggleRow(parent, a.s("rem_quran"), { Store.remindUi(a, "quran") }, { v -> Store.setRemindUi(a, "quran", v) }, "cs_tgl_quran")
         soundChips(parent, "quran")
@@ -349,39 +384,6 @@ class SettingsPage(private val a: MainActivity) {
             }
         }
         addRow(groupCard(parent), tr)
-        pageHeader(parent, a.s("hdr_textsize"))
-        // the preview: آية الأحزاب ٥٦ drawn the way the reader draws a verse, at the chosen size
-        val verse = TextView(a).apply {
-            typeface = Fonts.quran(a)
-            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Store.quranSp(a))
-            setTextColor(a.col(R.color.text))
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            includeFontPadding = false
-            setLineSpacing(0f, 1.35f)
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            text = previewVerse()
-        }
-        val verseCard = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            background = a.rounded(a.col(R.color.surface), 20)
-            setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14))
-        }
-        verseCard.addView(verse)
-        parent.addView(verseCard, a.lp(bottom = 10))
-        // the box under the verse: the three sizes, so the preview shows what each one looks like
-        val sizeBox = LinearLayout(a).apply {
-            orientation = LinearLayout.VERTICAL
-            background = a.rounded(a.col(R.color.surface_soft), 20)
-            setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(6))
-        }
-        sizeBox.addView(a.text(a.s("size_quran"), 16f, R.color.text, 1), a.lp(bottom = 6))
-        parent.addView(sizeBox, a.lp(bottom = 12))
-        sizeChips(sizeBox, Store.quranSizeChoice(a)) { w ->
-            Store.setQuranSizeChoice(a, w)
-            // rebuild this page so the preview above changes size
-            a.openTool("set_quran")
-        }
     }
 
     /**
