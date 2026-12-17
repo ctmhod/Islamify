@@ -6,6 +6,16 @@
 
 A calm Android app for the daily adhkar, with prayer times computed on your phone. Arabic and English.
 
+## Screenshots
+
+| Welcome | Home | Adhkar | Morning adhkar |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/01-welcome.png" width="240" alt="Islamify welcome screen with the Arabic and English choice"> | <img src="docs/screenshots/02-home.png" width="240" alt="Home screen with the greeting and today's adhkar card"> | <img src="docs/screenshots/03-adhkar.png" width="240" alt="The adhkar lists: wakeup, morning, evening and sleep"> | <img src="docs/screenshots/04-morning-adhkar.png" width="240" alt="A dhikr on a full-page card with its counter"> |
+| **Quran** | **Quran reader** | **Tools** | **Settings** |
+| <img src="docs/screenshots/05-quran.png" width="240" alt="The surah list"> | <img src="docs/screenshots/06-quran-reader.png" width="240" alt="A mushaf page of Al-Faatiha"> | <img src="docs/screenshots/07-tools.png" width="240" alt="The tools grid"> | <img src="docs/screenshots/08-settings.png" width="240" alt="Settings: language, theme, prayer times, and the About rows"> |
+
+## Features
+
 - Morning and evening adhkar lists with a counter for each dhikr
 - Progress is saved for the day and resets daily
 - Auto, Light and Dark themes, adjustable Arabic text size
