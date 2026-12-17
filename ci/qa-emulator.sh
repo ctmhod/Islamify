@@ -42,7 +42,18 @@ check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else e
 s() { N=$((N+1)); shot "m$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
-skipob() { tap_text "Continue"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Skip"; sleep 1; tap_text "Start"; sleep 3; }
+skipob() {
+  tap_text "Continue"; sleep 2
+  # The location step: pick a city, so the home screen computes prayer times instead of
+  # showing the "Set your location" card. Without this the two home checks below can never pass.
+  if tap_text "Choose a city"; then
+    sleep 2
+    if tap_text "Cairo"; then sleep 4; else echo "Cairo not in the city list"; fi
+  fi
+  tap_text "Continue" || tap_text "Skip"; sleep 2
+  tap_text "Skip"; sleep 1
+  tap_text "Start"; sleep 3
+}
 nocrash() { ! adb logcat -d | grep -q 'FATAL EXCEPTION'; }
 open_settings() { tap_desc tab_tools; sleep 1; tap_desc tools_settings; sleep 2; }
 
