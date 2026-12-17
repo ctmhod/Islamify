@@ -25,6 +25,10 @@ Requires Android 10 or later.
 
  Developer: Telegram @ctmhod.
 
+## License
+
+Islamify is free software licensed under the [MIT License](LICENSE).
+
 ## Licenses and credits
 
 - Quran text (app/src/main/assets/quran.txt): Uthmani text from the Tanzil Project (https://tanzil.net), (C) 2007-2021 Tanzil Project, licensed under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). The same notice is kept inside the data file itself, as Tanzil requires.
