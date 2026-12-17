@@ -50,7 +50,7 @@ jobs:
 
       - name: Create GitHub release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
           V=${{ github.event.inputs.version }}
           { echo "**Download: [Islamify.apk](https://github.com/ctmhod/Islamify/releases/latest/download/Islamify.apk)** (one file, works on any device, always the same name)."; echo; cat ci/release-notes-$V.md; echo; echo "SHA-256 checksums (verify your download if an install reports an invalid package):"; echo '```'; (cd out && sha256sum *); echo '```'; } > /tmp/notes.md
