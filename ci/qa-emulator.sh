@@ -55,6 +55,17 @@ check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else e
 s() { N=$((N+1)); shot "m$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
+pick_city() {
+  # The picker filters by the IP country, so "Cairo" lists the cities named Cairo in the
+  # runner's country. Any of them gives the home screen prayer times, which is all the checks need.
+  for i in 1 2 3 4; do
+    dump
+    grep -q 'EditText' /tmp/ui.xml || return 0
+    tap_text "Cairo" || true
+    sleep 3
+  done
+  return 0
+}
 skipob() {
   tap_text "Continue"; sleep 2
   # The location step: pick a city so the home screen computes prayer times instead of showing
@@ -65,12 +76,10 @@ skipob() {
       sleep 1
       adb shell input text "Cairo"
       sleep 6
-      if ! tap_text "Cairo"; then echo "no Cairo row after the search"; back; fi
-      sleep 4
-    else
-      back
+      pick_city
+      sleep 2
     fi
-    sleep 2
+    if dump; grep -q 'EditText' /tmp/ui.xml; then back; sleep 2; fi
   fi
   tap_text "Continue" || tap_text "Skip"; sleep 2
   tap_text "Skip"; sleep 1
