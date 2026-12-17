@@ -55,16 +55,20 @@ check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else e
 s() { N=$((N+1)); shot "m$(printf '%02d' $N)-$1.png"; }
 back() { adb shell input keyevent 4; sleep 1; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
-pick_city() {
-  # The picker filters by the IP country, so "Cairo" lists the cities named Cairo in the
-  # runner's country. Any of them gives the home screen prayer times, which is all the checks need.
-  for i in 1 2 3 4; do
-    dump
-    grep -q 'EditText' /tmp/ui.xml || return 0
-    tap_text "Cairo" || true
-    sleep 3
-  done
-  return 0
+tap_city_row() {
+  # Tap the Nth visible row whose text contains "Cairo". $1 = row index (1-based).
+  dump
+  c=$(python3 - "$1" <<'PY2'
+import re,sys
+n=int(sys.argv[1]); hits=[]
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?text="([^"]*Cairo[^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    hits.append(((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2))
+if len(hits)>=n: print(hits[n-1][0],hits[n-1][1])
+PY2
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped Cairo row $1 at $c"; return 0; fi
+  echo "no Cairo row $1"; return 1
 }
 skipob() {
   tap_text "Continue"; sleep 2
@@ -76,8 +80,12 @@ skipob() {
       sleep 1
       adb shell input text "Cairo"
       sleep 6
-      pick_city
+      adb shell input keyevent 4
       sleep 2
+      tap_city_row 1 || true
+      sleep 3
+      if dump; grep -q 'EditText' /tmp/ui.xml; then tap_city_row 2 || true; sleep 3; fi
+      if dump; grep -q 'EditText' /tmp/ui.xml; then back; sleep 2; fi
     fi
     if dump; grep -q 'EditText' /tmp/ui.xml; then back; sleep 2; fi
   fi
