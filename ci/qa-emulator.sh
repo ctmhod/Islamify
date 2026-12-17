@@ -34,6 +34,19 @@ PY
   echo "NOT FOUND desc '$1'"; return 1
 }
 has_text() { dump; grep -q "$1" /tmp/ui.xml; }
+tap_edit() {
+  dump
+  c=$(python3 - <<'PY2'
+import re
+x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*?class="([^"]*EditText[^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
+    print((int(m.group(2))+int(m.group(4)))//2,(int(m.group(3))+int(m.group(5)))//2);break
+PY2
+)
+  if [ -n "$c" ]; then adb shell input tap $c; echo "tapped edit at $c"; return 0; fi
+  echo "NOT FOUND edit"; return 1
+}
+
 SW=$(adb shell wm size | awk -F'[x ]' '{print $3}'); SH=$(adb shell wm size | awk -F'[x ]' '{print $4}')
 sc_dn() { adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 500 >/dev/null; sleep 1; }
 sc_up() { adb shell input swipe $((SW/2)) $((SH/4)) $((SW/2)) $((SH*3/4)) 500 >/dev/null; sleep 1; }
@@ -44,11 +57,20 @@ back() { adb shell input keyevent 4; sleep 1; }
 fresh() { adb shell am force-stop $PKG; adb shell pm clear $PKG >/dev/null; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
 skipob() {
   tap_text "Continue"; sleep 2
-  # The location step: pick a city, so the home screen computes prayer times instead of
-  # showing the "Set your location" card. Without this the two home checks below can never pass.
+  # The location step: pick a city so the home screen computes prayer times instead of showing
+  # the "Set your location" card. Without a city the two home checks below can never pass.
   if tap_text "Choose a city"; then
+    sleep 3
+    if tap_edit; then
+      sleep 1
+      adb shell input text "Cairo"
+      sleep 6
+      if ! tap_text "Cairo"; then echo "no Cairo row after the search"; back; fi
+      sleep 4
+    else
+      back
+    fi
     sleep 2
-    if tap_text "Cairo"; then sleep 4; else echo "Cairo not in the city list"; fi
   fi
   tap_text "Continue" || tap_text "Skip"; sleep 2
   tap_text "Skip"; sleep 1
