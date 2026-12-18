@@ -205,7 +205,7 @@ class AdhkarActivity : BaseActivity() {
                 // the text scrolls inside the fixed card with a soft fade at both edges, no scrollbar
                 val sv = ScrollView(ui).apply {
                     isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false
-                    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(if (type == "sleep" || type == "wake_up") dp(36) else dp(56))
+                    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(if (type == "sleep" || type == "wake_up") dp(72) else dp(56))
                 }
                 sv.addView(h.ar, FrameLayout.LayoutParams(-1, -2))
                 h.scroll = sv

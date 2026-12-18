@@ -72,8 +72,7 @@ adb shell run-as $PKG cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamif
 open_set "أذكار النوم"
 shot 61-sleep-first
 texts
-for i in 1 2 3; do adb shell input swipe 20 1800 20 500 200; sleep 2; done
-shot 62-sleep-kursi
+for i in 2 3 4 5 6; do adb shell input swipe 20 1800 20 500 200; sleep 2; shot 6$i-sleep-card; done
 texts
 check "no tatweel in the rendered text" bash -c "! grep -q $'\u0640' /tmp/ui.xml"
 
