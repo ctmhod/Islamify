@@ -32,7 +32,9 @@ class AdhkarActivity : BaseActivity() {
     private var effDark = false
     private lateinit var ui: android.content.Context
     private lateinit var type: String
-    private val longRead get() = type == "sleep" || type == "wake_up"
+    // every dhikr card reads the same way: one size from Settings, wide lines, a basmala that stays
+    // on one line, and a long text that scrolls inside the card instead of shrinking
+    private val longRead get() = true
     private lateinit var list: List<Dhikr>
     private lateinit var pager: ViewPager2
     private lateinit var adapter: Adapter
