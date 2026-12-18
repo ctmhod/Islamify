@@ -51,7 +51,7 @@ adb shell am start -n $PKG/.AdhkarActivity --es type wake_up >/dev/null; sleep 5
 shot 51-wakeup-first
 texts
 check "basmala on the first card" has_text "بسم الله الرحمن الرحيم"
-check "counter reads 1 of 1" has_text "1 من 1"
+check "counter unchanged (0 of 1)" has_text "0 من 1"
 
 # the same set, a long Quran card (the one Mahmoud sent)
 for i in 1 2 3; do adb shell input swipe 540 1800 540 500 250; sleep 1; done

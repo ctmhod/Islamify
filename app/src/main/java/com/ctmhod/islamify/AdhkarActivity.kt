@@ -332,8 +332,7 @@ class AdhkarActivity : BaseActivity() {
         private fun refresh(h: VH, d: Dhikr) {
             val rem = Store.remaining(this@AdhkarActivity, type, d)
             val done = d.count - rem
-            // the count reads as the repetition being said now: 1 of 1 on a single dhikr, not 0 of 1
-            h.counter!!.text = s("tap_count", dg(minOf(done + 1, d.count)), dg(d.count))
+            h.counter!!.text = s("tap_count", dg(done), dg(d.count))
             h.bar!!.progress = done
         }
 
