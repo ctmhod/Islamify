@@ -300,6 +300,7 @@ class AdhkarActivity : BaseActivity() {
                 h.ar!!.gravity = Gravity.CENTER
                 val full = shown(d.ar)
                 val bs = "بسم الله الرحمن الرحيم"
+                val bsFull = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"
                 if (longRead) {
                     // sleep and wake-up: the size from Settings, never shrunk to fit, wide lines and a
                     // basmala of its own; a long dhikr scrolls inside the card instead of getting smaller
@@ -315,14 +316,16 @@ class AdhkarActivity : BaseActivity() {
                     var n = 0; var cut = 0
                     val src = d.ar
                     while (cut < src.length && n < bs.length) { if (plain(src[cut].toString()).isNotEmpty()) n++; cut++ }
+                    // carry the diacritics that belong to the last letter over with the basmala
+                    while (cut < src.length && plain(src[cut].toString()).isEmpty()) cut++
                     h.basm!!.text = src.substring(0, cut).trim()
                     h.basm!!.visibility = View.VISIBLE
                     h.ar!!.text = src.substring(cut).trim()
                 } else if (longRead && position == 0) {
                     // the basmala opens the first card of the sleep and wake-up sets
-                    h.basm!!.text = bs
+                    h.basm!!.text = bsFull
                     h.basm!!.visibility = View.VISIBLE
-                    h.ar!!.text = full
+                    h.ar!!.text = isolateBasmala(full)
                 } else {
                     h.basm!!.visibility = View.GONE
                     h.ar!!.text = if (longRead) isolateBasmala(full) else full
