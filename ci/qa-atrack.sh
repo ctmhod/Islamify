@@ -63,7 +63,7 @@ lat, lon = 30.0444, 31.2357
 bits = lambda v: struct.unpack('<q', struct.pack('<d', v))[0]
 today = datetime.datetime.now().strftime('%Y-%m-%d')
 data = json.load(open('app/src/main/assets/adhkar.json', encoding='utf-8'))
-seed = {'morning': 24, 'evening': 9, 'sleep': 0, 'wake_up': 4}
+seed = {'morning': 18, 'evening': 9, 'sleep': 0, 'wake_up': 4}
 print("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>")
 print('<map>')
 print('<boolean name="onboarded" value="true" />')

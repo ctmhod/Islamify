@@ -54,6 +54,9 @@ class AzkarTrackerPage(val a: MainActivity) {
         val total = types.sumOf { Store.load(a)[it]!!.size }
         val done = types.sumOf { Store.doneCount(a, it) }
         val now = currentSet()
+        fun needs(t: String) = Store.doneCount(a, t) < Store.load(a)[t]!!.size
+        // the set for this part of the day is the one to read now; a finished set is not marked
+        val focus = if (needs(now)) now else null
 
         // hero: today's overall progress
         val hero = LinearLayout(a).apply {
@@ -86,11 +89,10 @@ class AzkarTrackerPage(val a: MainActivity) {
 
         // one row per set, opening its reader
         box.addView(a.text(a.s("adhkar"), 15f, R.color.text_dim), a.lp(bottom = 8))
-        for (t in types) box.addView(row(t, Store.load(a)[t]!!.size, Store.doneCount(a, t), t == now), a.lp(bottom = 12))
+        for (t in types) box.addView(row(t, Store.load(a)[t]!!.size, Store.doneCount(a, t), t == focus), a.lp(bottom = 12))
 
         // CTA: the set that still needs reading, the one for this part of the day first
-        val next = (listOf(now) + types.filter { it != now })
-            .firstOrNull { Store.doneCount(a, it) < Store.load(a)[it]!!.size }
+        val next = (listOf(now) + types.filter { it != now }).firstOrNull { needs(it) }
         if (next != null) {
             box.addView(a.text("\u2713  " + a.s("at_read", a.s(next)), 17f, R.color.on_cta, 2).apply {
                 gravity = Gravity.CENTER
@@ -104,12 +106,12 @@ class AzkarTrackerPage(val a: MainActivity) {
         return box
     }
 
-    private fun row(type: String, total: Int, done: Int, now: Boolean): View {
+    private fun row(type: String, total: Int, done: Int, focus: Boolean): View {
         val finished = done >= total
         val card = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = a.rounded(a.col(if (now) R.color.card_b else R.color.surface), 24)
+            background = a.rounded(a.col(if (focus) R.color.card_b else R.color.surface), 24)
             setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
             pressable()
             setOnClickListener { open(type) }
@@ -123,24 +125,24 @@ class AzkarTrackerPage(val a: MainActivity) {
         card.addView(badge, LinearLayout.LayoutParams(a.dp(48), a.dp(48)))
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         val nameRow = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        nameRow.addView(a.text(a.s(type), 15f, if (now) R.color.on_accent else R.color.text, 2))
-        if (now) nameRow.addView(a.text(a.s("up_next"), 11f, R.color.on_lime, 2).apply {
+        nameRow.addView(a.text(a.s(type), 15f, if (focus) R.color.on_accent else R.color.text, 2))
+        if (focus) nameRow.addView(a.text(a.s("up_next"), 11f, R.color.on_lime, 2).apply {
             background = a.rounded(a.col(R.color.lime), 12); setPadding(a.dp(10), a.dp(3), a.dp(10), a.dp(3))
         }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(8) })
         col.addView(nameRow)
         col.addView(
-            a.text(if (finished) a.s("all_done") else a.s("done_of", a.dg(done), a.dg(total)), 13f, if (now) R.color.on_accent else R.color.text_dim),
+            a.text(if (finished) a.s("all_done") else a.s("done_of", a.dg(done), a.dg(total)), 13f, if (focus) R.color.on_accent else R.color.text_dim),
             a.lp(top = 3)
         )
         val bar = ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = total
             progress = done
             progressTintList = ColorStateList.valueOf(a.col(R.color.lime))
-            progressBackgroundTintList = ColorStateList.valueOf(if (now) 0x33FFFFFF else a.col(R.color.track))
+            progressBackgroundTintList = ColorStateList.valueOf(if (focus) 0x33FFFFFF else a.col(R.color.track))
         }
         col.addView(bar, a.lp(h = 6, top = 8))
         card.addView(col, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12); marginEnd = a.dp(8) })
-        card.addView(a.icon(R.drawable.ic_chevron, if (now) R.color.on_accent else R.color.text_dim, 20))
+        card.addView(a.icon(R.drawable.ic_chevron, if (focus) R.color.on_accent else R.color.text_dim, 20))
         return card
     }
 }
