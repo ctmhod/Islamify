@@ -279,8 +279,11 @@ class AdhkarActivity : BaseActivity() {
                 h.title!!.visibility = View.GONE
                 h.ar!!.gravity = Gravity.CENTER
                 h.ar!!.setLineSpacing(0f, 1.2f)
-                val maxSp = Store.arabicSp(this@AdhkarActivity).toInt()
-                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                // one size for every adhkar type (the setting decides it): no auto-shrink, a long
+                // dhikr scrolls inside the card instead of coming out smaller than the others
+                val sp = Store.arabicSp(this@AdhkarActivity)
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeWithDefaults(h.ar!!, androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE)
+                h.ar!!.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
                 val full = shown(d.ar)
                 val bs = "بسم الله الرحمن الرحيم"
                 val pl = plain(d.ar)
@@ -291,6 +294,11 @@ class AdhkarActivity : BaseActivity() {
                     h.basm!!.text = src.substring(0, cut).trim()
                     h.basm!!.visibility = View.VISIBLE
                     h.ar!!.text = src.substring(cut).trim()
+                } else if (position == 0) {
+                    // the basmala opens the first card of every set
+                    h.basm!!.text = bs
+                    h.basm!!.visibility = View.VISIBLE
+                    h.ar!!.text = full
                 } else { h.basm!!.visibility = View.GONE; h.ar!!.text = full }
             }
             if (d.note != null) { h.note!!.text = d.note; h.note!!.visibility = View.VISIBLE } else h.note!!.visibility = View.GONE
@@ -324,7 +332,8 @@ class AdhkarActivity : BaseActivity() {
         private fun refresh(h: VH, d: Dhikr) {
             val rem = Store.remaining(this@AdhkarActivity, type, d)
             val done = d.count - rem
-            h.counter!!.text = s("tap_count", dg(done), dg(d.count))
+            // the count reads as the repetition being said now: 1 of 1 on a single dhikr, not 0 of 1
+            h.counter!!.text = s("tap_count", dg(minOf(done + 1, d.count)), dg(d.count))
             h.bar!!.progress = done
         }
 

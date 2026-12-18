@@ -82,7 +82,7 @@ object Store {
     /** Azkar text size: its own setting (0 small, 1 medium, 2 large). */
     fun azkarSizeChoice(c: Context) = prefs(c).getInt("azkar_size", 1)
     fun setAzkarSizeChoice(c: Context, v: Int) = prefs(c).edit().putInt("azkar_size", v).apply()
-    fun arabicSp(c: Context) = when (azkarSizeChoice(c)) { 0 -> 25f; 2 -> 34f; else -> 29f }
+    fun arabicSp(c: Context) = when (azkarSizeChoice(c)) { 0 -> 28f; 2 -> 38f; else -> 32f }
     /** Quran reader text size: its own setting. Before it had one, the app's frame size drove the
      *  Quran text, so a phone that already chose a size keeps it for the Quran text. */
     fun quranSizeChoice(c: Context): Int {
