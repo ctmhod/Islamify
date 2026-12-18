@@ -66,7 +66,8 @@ object Reminders {
                 val d = Prayer.day(c, off, now)
                 val cm = Store.adhkarMin(c, kind)
                 val t = if (cm >= 0) Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, off); set(Calendar.HOUR_OF_DAY, cm / 60); set(Calendar.MINUTE, cm % 60); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
-                    else when (kind) { "morning" -> d.fajr + 20 * 60000L; "wake_up" -> d.fajr - 15 * 60000L; "sleep" -> d.isha + 60 * 60000L; else -> d.asr + 10 * 60000L }
+                    // the start of each set's window (Azkar): wake-up an hour before Fajr, sleep at Isha
+                    else when (kind) { "morning" -> d.fajr + 20 * 60000L; "wake_up" -> d.fajr - Azkar.WAKE_LEAD_MIN * 60000L; "sleep" -> d.isha; else -> d.asr + 10 * 60000L }
                 if (t > now) return t to ""
             }
             "quran" -> {
@@ -189,8 +190,8 @@ object Reminders {
         mk("rma_adhkar_mute", c.s("adhkar"), low)
         mk("rma_morning_voice", c.s("morning"), def, raw(c, "voice_morning"))
         mk("rma_evening_voice", c.s("evening"), def, raw(c, "voice_evening"))
-        mk("rma_wake_up_voice", c.s("wake_up"), def, raw(c, "voice_morning"))
-        mk("rma_sleep_voice", c.s("sleep"), def, raw(c, "voice_evening"))
+        mk("rma_wake_up_voice", c.s("wake_up"), def, raw(c, "voice_wakeup"))
+        mk("rma_sleep_voice", c.s("sleep"), def, raw(c, "voice_sleep"))
         mk("rma_quran_def", c.s("quran"), def, sys = true)
         mk("rma_quran_mute", c.s("quran"), low)
         mk("rma_fast_def", c.s("rem_fast"), def, sys = true)

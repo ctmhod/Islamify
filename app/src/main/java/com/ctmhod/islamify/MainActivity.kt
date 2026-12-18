@@ -375,15 +375,13 @@ class MainActivity : BaseActivity() {
             setPadding(dp(20), dp(52), dp(20), dp(120))
         }
         root.addView(header(s("adhkar"), null, null, false), lp(bottom = 28))
-        val now = System.currentTimeMillis()
-        val d = Prayer.day(this)
-        // morning: from Fajr until Asr. evening: from Asr until Fajr.
-        val morning = now >= d.fajr && now < d.asr
-        val evening = now >= d.asr || now < d.fajr
-        if (!Store.isLite(this)) root.addView(sectionCard("wake_up", false), lp(bottom = 16))
-        root.addView(sectionCard("morning", morning), lp(bottom = 16))
-        root.addView(sectionCard("evening", evening), lp(bottom = 16))
-        if (!Store.isLite(this)) root.addView(sectionCard("sleep", false), lp(bottom = 16))
+        // the set whose window it is now (Azkar.current): wake-up before Fajr, sleep at night,
+        // morning after Fajr, evening after Asr
+        val cur = Azkar.current(this)
+        if (!Store.isLite(this)) root.addView(sectionCard("wake_up", cur == "wake_up"), lp(bottom = 16))
+        root.addView(sectionCard("morning", cur == "morning"), lp(bottom = 16))
+        root.addView(sectionCard("evening", cur == "evening"), lp(bottom = 16))
+        if (!Store.isLite(this)) root.addView(sectionCard("sleep", cur == "sleep"), lp(bottom = 16))
         return scrollRoot(root)
     }
 

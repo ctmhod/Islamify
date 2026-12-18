@@ -32,6 +32,7 @@ class AdhkarActivity : BaseActivity() {
     private var effDark = false
     private lateinit var ui: android.content.Context
     private lateinit var type: String
+    private val longRead get() = type == "sleep" || type == "wake_up"
     private lateinit var list: List<Dhikr>
     private lateinit var pager: ViewPager2
     private lateinit var adapter: Adapter
@@ -104,6 +105,13 @@ class AdhkarActivity : BaseActivity() {
         handler.removeCallbacksAndMessages(null)
         if (isFinishing) tempDark = null
         super.onDestroy()
+    }
+
+    // the last two words of a card stay on the same line, so no word sits alone at the bottom
+    private fun keepLastWordsTogether(t: String): String {
+        val m = Regex("\\s+(\\S+)\\s*$").find(t) ?: return t
+        if (m.range.first <= 0) return t
+        return t.substring(0, m.range.first) + "\u00A0" + m.groupValues[1]
     }
 
     private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
@@ -204,12 +212,14 @@ class AdhkarActivity : BaseActivity() {
                 // the text scrolls inside the fixed card with a soft fade at both edges, no scrollbar
                 val sv = ScrollView(ui).apply {
                     isFillViewport = true; clipToPadding = false; isVerticalScrollBarEnabled = false
-                    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(56))
+                    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(if (type == "sleep" || type == "wake_up") dp(72) else dp(56))
                 }
                 sv.addView(h.ar, FrameLayout.LayoutParams(-1, -2))
                 h.scroll = sv
                 box.addView(sv, FrameLayout.LayoutParams(-1, -1))
-                card.addView(box, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(14); bottomMargin = dp(10) })
+                val boxPad = if (type == "sleep" || type == "wake_up") dp(14) else dp(10)
+                card.addView(box, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(14); bottomMargin = boxPad })
+                if (type == "sleep" || type == "wake_up") h.ar!!.setPadding(0, dp(6), 0, dp(18))
                 h.note = ui.text("", 12f, R.color.text_dim).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_RTL }
                 card.addView(h.note, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2); bottomMargin = dp(6) })
                 h.div = View(ui).apply { setBackgroundColor(ui.col(R.color.track)) }
@@ -250,6 +260,7 @@ class AdhkarActivity : BaseActivity() {
                 return
             }
             val d = list[position]
+            val bsFull = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"
             h.indexPill!!.text = idx(position + 1, list.size)
             h.scroll!!.scrollTo(0, 0)
             if (d.surah > 0) {
@@ -262,11 +273,11 @@ class AdhkarActivity : BaseActivity() {
                 val sp = Store.arabicSp(this@AdhkarActivity) * 25f / 29f
                 h.ar!!.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp)
                 h.ar!!.gravity = Gravity.CENTER_HORIZONTAL
-                h.ar!!.setLineSpacing(0f, 1.25f)
+                h.ar!!.setLineSpacing(0f, 1.45f)
                 h.ar!!.breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
                 h.ar!!.hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
                 h.ar!!.layoutDirection = View.LAYOUT_DIRECTION_RTL
-                val sb = android.text.SpannableStringBuilder()
+                val sb = android.text.SpannableStringBuilder(bsFull + "\n")
                 for ((i, t) in Quran.ayahs(this@AdhkarActivity, d.surah).withIndex()) {
                     sb.append(t).append('\u00A0')
                     val st = sb.length
@@ -278,20 +289,47 @@ class AdhkarActivity : BaseActivity() {
             } else {
                 h.title!!.visibility = View.GONE
                 h.ar!!.gravity = Gravity.CENTER
-                h.ar!!.setLineSpacing(0f, 1.2f)
-                val maxSp = Store.arabicSp(this@AdhkarActivity).toInt()
-                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, maxSp, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 val full = shown(d.ar)
                 val bs = "بسم الله الرحمن الرحيم"
+                if (longRead) {
+                    // sleep and wake-up: the size from Settings, never shrunk to fit, wide lines and a
+                    // basmala of its own; a long dhikr scrolls inside the card instead of getting smaller
+                    h.ar!!.setLineSpacing(0f, 1.5f)
+                    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeWithDefaults(h.ar!!, androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE)
+                    h.ar!!.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Store.arabicSp(this@AdhkarActivity))
+                } else {
+                    h.ar!!.setLineSpacing(0f, 1.2f)
+                    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(h.ar!!, 14, Store.arabicSp(this@AdhkarActivity).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                }
                 val pl = plain(d.ar)
                 if (pl.startsWith(bs) && pl.length > bs.length + 3) {
                     var n = 0; var cut = 0
                     val src = d.ar
                     while (cut < src.length && n < bs.length) { if (plain(src[cut].toString()).isNotEmpty()) n++; cut++ }
-                    h.basm!!.text = src.substring(0, cut).trim()
-                    h.basm!!.visibility = View.VISIBLE
-                    h.ar!!.text = src.substring(cut).trim()
-                } else { h.basm!!.visibility = View.GONE; h.ar!!.text = full }
+                    // carry the diacritics that belong to the last letter over with the basmala
+                    while (cut < src.length && plain(src[cut].toString()).isEmpty()) cut++
+                    if (longRead) {
+                        // one block, so the card stays balanced: the basmala is the first line
+                        h.basm!!.visibility = View.GONE
+                        h.ar!!.text = bsFull + "\n" + keepLastWordsTogether(src.substring(cut).trim())
+                    } else {
+                        h.basm!!.text = src.substring(0, cut).trim()
+                        h.basm!!.visibility = View.VISIBLE
+                        h.ar!!.text = src.substring(cut).trim()
+                    }
+                } else {
+                    h.basm!!.visibility = View.GONE
+                    var body = full
+                    if (longRead) {
+                        // a basmala that sits inside a longer dhikr stays in its own sentence, but it
+                        // never breaks across two lines
+                        val tight = bsFull.replace(' ', '\u00A0')
+                        body = body.replace(bsFull, tight).replace(bs, tight)
+                        // no single word left alone on the closing line of the card
+                        body = keepLastWordsTogether(body)
+                    }
+                    h.ar!!.text = body
+                }
             }
             if (d.note != null) { h.note!!.text = d.note; h.note!!.visibility = View.VISIBLE } else h.note!!.visibility = View.GONE
             h.bar!!.max = d.count
