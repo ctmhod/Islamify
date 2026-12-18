@@ -127,6 +127,12 @@ object T {
 
         // tools tab + features
         "tools" to ("Tools" to "أدوات"),
+        "tool_atrack" to ("Adhkar tracker" to "متتبع الأذكار"),
+        "tool_atrack_sub" to ("Morning, evening, sleep and wake-up" to "الصباح والمساء والنوم والاستيقاظ"),
+        "at_today" to ("Today's adhkar" to "أذكار اليوم"),
+        "at_resets" to ("Resets every day" to "تتجدد كل يوم"),
+        "at_done" to ("done" to "مكتمل"),
+        "at_read" to ("Read %1\$s" to "اقرأ %1\$s"),
         "tool_qibla" to ("Qibla direction" to "اتجاه القبلة"),
         "tool_qibla_sub" to ("An accurate compass to the Kaaba" to "بوصلة دقيقة لاتجاه الكعبة"),
         "tool_ptrack" to ("Prayer tracker" to "متتبع الصلاة"),
