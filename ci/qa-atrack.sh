@@ -95,14 +95,14 @@ check "home shows prayer times" has_text "Fajr"
 tap_desc tab_tools; sleep 3
 shot 01-tools
 order
-check "azkar tracker card" has_text "Azkar tracker"
+check "adhkar tracker card" has_text "Adhkar tracker"
 check "qibla still there" has_text "Qibla direction"
 
 adb shell input swipe 540 1800 540 900 400; sleep 2
 shot 02-tools-bottom
 adb shell input swipe 540 900 540 1800 400; sleep 2
 
-tap_text "Azkar tracker"; sleep 4
+tap_text "Adhkar tracker"; sleep 4
 shot 03-azkar-tracker
 order
 check "tracker hero" has_text "Today's adhkar"

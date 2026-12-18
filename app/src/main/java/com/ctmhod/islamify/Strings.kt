@@ -127,7 +127,7 @@ object T {
 
         // tools tab + features
         "tools" to ("Tools" to "أدوات"),
-        "tool_atrack" to ("Azkar tracker" to "متتبع الأذكار"),
+        "tool_atrack" to ("Adhkar tracker" to "متتبع الأذكار"),
         "tool_atrack_sub" to ("Morning, evening, sleep and wake-up" to "الصباح والمساء والنوم والاستيقاظ"),
         "at_today" to ("Today's adhkar" to "أذكار اليوم"),
         "at_resets" to ("Resets every day" to "تتجدد كل يوم"),
