@@ -22,6 +22,7 @@ class ToolsTab(val a: MainActivity) {
             "set_quran" -> page("cs_quran", null, "settings") { SettingsPage(a).body() }
             "set_prayer" -> page("cs_prayer", null, "settings") { SettingsPage(a).body() }
             "set_fast" -> page("cs_fast", null, "settings") { SettingsPage(a).body() }
+            "atrack" -> AzkarTrackerPage(a).view()
             "ptrack" -> PrayerTrackerPage(a).view()
             "qtrack" -> QuranTrackerPage(a).view()
             "fasting" -> FastingPage(a).view()
@@ -85,11 +86,13 @@ class ToolsTab(val a: MainActivity) {
         top.addView(gear, LinearLayout.LayoutParams(a.dp(48), a.dp(48)))
         root.addView(top, a.lp(bottom = 24))
 
+        // trackers first (adhkar, prayer, quran, fasting), then the rest
         val cards = listOf(
-            Quint(R.drawable.ic_compass, "tool_qibla", "tool_qibla_sub", "qibla"),
+            Quint(R.drawable.ic_azkar, "tool_atrack", "tool_atrack_sub", "atrack"),
             Quint(R.drawable.ic_check, "tool_ptrack", "tool_ptrack_sub", "ptrack"),
             Quint(R.drawable.ic_book_open, "tool_qtrack", "tool_qtrack_sub", "qtrack"),
             Quint(R.drawable.ic_drink, "tool_fasting", "tool_fasting_sub", "fasting"),
+            Quint(R.drawable.ic_compass, "tool_qibla", "tool_qibla_sub", "qibla"),
             Quint(R.drawable.ic_headset, "tool_listen", "tool_listen_sub", "listen"),
             Quint(R.drawable.ic_adhkar, "tool_tasbih", "tool_tasbih_sub", "tasbih"),
             Quint(R.drawable.ic_bell_off, "tool_pmode", "tool_pmode_sub", "pmode"),
