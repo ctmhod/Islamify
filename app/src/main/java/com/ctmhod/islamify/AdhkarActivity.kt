@@ -107,6 +107,13 @@ class AdhkarActivity : BaseActivity() {
         super.onDestroy()
     }
 
+    // the last two words of a card stay on the same line, so no word sits alone at the bottom
+    private fun keepLastWordsTogether(t: String): String {
+        val m = Regex("\\s+(\\S+)\\s*$").find(t) ?: return t
+        if (m.range.first <= 0) return t
+        return t.substring(0, m.range.first) + "\u00A0" + m.groupValues[1]
+    }
+
     private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
     private fun shown(t: String) = t
 
@@ -318,6 +325,8 @@ class AdhkarActivity : BaseActivity() {
                         // never breaks across two lines
                         val tight = bsFull.replace(' ', '\u00A0')
                         body = body.replace(bsFull, tight).replace(bs, tight)
+                        // no single word left alone on the closing line of the card
+                        body = keepLastWordsTogether(body)
                     }
                     h.ar!!.text = body
                 }
