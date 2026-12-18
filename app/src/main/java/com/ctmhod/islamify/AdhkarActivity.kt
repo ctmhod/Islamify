@@ -311,7 +311,7 @@ class AdhkarActivity : BaseActivity() {
                     if (longRead) {
                         // one block, so the card stays balanced: the basmala is the first line
                         h.basm!!.visibility = View.GONE
-                        h.ar!!.text = bsFull + "\n" + src.substring(cut).trim()
+                        h.ar!!.text = bsFull + "\n" + keepLastWordsTogether(src.substring(cut).trim())
                     } else {
                         h.basm!!.text = src.substring(0, cut).trim()
                         h.basm!!.visibility = View.VISIBLE
