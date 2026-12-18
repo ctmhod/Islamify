@@ -253,6 +253,7 @@ class AdhkarActivity : BaseActivity() {
                 return
             }
             val d = list[position]
+            val bsFull = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"
             h.indexPill!!.text = idx(position + 1, list.size)
             h.scroll!!.scrollTo(0, 0)
             if (d.surah > 0) {
@@ -283,7 +284,6 @@ class AdhkarActivity : BaseActivity() {
                 h.ar!!.gravity = Gravity.CENTER
                 val full = shown(d.ar)
                 val bs = "بسم الله الرحمن الرحيم"
-                val bsFull = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"
                 if (longRead) {
                     // sleep and wake-up: the size from Settings, never shrunk to fit, wide lines and a
                     // basmala of its own; a long dhikr scrolls inside the card instead of getting smaller

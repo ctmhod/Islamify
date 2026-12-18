@@ -16,6 +16,7 @@ print("TEXTS " + " || ".join(seen[:4]))
 print("TATWEEL " + ("FOUND" if "\u0640" in x else "none"))
 PY
 }
+has_text() { dump; grep -q "$1" /tmp/ui.xml; }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
 tap_text() {
   dump
@@ -93,13 +94,17 @@ adb shell run-as $PKG cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamif
 open_set "أذكار النوم"
 shot 701-sleep-01
 texts
-for i in $(seq 2 16); do next_card; shot "$(printf '7%02d' $i)-sleep-card"; done
+for i in $(seq 2 16); do next_card; shot "$(printf '7%02d' $i)-sleep-card"; [ "$i" = "4" ] && { texts; cp /tmp/ui.xml /tmp/ui4.xml; }; done
 check "no tatweel in the sleep set" bash -c "! grep -q $'\u0640' /tmp/ui.xml"
+check "basmala before Ayat al-Kursi" grep -q "بِسْمِ" /tmp/ui4.xml
 
 open_set "أذكار الاستيقاظ"
 shot 801-wakeup-01
+texts
+check "no basmala on the wake-up du'a" bash -c "! grep -q 'بِسْمِ' /tmp/ui.xml"
 for i in 2 3 4; do next_card; shot "8$i-wakeup-card"; done
 texts
+check "basmala before 3:190-200" has_text "بِسْمِ"
 
 open_set "أذكار الصباح"
 shot 901-morning-01
