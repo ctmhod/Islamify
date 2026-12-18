@@ -107,23 +107,6 @@ class AdhkarActivity : BaseActivity() {
         super.onDestroy()
     }
 
-    // "بسم الله الرحمن الرحيم" inside a dhikr gets a line of its own instead of wrapping
-    private fun isolateBasmala(text: String): String {
-        val forms = listOf("بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ", "بسم الله الرحمن الرحيم")
-        val sb = StringBuilder(text)
-        var from = 0
-        while (true) {
-            var at = -1; var len = 0
-            for (f in forms) { val i = sb.indexOf(f, from); if (i >= 0 && (at < 0 || i < at)) { at = i; len = f.length } }
-            if (at < 0) break
-            if (at > 0) sb.insert(at, '\n')
-            val end = at + (if (at > 0) 1 else 0) + len
-            if (end < sb.length) sb.insert(end, '\n')
-            from = end + 1
-        }
-        return sb.toString().replace(Regex("\n{2,}"), "\n").trim()
-    }
-
     private fun plain(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06DC\\u06DF-\\u06E8\\u06EA-\\u06ED]"), "")
     private fun shown(t: String) = t
 
@@ -318,17 +301,27 @@ class AdhkarActivity : BaseActivity() {
                     while (cut < src.length && n < bs.length) { if (plain(src[cut].toString()).isNotEmpty()) n++; cut++ }
                     // carry the diacritics that belong to the last letter over with the basmala
                     while (cut < src.length && plain(src[cut].toString()).isEmpty()) cut++
-                    h.basm!!.text = src.substring(0, cut).trim()
-                    h.basm!!.visibility = View.VISIBLE
-                    h.ar!!.text = src.substring(cut).trim()
-                } else if (longRead && position == 0) {
-                    // the basmala opens the first card of the sleep and wake-up sets
-                    h.basm!!.text = bsFull
-                    h.basm!!.visibility = View.VISIBLE
-                    h.ar!!.text = isolateBasmala(full)
+                    if (longRead) {
+                        // one block, so the card stays balanced: the basmala is the first line
+                        h.basm!!.visibility = View.GONE
+                        h.ar!!.text = bsFull + "\n" + src.substring(cut).trim()
+                    } else {
+                        h.basm!!.text = src.substring(0, cut).trim()
+                        h.basm!!.visibility = View.VISIBLE
+                        h.ar!!.text = src.substring(cut).trim()
+                    }
                 } else {
                     h.basm!!.visibility = View.GONE
-                    h.ar!!.text = if (longRead) isolateBasmala(full) else full
+                    var body = full
+                    if (longRead) {
+                        // a basmala that sits inside a longer dhikr stays in its own sentence, but it
+                        // never breaks across two lines
+                        val tight = bsFull.replace(' ', '\u00A0')
+                        body = body.replace(bsFull, tight).replace(bs, tight)
+                        // a dhikr without one opens the set with the basmala as its first line
+                        if (position == 0 && !pl.contains(bs)) body = bsFull + "\n" + body
+                    }
+                    h.ar!!.text = body
                 }
             }
             if (d.note != null) { h.note!!.text = d.note; h.note!!.visibility = View.VISIBLE } else h.note!!.visibility = View.GONE
