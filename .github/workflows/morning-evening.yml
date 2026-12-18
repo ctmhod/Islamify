@@ -3,6 +3,7 @@ name: Morning and evening cards
 # Temporary: the morning and evening reader after the reading-rule pass.
 on:
   workflow_dispatch:
+  push:
 
 permissions:
   contents: read
