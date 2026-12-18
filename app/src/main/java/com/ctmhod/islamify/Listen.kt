@@ -69,19 +69,23 @@ class ListenPage(val a: MainActivity) {
             tcol.addView(a.text(surahName(s), 16f, if (playing) R.color.on_accent else R.color.text, 2))
             tcol.addView(a.text(a.s(if (s.meccan) "ln_makki" else "ln_madani") + " - " + a.s("ln_verses", a.dg(s.count)), 12f, if (playing) R.color.on_accent else R.color.text_dim, 1), a.lp(top = 2))
             row.addView(tcol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = a.dp(12) })
-            val icon = when {
-                playing -> Triple(R.drawable.ic_stop, R.color.lime, "ln_stop_" + s.n)
-                downloaded -> Triple(R.drawable.ic_check, R.color.title_text, "ln_done_" + s.n)
-                ListenCtl.downloading.contains(s.n) -> Triple(R.drawable.ic_download, R.color.text_dim, "ln_busy_" + s.n)
-                else -> Triple(R.drawable.ic_download, R.color.title_text, "ln_dl_" + s.n)
+            // One control in the row: the download button, the same in every row. It goes away
+            // only once this surah is on the phone for the current reciter (downloads are kept per
+            // reciter, see ListenCtl.localFile). Playing and stopping live in the player below.
+            if (!downloaded) {
+                val busy = ListenCtl.downloading.contains(s.n)
+                row.addView(a.icon(R.drawable.ic_download, when {
+                    busy -> R.color.text_dim
+                    playing -> R.color.lime
+                    else -> R.color.title_text
+                }, 20).apply {
+                    contentDescription = (if (busy) "ln_busy_" else "ln_dl_") + s.n
+                    if (!busy) {
+                        pressable()
+                        setOnClickListener { ListenCtl.download(a, s.n) { a.openTool("listen") } }
+                    }
+                })
             }
-            row.addView(a.icon(icon.first, icon.second, 20).apply {
-                contentDescription = icon.third
-                if (!playing && !downloaded && !ListenCtl.downloading.contains(s.n)) {
-                    pressable()
-                    setOnClickListener { ListenCtl.download(a, s.n) { a.openTool("listen") } }
-                }
-            })
             list.addView(row, a.lp(bottom = 8))
         }
         box.addView(list)
