@@ -269,7 +269,7 @@ class AdhkarActivity : BaseActivity() {
                 h.ar!!.breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED
                 h.ar!!.hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
                 h.ar!!.layoutDirection = View.LAYOUT_DIRECTION_RTL
-                val sb = android.text.SpannableStringBuilder()
+                val sb = android.text.SpannableStringBuilder(bsFull + "\n")
                 for ((i, t) in Quran.ayahs(this@AdhkarActivity, d.surah).withIndex()) {
                     sb.append(t).append('\u00A0')
                     val st = sb.length
@@ -318,8 +318,6 @@ class AdhkarActivity : BaseActivity() {
                         // never breaks across two lines
                         val tight = bsFull.replace(' ', '\u00A0')
                         body = body.replace(bsFull, tight).replace(bs, tight)
-                        // a dhikr without one opens the set with the basmala as its first line
-                        if (position == 0 && !pl.contains(bs)) body = bsFull + "\n" + body
                     }
                     h.ar!!.text = body
                 }
