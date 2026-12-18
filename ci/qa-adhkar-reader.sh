@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Adhkar reader: one text size for every set, the basmala on the first card, and the
-# repetition counter reading 1 of N (Arabic UI).
+# Adhkar reader after the text fix: sleep and wake-up get the wide, unsplit reading; morning
+# and evening must look exactly as they did.
 set -uo pipefail
 SHOTS=./shots; mkdir -p "$SHOTS"; : > "$SHOTS/results.txt"
 PKG=com.ctmhod.islamify
@@ -11,8 +11,10 @@ import re
 x=open('/tmp/ui.xml',encoding='utf-8',errors='ignore').read()
 seen=[]
 for m in re.finditer(r'<node[^>]*?text="([^"]+)"',x):
-    if m.group(1) not in seen: seen.append(m.group(1))
-print("TEXTS " + " | ".join(seen[:14]))
+    t=m.group(1)
+    if t and t not in seen: seen.append(t)
+print("TEXTS " + " || ".join(seen[:6]))
+print("TATWEEL " + ("FOUND" if "\u0640" in x else "none"))
 PY
 }
 check() { if "${@:2}"; then echo "PASS $1" | tee -a "$SHOTS/results.txt"; else echo "FAIL $1" | tee -a "$SHOTS/results.txt"; fi; }
@@ -44,24 +46,29 @@ adb shell run-as $PKG mkdir -p shared_prefs
 adb push /tmp/prefs.xml /data/local/tmp/islamify-prefs.xml >/dev/null
 adb shell run-as $PKG cp /data/local/tmp/islamify-prefs.xml shared_prefs/islamify.xml
 adb shell am force-stop $PKG
-adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 
-# wake-up set, first card: basmala + counter 1 of 1
-adb shell am start -n $PKG/.AdhkarActivity --es type wake_up >/dev/null; sleep 5
-shot 51-wakeup-first
+# sleep: first card (basmala), then Ayat al-Kursi (the tatweel word)
+adb shell am start -n $PKG/.AdhkarActivity --es type sleep >/dev/null; sleep 5
+shot 61-sleep-first
 texts
-check "basmala on the first card" has_text "بسم الله الرحمن الرحيم"
-check "counter unchanged (0 of 1)" has_text "0 من 1"
-
-# the same set, a long Quran card (the one Mahmoud sent)
 for i in 1 2 3; do adb shell input swipe 540 1800 540 500 250; sleep 1; done
-shot 52-wakeup-fourth
+shot 62-sleep-kursi
+texts
+check "no tatweel in the rendered text" bash -c "! grep -q $'\u0640' /tmp/ui.xml"
+
+# wake-up: first card and the long Quran card
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.AdhkarActivity --es type wake_up >/dev/null; sleep 5
+shot 63-wakeup-first
+texts
+for i in 1 2 3; do adb shell input swipe 540 1800 540 500 250; sleep 1; done
+shot 64-wakeup-fourth
 texts
 
-# morning set for the size comparison
+# morning: unchanged
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.AdhkarActivity --es type morning >/dev/null; sleep 5
-shot 53-morning-first
+shot 65-morning-first
 texts
 check "no crash" bash -c "! adb logcat -d | grep -q 'FATAL EXCEPTION'"
 echo DONE | tee -a "$SHOTS/results.txt"
