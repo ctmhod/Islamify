@@ -21,9 +21,16 @@ object Suggest {
         val total = Store.load(a)[type]!!.size
         val done = Store.doneCount(a, type)
         if (done == total) { Store.markFinished(a, type); return null }
-        if (type == "evening" && preDawn && Store.finishedYesterday(a, type)) return null
+        // a set whose window runs past midnight (evening, sleep) is not offered again before Fajr
+        // once it was finished the day before: its counters have already rolled over
+        if ((type == "evening" || type == "sleep") && preDawn && Store.finishedYesterday(a, type)) return null
         val key = if (done == 0) "sg_read_$type" else "sg_keep_$type"
-        val icon = if (type == "morning") R.drawable.ic_sun else R.drawable.ic_moon_stars
+        val icon = when (type) {
+            "morning" -> R.drawable.ic_sun
+            "evening" -> R.drawable.ic_moon
+            "sleep" -> R.drawable.ic_moon_stars
+            else -> R.drawable.ic_sunrise
+        }
         return Sug(a.s(key), icon) { android.content.Intent(it, AdhkarActivity::class.java).putExtra("type", type) }
     }
 
@@ -49,12 +56,19 @@ object Suggest {
         if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && !Store.kahfToday(a)) {
             return Sug(a.s("sg_kahf"), R.drawable.ic_quran) { android.content.Intent(it, QuranActivity::class.java).putExtra("n", 18) }
         }
-        // 4. adhkar windows: morning after Fajr until before Asr, evening after Asr until before Fajr
+        // 4. adhkar windows: wake-up an hour before Fajr until five minutes after it, sleep from
+        // Isha until Fajr, morning after Fajr until before Asr, evening after Asr until before Fajr.
+        // Wake-up wins over sleep before Fajr; sleep wins over evening, since it starts later.
         val d0 = days[1]
+        val preDawn = now < d0.fajr
+        val wakeUp = now >= d0.fajr - Azkar.WAKE_LEAD_MIN * MIN && now <= d0.fajr + Azkar.WAKE_TAIL_MIN * MIN
+        val sleep = now >= d0.isha || preDawn
         val morning = now >= d0.fajr + 15 * MIN && now < d0.asr - 15 * MIN
         val evening = now >= d0.asr + 15 * MIN || now < d0.fajr - 15 * MIN
+        if (wakeUp) adhkar(a, "wake_up", false)?.let { return it }
+        if (sleep) adhkar(a, "sleep", preDawn)?.let { return it }
         if (morning) adhkar(a, "morning", false)?.let { return it }
-        else if (evening) adhkar(a, "evening", now < d0.fajr)?.let { return it }
+        else if (evening) adhkar(a, "evening", preDawn)?.let { return it }
         // 5. wird reminder later in the day, then the Quran as the default
         if (wirdOn && !opened && now >= wirdAt + 30 * MIN) {
             return Sug(a.s("sg_wird_after"), R.drawable.ic_quran, tabIntent(2))

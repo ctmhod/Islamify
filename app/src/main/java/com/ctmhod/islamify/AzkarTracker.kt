@@ -27,12 +27,8 @@ class AzkarTrackerPage(val a: MainActivity) {
         else -> R.drawable.ic_sunrise
     }
 
-    /** The set that belongs to this part of the day: morning from Fajr to Asr, evening after it. */
-    private fun currentSet(): String {
-        val now = System.currentTimeMillis()
-        val d = Prayer.day(a)
-        return if (now >= d.fajr && now < d.asr) "morning" else "evening"
-    }
+    /** The set that belongs to this moment of the day (see [Azkar]). */
+    private fun currentSet(): String = Azkar.current(a)
 
     fun view(): View = ToolsTab(a).page("tool_atrack", hijri()) { body() }
 
