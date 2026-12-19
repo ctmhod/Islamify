@@ -349,23 +349,33 @@ class QuranActivity : BaseActivity() {
         if (tajweedOn) {
             // what the colours mean, under the page, only while the colouring is on
             val cols = Tajweed.legendColors(effDark)
-            val words = arrayOf(s("lg_madd"), s("lg_ghunna"), s("lg_idgham"), s("lg_qalqalah"))
+            val words = arrayOf(
+                s("lg_madd6"), s("lg_madd45"), s("lg_madd246"), s("lg_madd2"),
+                s("lg_ghunna"), s("lg_idgham"), s("lg_qalqalah"), s("lg_tafkhim")
+            )
             val key = LinearLayout(ui).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                setPadding(dp(14), dp(4), dp(14), dp(12))
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), dp(2), dp(10), dp(10))
             }
-            for (i in cols.indices) {
-                val item = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                val dot = View(ui).apply { background = ui.rounded(cols[i], 9) }
-                item.addView(dot, LinearLayout.LayoutParams(dp(9), dp(9)).apply { marginEnd = dp(5) })
-                item.addView(TextView(ui).apply {
-                    text = words[i]
-                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
-                    setTextColor(ui.col(R.color.text_dim))
-                    typeface = Fonts.regular(ui)
-                })
-                key.addView(item, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(7); marginEnd = dp(7) })
+            for (r in 0 until 2) {
+                val row = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                for (c in 0 until 4) {
+                    val i = r * 4 + c
+                    val cell = LinearLayout(ui).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val dot = View(ui).apply { background = ui.rounded(cols[i], 8) }
+                    cell.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(4) })
+                    cell.addView(TextView(ui).apply {
+                        text = words[i]
+                        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
+                        setTextColor(ui.col(R.color.text_dim))
+                        typeface = Fonts.regular(ui)
+                    })
+                    row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { gravity = Gravity.CENTER })
+                }
+                key.addView(row, LinearLayout.LayoutParams(-1, -2))
             }
             root.addView(key, LinearLayout.LayoutParams(-1, -2))
         }
