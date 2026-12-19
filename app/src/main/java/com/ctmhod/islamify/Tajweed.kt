@@ -80,6 +80,12 @@ object Tajweed {
         return m
     }
 
+    /** A harakah or a Quranic mark: it is drawn on the letter it belongs to. */
+    private fun isMark(ch: Char) = when (ch) {
+        in '\u064B'..'\u065F', '\u0670', in '\u06D6'..'\u06ED', '\u0640' -> true
+        else -> false
+    }
+
     /** Colour the ayah already appended to [sb] at [start]. No-op for an ayah the data lacks. */
     fun apply(c: Context, sb: SpannableStringBuilder, start: Int, surah: Int, ayah: Int, dark: Boolean) {
         val arr = load(c)[surah * 1000 + ayah] ?: return
@@ -87,11 +93,20 @@ object Tajweed {
         var i = 0
         while (i + 2 < arr.size) {
             val r = arr[i]
-            val st = arr[i + 1]
+            var st = arr[i + 1]
             val en = arr[i + 2]
             i += 3
             val to = start + en
             if (st < 0 || to > sb.length) continue
+            // a span that sits on marks only (a superscript alef, a maddah) colours the
+            // letter that carries it, the way the printed mushaf does
+            var marksOnly = st < en
+            for (k in st until en) if (!isMark(sb[start + k])) { marksOnly = false; break }
+            if (marksOnly) {
+                while (st > 0 && isMark(sb[start + st - 1])) st--
+                if (st > 0) st--
+            }
+            if (start + st >= to) continue
             sb.setSpan(ForegroundColorSpan(pal[r]), start + st, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }

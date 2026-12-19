@@ -261,13 +261,10 @@ class SettingsPage(private val a: MainActivity) {
 
     /** A plain on/off card for a reading choice (no reminder side effects). */
     private fun switchRow(parent: LinearLayout, title: String, desc: String, on: () -> Boolean, set: (Boolean) -> Unit, cid: String) {
-        val state = a.text("", 16f, R.color.text, 1)
         val pillBox = FrameLayout(a)
         fun paint() {
-            val now = on()
-            state.text = a.s(if (now) "on" else "off")
             pillBox.removeAllViews()
-            val p = a.settingsPill(now)
+            val p = a.settingsPill(on())
             p.pressable(); p.contentDescription = cid
             p.setOnClickListener { set(!on()); paint() }
             pillBox.addView(p)

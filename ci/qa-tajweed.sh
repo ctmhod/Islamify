@@ -47,6 +47,12 @@ adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity --ei tab 2 --ei surah 1 >/dev/null; sleep 8
 shot 02-quran-tajweed-off
 
+# 02b: An-Nas, a page with the ghunnah and the qalqalah in it
+prefs true
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei tab 2 --ei surah 114 >/dev/null; sleep 8
+shot 02b-quran-nas-tajweed-on
+
 # 03: the Quran settings page with the switch
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool set_quran >/dev/null; sleep 6
