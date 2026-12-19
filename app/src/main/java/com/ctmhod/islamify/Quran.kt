@@ -207,6 +207,7 @@ class QuranActivity : BaseActivity() {
 
         val ar2 = ar
         val sp = Store.quranSp(this)
+        val tajweedOn = Store.tajweed(this)
         val pageCount = 604
         val allSurahs = Quran.surahs(this)
         val startPage = (if (keepPage > 0) keepPage else intent.getIntExtra("page", Quran.pageOfSurah(this, n))).coerceIn(1, pageCount)
@@ -256,7 +257,12 @@ class QuranActivity : BaseActivity() {
                     }
                 }
                 val sb = run ?: SpannableStringBuilder().also { run = it }
-                sb.append(Quran.ayahs(this, v[0])[v[1] - 1]).append('\u00A0')
+                val ayahText = Quran.ayahs(this, v[0])[v[1] - 1]
+                val base = sb.length
+                sb.append(ayahText)
+                // tajweed colours the ayah in place; an ayah the data lacks stays plain
+                if (tajweedOn) Tajweed.apply(this, sb, base, v[0], v[1], effDark)
+                sb.append('\u00A0')
                 val st = sb.length
                 sb.append('\u00A0')
                 sb.setSpan(AyahSpan(Quran.arDigits(v[1]), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -338,8 +344,41 @@ class QuranActivity : BaseActivity() {
         root.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4)
             // Lift the card's bottom edge a touch so it clears the gesture bar
-            bottomMargin = dp(28)
+            bottomMargin = dp(if (tajweedOn) 6 else 28)
         })
+        if (tajweedOn) {
+            // what the colours mean, under the page, only while the colouring is on
+            val cols = Tajweed.legendColors(effDark)
+            val words = arrayOf(
+                s("lg_madd6"), s("lg_madd45"), s("lg_madd246"), s("lg_madd2"),
+                s("lg_ghunna"), s("lg_idgham"), s("lg_qalqalah"), s("lg_tafkhim")
+            )
+            val key = LinearLayout(ui).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), dp(2), dp(10), dp(10))
+            }
+            for (r in 0 until 2) {
+                val row = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                for (c in 0 until 4) {
+                    val i = r * 4 + c
+                    val cell = LinearLayout(ui).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val dot = View(ui).apply { background = ui.rounded(cols[i], 8) }
+                    cell.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(4) })
+                    cell.addView(TextView(ui).apply {
+                        text = words[i]
+                        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10f)
+                        setTextColor(ui.col(R.color.text_dim))
+                        typeface = Fonts.regular(ui)
+                    })
+                    row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { gravity = Gravity.CENTER })
+                }
+                key.addView(row, LinearLayout.LayoutParams(-1, -2))
+            }
+            root.addView(key, LinearLayout.LayoutParams(-1, -2))
+        }
         setContentView(root)
     }
 }

@@ -95,6 +95,9 @@ object Store {
         return p.getInt("quran_size", 1)
     }
     fun setQuranSizeChoice(c: Context, v: Int) = prefs(c).edit().putInt("quran_size", v).apply()
+    /** Tajweed colouring in the Quran reader; off until the reader turns it on. */
+    fun tajweed(c: Context) = prefs(c).getBoolean("tajweed", false)
+    fun setTajweed(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tajweed", v).apply()
     fun quranSp(c: Context) = when (quranSizeChoice(c)) { 0 -> 23f; 2 -> 33f; else -> 27f }
 
     // language: "ar" or "en". Default follows the phone, Arabic only if the phone is Arabic.
