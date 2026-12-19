@@ -47,8 +47,16 @@ jobs:
           script: bash ci/readme-shots.sh
       - name: Crop the status bar
         run: |
-          for f in shots/0*.png; do convert "$f" -crop 1080x2290+0+110 +repage "$f"; done
-          identify shots/0*.png
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import glob
+          for p in sorted(glob.glob('shots/0*.png')):
+              im = Image.open(p)
+              w, h = im.size
+              im.crop((0, 110, w, h)).save(p)
+              print(p, w, h, '->', Image.open(p).size)
+          PY
       - name: Commit the screenshots
         run: |
           cp shots/0*.png docs/screenshots/
