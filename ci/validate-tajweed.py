@@ -13,6 +13,9 @@ TAJWEED = "app/src/main/assets/tajweed.txt"
 
 sys.path.insert(0, "ci")
 from tajweed_rules import RULES, ALLOWED  # noqa: E402
+from tajweed_ra import heavy_ras  # noqa: E402
+
+RA_CASES = "ci/tajweed-ra-cases.txt"
 
 
 def main():
@@ -59,10 +62,24 @@ def main():
                 if not ok:
                     bad.append("%s %s %r" % (k, rule, piece))
 
+    # the classical tafkhim al-ra examples must come out the way the books give them
+    ra_bad = []
+    for line in open(RA_CASES, encoding="utf-8"):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        want, word = line.split("|", 1)
+        got = "heavy" if heavy_ras(word) else "light"
+        if got != want:
+            ra_bad.append("%s: want %s, got %s" % (word, want, got))
+    print("tafkhim al-ra cases: %d bad" % len(ra_bad))
+    for b in ra_bad:
+        print("  BAD", b)
+
     print("ayahs %d, spans %d, bad %d" % (ayahs, spans, len(bad)))
     for b in bad[:20]:
         print("  BAD", b)
-    if bad:
+    if bad or ra_bad:
         sys.exit(1)
 
 

@@ -23,26 +23,29 @@ object Tajweed {
         "madd_6", "madd_muttasil", "madd_munfasil", "madd_246", "madd_2",
         "ghunnah", "ikhfa", "ikhfa_shafawi", "idghaam_ghunnah", "idghaam_shafawi",
         "qalqalah", "iqlab", "hamzat_wasl", "lam_shamsiyyah", "silent",
-        "idghaam_no_ghunnah", "idghaam_mutajanisayn", "idghaam_mutaqaribayn"
+        "idghaam_no_ghunnah", "idghaam_mutajanisayn", "idghaam_mutaqaribayn",
+        "tafkhim_ra"
     )
 
     // One colour per rule above: madd shades, then green for the nasal rules,
     // sky blue for the qalqalah, then grey for the silent letters.
     private val LIGHT = intArrayOf(
-        0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(),
+        0xFF8E1616.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFD84315.toInt(), 0xFF8D6E63.toInt(),
         0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(),
         0xFF757575.toInt(), 0xFF757575.toInt(),
         0xFF1565C0.toInt(),
         0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(),
-        0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt()
+        0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(),
+        0xFFF9A825.toInt()
     )
     private val DARK = intArrayOf(
-        0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(),
+        0xFFFF8A80.toInt(), 0xFFFF8A80.toInt(), 0xFFFF8A80.toInt(), 0xFFFFAB40.toInt(), 0xFFBCAAA4.toInt(),
         0xFF81C784.toInt(), 0xFF81C784.toInt(), 0xFF81C784.toInt(),
         0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
         0xFF64B5F6.toInt(),
         0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
-        0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt()
+        0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
+        0xFFFFD54F.toInt()
     )
 
     /** surah * 1000 + ayah -> [rule, start, end, rule, start, end, ...] */
@@ -82,10 +85,11 @@ object Tajweed {
         return m
     }
 
-    /** The legend colours in the printed mushaf's order: madd, ghunnah, idgham/silent, qalqalah. */
+    /** The eight legend colours, in the printed mushaf's order: the four madd levels,
+     *  then ghunnah and ikhfa, idgham and what is not pronounced, qalqalah, tafkhim al-ra. */
     fun legendColors(dark: Boolean): IntArray {
         val pal = if (dark) DARK else LIGHT
-        return intArrayOf(pal[0], pal[5], pal[11], pal[10])
+        return intArrayOf(pal[0], pal[1], pal[3], pal[4], pal[5], pal[11], pal[10], pal[18])
     }
 
     /** A harakah or a Quranic mark: it is drawn on the letter it belongs to. */

@@ -34,6 +34,7 @@ BISM = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيم�
 # Rule order in the asset. Keep in sync with Tajweed.kt.
 sys.path.insert(0, "ci")
 from tajweed_rules import RULES, ALLOWED  # noqa: E402
+from tajweed_ra import heavy_ras  # noqa: E402
 
 
 def fetch(url):
@@ -111,7 +112,7 @@ def main():
 
     idx = {r: i for i, r in enumerate(RULES)}
     total = kept = ayahs = 0
-    lines = []
+    by_ayah = {}
     for e in taj:
         k = (e["surah"], e["ayah"])
         spans = e.get("annotations") or []
@@ -155,17 +156,32 @@ def main():
             last[rule] = en
             if ok:
                 good.append((st, en, ri))
-        out = good
-        if out:
-            ayahs += 1
-            out.sort()
-            lines.append("%d|%d|%s" % (k[0], k[1], ",".join("%d:%d-%d" % (ri, s, en) for s, en, ri in out)))
+        if good:
+            by_ayah[k] = good
+
+    # the printed mushaf's orange: tafkhim al-ra, from the rules over our own text
+    # (the quran.ws annotations could not be used: their offsets are pinned to a
+    # text edition that is not published, and they land on a ra only ~68% of the time)
+    ra_idx = idx["tafkhim_ra"]
+    ra_total = 0
+    for k, a in app.items():
+        ras = heavy_ras(a)
+        if not ras:
+            continue
+        ra_total += len(ras)
+        by_ayah.setdefault(k, []).extend((i, i + 1, ra_idx) for i in ras)
+
+    lines = []
+    for k, runs in by_ayah.items():
+        ayahs += 1
+        runs.sort()
+        lines.append("%d|%d|%s" % (k[0], k[1], ",".join("%d:%d-%d" % (ri, s, en) for s, en, ri in runs)))
 
     lines.sort(key=lambda l: tuple(int(x) for x in l.split("|")[:2]))
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print("annotations %d -> kept %d (%.2f%%), ayahs coloured %d, asset %.1f KB"
-          % (total, kept, 100.0 * kept / total, ayahs, os.path.getsize(OUT) / 1024.0))
+    print("annotations %d -> kept %d (%.2f%%), heavy ras %d, ayahs coloured %d, asset %.1f KB"
+          % (total, kept, 100.0 * kept / total, ra_total, ayahs, os.path.getsize(OUT) / 1024.0))
 
 
 if __name__ == "__main__":

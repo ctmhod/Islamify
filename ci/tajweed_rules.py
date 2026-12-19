@@ -13,6 +13,7 @@ RULES = [
     "qalqalah",
     "iqlab", "hamzat_wasl", "lam_shamsiyyah", "silent",
     "idghaam_no_ghunnah", "idghaam_mutajanisayn", "idghaam_mutaqaribayn",
+    "tafkhim_ra",
 ]
 
 MADD = set("اوىيٰـ") | {
@@ -41,4 +42,5 @@ ALLOWED = {
     "idghaam_no_ghunnah": set("نرلًٌٍ ") | {"\u06E2"},
     "idghaam_mutajanisayn": set("ثذظدتطبت"),
     "idghaam_mutaqaribayn": set("لقنبر"),
+    "tafkhim_ra": set("ر"),
 }

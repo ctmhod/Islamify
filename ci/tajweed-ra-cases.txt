@@ -1,0 +1,21 @@
+# tafkhim al-ra: the classical examples, each one checked against the rules in ci/tajweed_ra.py
+heavy|ٱلْفُرْقَانَ
+heavy|فِرْقَةٌ
+heavy|مِرْصَادًا
+heavy|خَيْرُ
+heavy|رَبِّ
+heavy|ٱرْتَضَىٰ
+heavy|ٱرْجِعِي
+heavy|قَرْيَةٍ
+heavy|بَرْقٌ
+heavy|يَرْجِعُ
+heavy|مُحَرَّمٌ
+heavy|ٱلرَّحْمَٰنِ
+heavy|صَبْرُ
+light|ذِكْرِ
+light|ٱلْقَدْرِ
+light|فَٱصْبِرْ
+light|أَنذِرْ
+light|بِئْرٍ
+light|ٱلْكَٰفِرِينَ
+light|فِرْعَوْنُ
