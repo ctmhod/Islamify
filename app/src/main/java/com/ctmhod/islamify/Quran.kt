@@ -207,6 +207,7 @@ class QuranActivity : BaseActivity() {
 
         val ar2 = ar
         val sp = Store.quranSp(this)
+        val tajweedOn = Store.tajweed(this)
         val pageCount = 604
         val allSurahs = Quran.surahs(this)
         val startPage = (if (keepPage > 0) keepPage else intent.getIntExtra("page", Quran.pageOfSurah(this, n))).coerceIn(1, pageCount)
@@ -256,7 +257,12 @@ class QuranActivity : BaseActivity() {
                     }
                 }
                 val sb = run ?: SpannableStringBuilder().also { run = it }
-                sb.append(Quran.ayahs(this, v[0])[v[1] - 1]).append('\u00A0')
+                val ayahText = Quran.ayahs(this, v[0])[v[1] - 1]
+                val base = sb.length
+                sb.append(ayahText)
+                // tajweed colours the ayah in place; an ayah the data lacks stays plain
+                if (tajweedOn) Tajweed.apply(this, sb, base, v[0], v[1], effDark)
+                sb.append('\u00A0')
                 val st = sb.length
                 sb.append('\u00A0')
                 sb.setSpan(AyahSpan(Quran.arDigits(v[1]), ui.col(R.color.lime), ui.col(R.color.accent), ui.col(R.color.on_lime), Fonts.medium(ui)), st, st + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

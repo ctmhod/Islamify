@@ -259,6 +259,33 @@ class SettingsPage(private val a: MainActivity) {
         parent.addView(r, a.lp(bottom = 12))
     }
 
+    /** A plain on/off card for a reading choice (no reminder side effects). */
+    private fun switchRow(parent: LinearLayout, title: String, desc: String, on: () -> Boolean, set: (Boolean) -> Unit, cid: String) {
+        val state = a.text("", 16f, R.color.text, 1)
+        val pillBox = FrameLayout(a)
+        fun paint() {
+            val now = on()
+            state.text = a.s(if (now) "on" else "off")
+            pillBox.removeAllViews()
+            val p = a.settingsPill(now)
+            p.pressable(); p.contentDescription = cid
+            p.setOnClickListener { set(!on()); paint() }
+            pillBox.addView(p)
+        }
+        paint()
+        val r = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            background = a.rounded(a.col(R.color.surface), 20)
+            setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14))
+        }
+        val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(a.text(title, 16f, R.color.text, 1))
+        col.addView(a.text(desc, 13f, R.color.text_dim).apply { setLineSpacing(0f, 1.15f) }, a.lp(top = 4))
+        r.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+        r.addView(pillBox)
+        parent.addView(r, a.lp(bottom = 12))
+    }
+
     /** The alert sound chips for one content area (default or voice). */
     private fun soundChips(parent: LinearLayout, k: String) {
         parent.addView(a.text(a.s("rem_type"), 14f, R.color.text_dim, 1), a.lp(top = 4, bottom = 6))
@@ -360,6 +387,9 @@ class SettingsPage(private val a: MainActivity) {
             // rebuild this page so the preview above changes size
             a.openTool("set_quran")
         }
+
+        pageHeader(parent, a.s("hdr_tajweed"))
+        switchRow(parent, a.s("tajweed"), a.s("tajweed_note"), { Store.tajweed(a) }, { v -> Store.setTajweed(a, v) }, "cs_tgl_tajweed")
 
         pageHeader(parent, a.s("hdr_alerts"))
         toggleRow(parent, a.s("rem_quran"), { Store.remindUi(a, "quran") }, { v -> Store.setRemindUi(a, "quran", v) }, "cs_tgl_quran")

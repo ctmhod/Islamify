@@ -88,10 +88,10 @@ class ToolsTab(val a: MainActivity) {
 
         // trackers first (adhkar, prayer, quran, fasting), then the rest
         val cards = listOf(
-            Quint(R.drawable.ic_azkar, "tool_atrack", "tool_atrack_sub", "atrack"),
-            Quint(R.drawable.ic_check, "tool_ptrack", "tool_ptrack_sub", "ptrack"),
-            Quint(R.drawable.ic_book_open, "tool_qtrack", "tool_qtrack_sub", "qtrack"),
-            Quint(R.drawable.ic_drink, "tool_fasting", "tool_fasting_sub", "fasting"),
+            Quint(R.drawable.ic_adhkar, "tool_atrack", "tool_atrack_sub", "atrack"),
+            Quint(R.drawable.ic_prayer, "tool_ptrack", "tool_ptrack_sub", "ptrack"),
+            Quint(R.drawable.ic_quran, "tool_qtrack", "tool_qtrack_sub", "qtrack"),
+            Quint(R.drawable.ic_moon_stars, "tool_fasting", "tool_fasting_sub", "fasting"),
             Quint(R.drawable.ic_compass, "tool_qibla", "tool_qibla_sub", "qibla"),
             Quint(R.drawable.ic_headset, "tool_listen", "tool_listen_sub", "listen"),
             Quint(R.drawable.ic_adhkar, "tool_tasbih", "tool_tasbih_sub", "tasbih"),

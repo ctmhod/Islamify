@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/gradle-build-action@v3
+      - name: Check the tajweed asset
+        run: python3 ci/validate-tajweed.py
       - name: Build the debug APK
         env:
           JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
