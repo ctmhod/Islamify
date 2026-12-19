@@ -30,22 +30,22 @@ object Tajweed {
     // One colour per rule above: madd shades, then green for the nasal rules,
     // sky blue for the qalqalah, then grey for the silent letters.
     private val LIGHT = intArrayOf(
-        0xFF8E1616.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFD84315.toInt(), 0xFF8D6E63.toInt(),
+        0xFF8E1616.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFE53935.toInt(), 0xFF8D6E63.toInt(),
         0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(),
         0xFF757575.toInt(), 0xFF757575.toInt(),
         0xFF1565C0.toInt(),
         0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(),
         0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(),
-        0xFFF9A825.toInt()
+        0xFFEF6C00.toInt()
     )
     private val DARK = intArrayOf(
-        0xFFFF8A80.toInt(), 0xFFFF8A80.toInt(), 0xFFFF8A80.toInt(), 0xFFFFAB40.toInt(), 0xFFBCAAA4.toInt(),
+        0xFFFF8A80.toInt(), 0xFFFF8A80.toInt(), 0xFFFF8A80.toInt(), 0xFFFF9E80.toInt(), 0xFFBCAAA4.toInt(),
         0xFF81C784.toInt(), 0xFF81C784.toInt(), 0xFF81C784.toInt(),
         0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
         0xFF64B5F6.toInt(),
         0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
         0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
-        0xFFFFD54F.toInt()
+        0xFFFFB74D.toInt()
     )
 
     /** surah * 1000 + ayah -> [rule, start, end, rule, start, end, ...] */
