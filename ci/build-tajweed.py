@@ -32,13 +32,8 @@ OUT = "app/src/main/assets/tajweed.txt"
 BISM = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
 
 # Rule order in the asset. Keep in sync with Tajweed.kt.
-RULES = [
-    "madd_6", "madd_muttasil", "madd_munfasil", "madd_246", "madd_2",
-    "ghunnah", "ikhfa", "ikhfa_shafawi", "idghaam_ghunnah", "idghaam_shafawi",
-    "qalqalah",
-    "iqlab", "hamzat_wasl", "lam_shamsiyyah", "silent",
-    "idghaam_no_ghunnah", "idghaam_mutajanisayn", "idghaam_mutaqaribayn",
-]
+sys.path.insert(0, "ci")
+from tajweed_rules import RULES, ALLOWED  # noqa: E402
 
 
 def fetch(url):
@@ -147,6 +142,20 @@ def main():
                     run = []
                     if x < en and x in m:
                         run = [m[x]]
+        # keep only the runs that sit on a letter the rule can apply to; a run that
+        # continues the same rule right after one the alignment could not place stays
+        good = []
+        last = {}
+        for st, en, ri in sorted(out):
+            rule = RULES[ri]
+            piece = a[st:en]
+            ok = any(ch in ALLOWED[rule] for ch in piece)
+            if not ok and rule in last and 0 <= st - last[rule] <= 3:
+                ok = True
+            last[rule] = en
+            if ok:
+                good.append((st, en, ri))
+        out = good
         if out:
             ayahs += 1
             out.sort()
