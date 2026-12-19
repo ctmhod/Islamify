@@ -386,7 +386,7 @@ class SettingsPage(private val a: MainActivity) {
         }
 
         pageHeader(parent, a.s("hdr_tajweed"))
-        switchRow(parent, a.s("tajweed"), null, { Store.tajweed(a) }, { v -> Store.setTajweed(a, v) }, "cs_tgl_tajweed")
+        switchRow(parent, a.s("tajweed"), a.s("tajweed_sub"), { Store.tajweed(a) }, { v -> Store.setTajweed(a, v) }, "cs_tgl_tajweed")
 
         pageHeader(parent, a.s("hdr_alerts"))
         toggleRow(parent, a.s("rem_quran"), { Store.remindUi(a, "quran") }, { v -> Store.setRemindUi(a, "quran", v) }, "cs_tgl_quran")

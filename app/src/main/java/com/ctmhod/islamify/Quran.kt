@@ -344,8 +344,31 @@ class QuranActivity : BaseActivity() {
         root.addView(card, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             marginStart = dp(14); marginEnd = dp(14); topMargin = dp(4)
             // Lift the card's bottom edge a touch so it clears the gesture bar
-            bottomMargin = dp(28)
+            bottomMargin = dp(if (tajweedOn) 6 else 28)
         })
+        if (tajweedOn) {
+            // what the colours mean, under the page, only while the colouring is on
+            val cols = Tajweed.legendColors(effDark)
+            val words = arrayOf(s("lg_madd"), s("lg_ghunna"), s("lg_qalqalah"), s("lg_silent"))
+            val key = LinearLayout(ui).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(dp(14), dp(4), dp(14), dp(12))
+            }
+            for (i in cols.indices) {
+                val item = LinearLayout(ui).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                val dot = View(ui).apply { background = ui.rounded(cols[i], 9) }
+                item.addView(dot, LinearLayout.LayoutParams(dp(9), dp(9)).apply { marginEnd = dp(5) })
+                item.addView(TextView(ui).apply {
+                    text = words[i]
+                    setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setTextColor(ui.col(R.color.text_dim))
+                    typeface = Fonts.regular(ui)
+                })
+                key.addView(item, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(7); marginEnd = dp(7) })
+            }
+            root.addView(key, LinearLayout.LayoutParams(-1, -2))
+        }
         setContentView(root)
     }
 }

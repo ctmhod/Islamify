@@ -80,6 +80,12 @@ object Tajweed {
         return m
     }
 
+    /** The four legend colours: madd, ghunnah (and the rules that carry it), qalqalah, silent. */
+    fun legendColors(dark: Boolean): IntArray {
+        val pal = if (dark) DARK else LIGHT
+        return intArrayOf(pal[1], pal[5], pal[10], pal[13])
+    }
+
     /** A harakah or a Quranic mark: it is drawn on the letter it belongs to. */
     private fun isMark(ch: Char) = when (ch) {
         in '\u064B'..'\u065F', '\u0670', in '\u06D6'..'\u06ED', '\u0640' -> true
