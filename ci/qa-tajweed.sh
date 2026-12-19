@@ -53,6 +53,11 @@ adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity --ei tab 2 --ei surah 114 >/dev/null; sleep 8
 shot 02b-quran-nas-tajweed-on
 
+# 02c: the same page scrolled to its last line, with the key still under the card
+for i in 1 2 3; do adb shell input swipe 540 1700 540 700 300; sleep 2; done
+sleep 1
+shot 02c-quran-scrolled
+
 # 03: the Quran settings page with the switch
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool set_quran >/dev/null; sleep 6

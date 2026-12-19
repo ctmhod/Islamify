@@ -306,7 +306,7 @@ class QuranActivity : BaseActivity() {
                 buildPage(box, position + 1)
                 applySize(box, sp)
                 sv.scrollTo(0, 0)
-                if (fitPage || tajweedOn) sv.post { fitText(box, sv) }
+                if (fitPage) sv.post { fitText(box, sv) }
                 if (jumpOnce && position + 1 == startPage) {
                     jumpOnce = false
                     for (k in 0 until box.childCount) {
