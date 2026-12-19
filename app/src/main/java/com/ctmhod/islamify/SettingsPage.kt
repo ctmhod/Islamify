@@ -260,7 +260,7 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     /** A plain on/off card for a reading choice (no reminder side effects). */
-    private fun switchRow(parent: LinearLayout, title: String, desc: String, on: () -> Boolean, set: (Boolean) -> Unit, cid: String) {
+    private fun switchRow(parent: LinearLayout, title: String, desc: String?, on: () -> Boolean, set: (Boolean) -> Unit, cid: String) {
         val pillBox = FrameLayout(a)
         fun paint() {
             pillBox.removeAllViews()
@@ -277,7 +277,7 @@ class SettingsPage(private val a: MainActivity) {
         }
         val col = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         col.addView(a.text(title, 16f, R.color.text, 1))
-        col.addView(a.text(desc, 13f, R.color.text_dim).apply { setLineSpacing(0f, 1.15f) }, a.lp(top = 4))
+        if (!desc.isNullOrEmpty()) col.addView(a.text(desc, 13f, R.color.text_dim).apply { setLineSpacing(0f, 1.15f) }, a.lp(top = 4))
         r.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
         r.addView(pillBox)
         parent.addView(r, a.lp(bottom = 12))
@@ -386,7 +386,7 @@ class SettingsPage(private val a: MainActivity) {
         }
 
         pageHeader(parent, a.s("hdr_tajweed"))
-        switchRow(parent, a.s("tajweed"), a.s("tajweed_note"), { Store.tajweed(a) }, { v -> Store.setTajweed(a, v) }, "cs_tgl_tajweed")
+        switchRow(parent, a.s("tajweed"), null, { Store.tajweed(a) }, { v -> Store.setTajweed(a, v) }, "cs_tgl_tajweed")
 
         pageHeader(parent, a.s("hdr_alerts"))
         toggleRow(parent, a.s("rem_quran"), { Store.remindUi(a, "quran") }, { v -> Store.setRemindUi(a, "quran", v) }, "cs_tgl_quran")
