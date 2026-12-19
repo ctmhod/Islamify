@@ -349,7 +349,7 @@ class QuranActivity : BaseActivity() {
         if (tajweedOn) {
             // what the colours mean, under the page, only while the colouring is on
             val cols = Tajweed.legendColors(effDark)
-            val words = arrayOf(s("lg_madd"), s("lg_ghunna"), s("lg_qalqalah"), s("lg_silent"))
+            val words = arrayOf(s("lg_madd"), s("lg_ghunna"), s("lg_idgham"), s("lg_qalqalah"))
             val key = LinearLayout(ui).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER

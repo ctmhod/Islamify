@@ -13,9 +13,9 @@ import android.text.style.ForegroundColorSpan
  * onto this app's own Quran text and ci/validate-tajweed.py checks the result.
  * Asset line: surah|ayah|rule:start-end,rule:start-end,...
  *
- * The colours follow the printed tajweed mushaf (Dar al-Maarifah): red shades for
- * the madd, green for the ghunnah and the rules that carry it, sky blue for the
- * qalqalah, grey for what is written and not pronounced.
+ * The colours follow the printed tajweed mushaf (Dar al-Maarifah): red for the
+ * madd, green for the ghunnah and the ikhfa, grey for the idgham and what is
+ * written but not pronounced, blue for the qalqalah.
  */
 object Tajweed {
     // Keep in sync with RULES in ci/build-tajweed.py and ci/validate-tajweed.py.
@@ -29,16 +29,18 @@ object Tajweed {
     // One colour per rule above: madd shades, then green for the nasal rules,
     // sky blue for the qalqalah, then grey for the silent letters.
     private val LIGHT = intArrayOf(
-        0xFF8E1616.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFE07000.toInt(), 0xFF8D6E63.toInt(),
-        0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(),
-        0xFF039BE5.toInt(),
+        0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(), 0xFFC62828.toInt(),
+        0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(), 0xFF2E7D32.toInt(),
+        0xFF757575.toInt(), 0xFF757575.toInt(),
+        0xFF1565C0.toInt(),
         0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt(),
         0xFF757575.toInt(), 0xFF757575.toInt(), 0xFF757575.toInt()
     )
     private val DARK = intArrayOf(
-        0xFFFF6B6B.toInt(), 0xFFFF8A80.toInt(), 0xFFFF8A80.toInt(), 0xFFFFB74D.toInt(), 0xFFBCAAA4.toInt(),
-        0xFF81C784.toInt(), 0xFF81C784.toInt(), 0xFF81C784.toInt(), 0xFF81C784.toInt(), 0xFF81C784.toInt(),
-        0xFF4FC3F7.toInt(),
+        0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(), 0xFFFF7A7A.toInt(),
+        0xFF81C784.toInt(), 0xFF81C784.toInt(), 0xFF81C784.toInt(),
+        0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
+        0xFF64B5F6.toInt(),
         0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(),
         0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt(), 0xFFB0BEC5.toInt()
     )
@@ -80,10 +82,10 @@ object Tajweed {
         return m
     }
 
-    /** The four legend colours: madd, ghunnah (and the rules that carry it), qalqalah, silent. */
+    /** The legend colours in the printed mushaf's order: madd, ghunnah, idgham/silent, qalqalah. */
     fun legendColors(dark: Boolean): IntArray {
         val pal = if (dark) DARK else LIGHT
-        return intArrayOf(pal[1], pal[5], pal[10], pal[13])
+        return intArrayOf(pal[0], pal[5], pal[11], pal[10])
     }
 
     /** A harakah or a Quranic mark: it is drawn on the letter it belongs to. */
