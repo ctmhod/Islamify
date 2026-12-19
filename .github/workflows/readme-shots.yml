@@ -45,6 +45,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072 -skin 1080x2400 -camera-back none -camera-front none
           disable-animations: true
           script: bash ci/readme-shots.sh
+      - name: Crop the status bar
+        run: |
+          for f in shots/0*.png; do convert "$f" -crop 1080x2290+0+110 +repage "$f"; done
+          identify shots/0*.png
       - name: Commit the screenshots
         run: |
           cp shots/0*.png docs/screenshots/
