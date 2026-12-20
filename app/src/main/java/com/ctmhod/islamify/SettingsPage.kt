@@ -348,11 +348,11 @@ class SettingsPage(private val a: MainActivity) {
         sizeChips(parent, Store.azkarSizeChoice(a)) { w -> Store.setAzkarSizeChoice(a, w) }
     }
 
-    /** إعدادات القرآن: the wird alert, then the Quran text size over a live preview of آية الأحزاب ٥٦. */
+    /** إعدادات القرآن: the wird alert, then the Quran text size over a live preview of آية الفاتحة ٢. */
     private fun quranPage(parent: LinearLayout) {
         // the size comes first, so the preview and the box under it are on screen without scrolling
         pageHeader(parent, a.s("hdr_textsize"))
-        // the preview: آية الأحزاب ٥٦ drawn the way the reader draws a verse, at the chosen size
+        // the preview: آية الفاتحة ٢ drawn the way the reader draws a verse, at the chosen size
         val verse = TextView(a).apply {
             typeface = Fonts.quran(a)
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Store.quranSp(a))
@@ -360,8 +360,6 @@ class SettingsPage(private val a: MainActivity) {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             includeFontPadding = false
             setLineSpacing(0f, 1.3f)
-            maxLines = 3
-            ellipsize = android.text.TextUtils.TruncateAt.END
             text = previewVerse()
         }
         val verseCard = LinearLayout(a).apply {
@@ -414,26 +412,12 @@ class SettingsPage(private val a: MainActivity) {
     }
 
     /**
-     * آية الأحزاب ٥٦ from the app's own Quran data, with the same ayah marker the reader draws.
-     * Only the opening words are drawn (two lines at most), so the size box below stays on screen
-     * at every size without scrolling.
+     * آية الفاتحة ٢ from the app's own Quran data, the whole ayah, drawn at the chosen size. It is
+     * short enough to stay on screen at every size, so the size box below it is still reachable
+     * without scrolling.
      */
-    private fun previewVerse(): CharSequence {
-        val full = try { Quran.ayahs(a, 33).getOrNull(55) } catch (e: Throwable) { null }
-            ?: return ""
-        val text = run {
-            val words = full.trim().split(' ')
-            val sb = StringBuilder()
-            for (w in words) {
-                if (sb.isNotEmpty() && sb.length + 1 + w.length > 60) break
-                if (sb.isNotEmpty()) sb.append(' ')
-                sb.append(w)
-            }
-            sb.toString()
-        }
-        // no ayah number: the preview is a fragment, so a number at its end would read as the verse's end
-        return text
-    }
+    private fun previewVerse(): CharSequence =
+        try { Quran.ayahs(a, 1).getOrNull(1) } catch (e: Throwable) { null } ?: ""
 
     /** إعدادات الصلاة: the prayer alert controls that used to live in the prayer sheet, as a full page. */
     private fun prayerPage(parent: LinearLayout) {
