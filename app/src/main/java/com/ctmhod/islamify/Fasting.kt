@@ -52,28 +52,17 @@ class FastingPage(val a: MainActivity) {
         sc.addView(timeRow(a.s("fs_iftar"), a.fmtClock(d.maghrib)))
         box.addView(sc, a.lp(bottom = 14))
 
-        // qada counter
+        // qada: worked out by the app from the days it has seen go by, never counted by hand and
+        // never charged for a Ramadan that passed before the app was installed
         val qc = card(R.color.surface, 24)
         qc.addView(a.text(a.s("fs_qada"), 17f, R.color.text, 2))
-        val count = a.text("", 24f, R.color.text, 2).apply { gravity = Gravity.CENTER }
-        val qadaLabel = a.text("", 13f, R.color.text_dim).apply { gravity = Gravity.CENTER }
-        val minus = step("−", "fs_qada_minus")
-        val plus = step("+", "fs_qada_plus")
-        fun paint() {
-            val n = Store.qadaCount(a)
-            count.text = a.dg(n)
-            qadaLabel.text = a.s("fs_qada_n", a.dg(n), a.dg(Store.qadaYear(a)))
-            minus.alpha = if (n <= 0) 0.4f else 1f
-        }
-        paint()
-        minus.setOnClickListener { Store.setQadaCount(a, Store.qadaCount(a) - 1); paint() }
-        plus.setOnClickListener { Store.setQadaCount(a, Store.qadaCount(a) + 1); paint() }
-        val ctl = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        ctl.addView(minus, LinearLayout.LayoutParams(a.dp(46), a.dp(46)))
-        ctl.addView(count, LinearLayout.LayoutParams(0, -2, 1f))
-        ctl.addView(plus, LinearLayout.LayoutParams(a.dp(46), a.dp(46)))
-        qc.addView(ctl, a.lp(top = 10))
-        qc.addView(qadaLabel, a.lp(top = 4, bottom = 2))
+        val owed = Store.qadaOwed(a)
+        qc.addView(a.text(a.dg(owed), 26f, R.color.text, 2), a.lp(top = 10))
+        qc.addView(
+            a.text(a.s(if (owed == 0) "fs_qada_none" else "fs_qada_n", a.dg(owed)), 13f, R.color.text_dim),
+            a.lp(top = 4)
+        )
+        qc.addView(a.text(a.s("fs_qada_since", Store.fsStartLabel(a)), 12f, R.color.text_dim), a.lp(top = 2, bottom = 2))
         box.addView(qc, a.lp(bottom = 14))
 
         // this week
@@ -159,13 +148,6 @@ class FastingPage(val a: MainActivity) {
         r.addView(a.text(label, 16f, R.color.text, 1), LinearLayout.LayoutParams(0, -2, 1f))
         r.addView(a.text(time, 17f, R.color.accent, 2))
         return r
-    }
-
-    private fun step(label: String, desc: String): android.widget.TextView = a.text(label, 22f, R.color.title_text, 2).apply {
-        gravity = Gravity.CENTER
-        background = a.rounded(a.col(R.color.surface_soft), 23)
-        pressable()
-        contentDescription = desc
     }
 
     /** One sunnah fast row: name, what it is, and a chevron; tapping opens its alert switch. */
