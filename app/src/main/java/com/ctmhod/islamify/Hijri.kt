@@ -50,6 +50,14 @@ object Hijri {
         c.dg(df.format(java.util.Date(now)))
     } catch (e: Throwable) { ErrorLog.write(c, "hijri", e); "" }
 
+    /** The Hijri day on its own, without the weekday: "12 Rajab 1448". */
+    fun day(c: Context, now: Long = System.currentTimeMillis()): String = try {
+        val loc = ULocale("${Store.lang(c)}@calendar=islamic-umalqura;numbers=latn")
+        val ic = android.icu.util.Calendar.getInstance(loc); ic.timeInMillis = now
+        val df = android.icu.text.SimpleDateFormat("d MMMM y", loc); df.calendar = ic
+        c.dg(df.format(java.util.Date(now)))
+    } catch (e: Throwable) { "" }
+
     /** Millis (noon local) of a Hijri date; [m] is 1-based. Used by the debug QA hook. */
     fun millisOf(y: Int, m: Int, d: Int): Long {
         val c = cal(); c.set(y, m - 1, d, 12, 0); return c.timeInMillis

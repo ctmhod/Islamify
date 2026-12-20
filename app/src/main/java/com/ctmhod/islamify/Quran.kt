@@ -373,9 +373,9 @@ class QuranActivity : BaseActivity() {
                         setTextColor(ui.col(R.color.text_dim))
                         typeface = Fonts.regular(ui)
                     })
-                    row.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { gravity = Gravity.CENTER })
+                    row.addView(cell, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(7); marginEnd = dp(7) })
                 }
-                key.addView(row, LinearLayout.LayoutParams(-1, -2))
+                key.addView(row, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
             }
             root.addView(key, LinearLayout.LayoutParams(-1, -2))
         }

@@ -330,14 +330,49 @@ object Store {
         val k = "fs_" + dayKey(dayOff)
         prefs(c).edit().putBoolean(k, !fsFasted(c, dayOff)).apply()
     }
-    /** The Hijri year of the last Ramadan that has begun: this year during and after Ramadan,
-     *  the year before it in the months leading up to it. The qada count is kept per that year. */
-    fun qadaYear(c: Context): Int {
-        val y = Hijri.ymd(System.currentTimeMillis())
-        return if (y[1] >= 8) y[0] else y[0] - 1
+    /** The first day this install kept a fasting log, as yyyyMMdd. Qada is counted from here and
+     *  never from before it, so a Ramadan that went by before the app was installed is not
+     *  charged to him. Written once, on the app's first run. */
+    fun fsStart(c: Context): String {
+        val p = prefs(c)
+        val have = p.getString("fs_start", "") ?: ""
+        if (have.length == 8) return have
+        val key = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(debugNow(c) ?: System.currentTimeMillis()))
+        p.edit().putString("fs_start", key).apply()
+        return key
     }
-    fun qadaCount(c: Context) = prefs(c).getInt("qada_" + qadaYear(c), 0)
-    fun setQadaCount(c: Context, v: Int) = prefs(c).edit().putInt("qada_" + qadaYear(c), v.coerceIn(0, 999)).apply()
+
+    /** The tracking start as a Hijri day ("12 Rajab 1448"), for the line under the count. */
+    fun fsStartLabel(c: Context): String {
+        val d = try { SimpleDateFormat("yyyyMMdd", Locale.US).parse(fsStart(c)) } catch (e: Throwable) { null }
+        return if (d == null) "" else Hijri.day(c, d.time)
+    }
+
+    /** Obligatory fast days that have gone by since the log began without being recorded: the
+     *  qada the app can honestly count. Only Ramadan days are obligatory, and today is never
+     *  counted as missed while it is still running. */
+    fun qadaOwed(c: Context): Int {
+        val from = try { SimpleDateFormat("yyyyMMdd", Locale.US).parse(fsStart(c)) } catch (e: Throwable) { null }
+            ?: return 0
+        val fmt = SimpleDateFormat("yyyyMMdd", Locale.US)
+        val todayKey = fmt.format(Date(debugNow(c) ?: System.currentTimeMillis()))
+        val cal = java.util.Calendar.getInstance()
+        cal.time = from
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 12)
+        cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        var n = 0
+        var guard = 0
+        while (guard < 4000) {
+            val key = fmt.format(cal.time)
+            if (key >= todayKey) break
+            if (Hijri.isRamadan(cal.timeInMillis) && !prefs(c).getBoolean("fs_" + key, false)) n++
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            guard++
+        }
+        return n
+    }
 
     // tasbih
     fun tbDhikr(c: Context) = prefs(c).getInt("tb_dhikr", 0)

@@ -6,7 +6,7 @@ OUT=./shots; mkdir -p "$OUT"; : > "$OUT/results.txt"
 PKG=com.ctmhod.islamify
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "SHOT $1" | tee -a "$OUT/results.txt"; }
 prefs() {
-  python3 - "$1" > /tmp/prefs.xml <<'PY'
+  python3 - "$1" "${2:-}" > /tmp/prefs.xml <<'PY'
 import struct, sys
 bits = lambda v: struct.unpack('<q', struct.pack('<d', v))[0]
 print("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>")
@@ -21,6 +21,7 @@ print('<string name="city_name">القاهرة</string>')
 print('<string name="city_tz">Africa/Cairo</string>')
 print('<string name="city_method">EGY</string>')
 print('<boolean name="tajweed" value="%s" />' % sys.argv[1])
+if len(sys.argv) > 2: print(sys.argv[2])
 print('</map>')
 PY
   adb shell run-as $PKG mkdir -p shared_prefs
@@ -67,5 +68,23 @@ shot 03-quran-settings
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity --ei tab 3 >/dev/null; sleep 6
 shot 04-tools
+
+# 05: the azkar tracker, cards in day order (wake-up, morning, evening, sleep)
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool atrack >/dev/null; sleep 6
+shot 05-azkar-tracker
+
+# 06: the fasting page, qada worked out by the app (no stepper)
+prefs true
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool fasting >/dev/null; sleep 6
+shot 06-fasting-qada
+
+# 07: the same card with the log backdated into Ramadan 1447 and five days logged fasted,
+#     to show the count moving on its own (1447-09-08 is 2026-02-25)
+prefs true '<string name="fs_start">20260225</string><boolean name="fs_20260226" value="true" /><boolean name="fs_20260227" value="true" /><boolean name="fs_20260228" value="true" /><boolean name="fs_20260301" value="true" /><boolean name="fs_20260302" value="true" />'
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool fasting >/dev/null; sleep 6
+shot 07-fasting-qada-demo
 
 echo DONE | tee -a "$OUT/results.txt"
