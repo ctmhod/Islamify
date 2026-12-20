@@ -9,8 +9,8 @@ android {
         applicationId 'com.ctmhod.islamify'
         minSdkVersion 29
         targetSdk 36
-        versionCode 74
-        versionName '1.1.7'
+        versionCode 75
+        versionName '1.1.8'
         resConfigs "en", "ar"
     }
 
