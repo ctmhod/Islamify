@@ -87,4 +87,15 @@ adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool fasting >/dev/null; sleep 6
 shot 07-fasting-qada-demo
 
+# 08: the qibla page, its tip in formal Arabic
+prefs true
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool qibla >/dev/null; sleep 7
+shot 08-qibla
+
+# 09: the prayer mode page
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool pmode >/dev/null; sleep 6
+shot 09-prayer-mode
+
 echo DONE | tee -a "$OUT/results.txt"
