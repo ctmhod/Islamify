@@ -18,7 +18,10 @@ import java.util.Date
  *  pages never disagree. */
 class AzkarTrackerPage(val a: MainActivity) {
 
-    private fun types(): List<String> = if (Store.isLite(a)) listOf("morning", "evening") else Store.ADHKAR_TYPES
+    /** The cards in the order the day runs: wake-up, morning, evening, sleep (Store.adhkarKinds),
+     *  the same order the adhkar tab and the reminder settings use. */
+    private fun types(): List<String> =
+        Store.adhkarKinds.filter { !Store.isLite(a) || it == "morning" || it == "evening" }
 
     private fun iconOf(t: String): Int = when (t) {
         "morning" -> R.drawable.ic_sun

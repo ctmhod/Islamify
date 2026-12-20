@@ -68,4 +68,9 @@ adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/.MainActivity --ei tab 3 >/dev/null; sleep 6
 shot 04-tools
 
+# 05: the azkar tracker, cards in day order (wake-up, morning, evening, sleep)
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/.MainActivity --ei tab 3 --es tool atrack >/dev/null; sleep 6
+shot 05-azkar-tracker
+
 echo DONE | tee -a "$OUT/results.txt"
